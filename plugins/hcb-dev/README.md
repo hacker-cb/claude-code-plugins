@@ -367,17 +367,22 @@ the plan stages them.
 
 - **`status`** — `/hcb-dev:status`
   Where the work stands right now, read again rather than recalled, in whichever
-  role the session holds: an epic and its batches for a master, one batch of a
-  wave, or a run and its slices on its own — and, given an epic number, that
-  epic's state from any session at all, since the ledger lives on the epic; given
-  none, the epics open across every owner you reach.
-  Where you ask a master where things stand, this is what answers, the way its
-  batches would go out now beside the one the ledger records. Reads the
-  ledger, the live registry, the change requests and the tree; writes
-  nothing anywhere, and names a source it could not read as unread instead of
-  printing it empty. The other roles route their "where do we stand"
-  here, and a run on its own its first report after a restart, so the shape
-  exists once.
+  role the session holds: for a master, its project — the master's record first,
+  then every epic the record lists with its open waves and batches, grouped by
+  epic, then the standalone orders it has out; one batch of a wave; or a run and
+  its slices on its own — and, given an epic number, that epic's state from any
+  session at all, since the ledger lives on the epic; given none, the epics open
+  across every owner you reach.
+  The role is told by the `[master]` marker, or a title the user set that the
+  record names, confirmed against the record — never by a number in the title. Reads the record, the ledgers, the live registry,
+  the change requests and the tree; writes nothing anywhere, and names a source
+  it could not read — the record or an epic among them — as unread instead of
+  printing it empty. The other roles route their "where do we stand" here, and
+  a run on its own its first report after a restart, so the shape exists once.
+  What it reads for a master is
+  [`skills/status/references/project.md`](skills/status/references/project.md);
+  a run's slice merged or not,
+  [`skills/status/references/run.md`](skills/status/references/run.md).
 
 ### Staying current with the plugin
 
