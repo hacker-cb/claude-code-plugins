@@ -578,7 +578,8 @@ the run to ask the user.
   process stands on — start, offer, parentage, send, read, wake, title, run at,
   worktree, archive, keep asks, reparent — how Helmhouse, the desktop app and
   Claude Code itself give each, and what stands in where none does. The one file
-  that names a host's tools; no session id is written down anywhere. Read by
+  that names a host's tools; no host's session id stands in an order, a ledger or
+  a return. Read by
   whatever starts, reaches, reads or archives another session, or puts an ask
   before its person.
 - [`references/session-naming.md`](references/session-naming.md) — the names
@@ -778,8 +779,8 @@ Per skill, on top of those:
   (fenced orders instead of chips, a line to the user instead of messages) —
   while a decision stands at its coordinate on the forge whichever of them
   carries the pointer to it. A master starts its batches itself where its host
-  can start a session under it — Helmhouse, through its `helmhouse` MCP tools;
-  which capability each host gives, and by which tool, is
+  can start a session under it; which capability each host gives, and by which
+  tool, is
   `references/host.md`. The master additionally uses
   whatever edits an issue comment on the repository's forge — the wave ledger
   lives in one, and a repository without a tracker cannot hold the role at all.

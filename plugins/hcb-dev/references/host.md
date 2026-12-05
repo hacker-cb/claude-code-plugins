@@ -11,13 +11,13 @@ session asking its person stand on the same capabilities.
 — never the name of the environment. Several can answer at once, Claude Code's own beside a host's;
 each capability is taken from the first column below that answers, left to right.
 
-**No session id is written down.** An id a host's call needs is read from the host at the moment of
+**No host's session id is written down.** An id a host's call needs is read from the host at the moment of
 the call — the parent from this session's own record, any other session from a listing, matched by
 its worktree or branch and, where those do not settle it, by its title, which a session or a person
 may change; a match still short of one session is read before anything is sent, archived or moved —
-and never stands in an order, a ledger, a return or a report. What is recorded is what
-survives: the title and the worktree ([`session-comms.md`](session-comms.md)). The one id a report
-carries is the transcript's, as diagnostics, where the host gives one. A launch record an earlier
+and never stands in an order, a ledger or a return. What is recorded is what
+survives: the title and the worktree ([`session-comms.md`](session-comms.md)). A start report
+carries the transcript's id as diagnostics, never as an address. A launch record an earlier
 version wrote with a host's id in it is read for its title and worktree, the id at most a hint the
 listing confirms, and a way it records as `Helmhouse` is a launch.
 
