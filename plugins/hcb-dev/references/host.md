@@ -56,7 +56,7 @@ read-only, both into the launch report; nothing read here holds a launch back:
 |---|---|
 | `prompt` | the wave order, whole: it reaches the session as its first prompt |
 | `title` | the batch's title, the string in backticks on the order's first line |
-| `newBranch` | `<epic>-<id>` — the worktree is made on it, at `.claude/worktrees/<epic>-<id>` unless the project's settings or a path already taken put it elsewhere, cut from a base of its own rather than the wave's pin, which is why the order has the batch cut its own branch |
+| `newBranch` | `<epic>-<id>`, or a standalone order's tag in ref form (`batch-launch.md`) — the worktree is made on it, at `.claude/worktrees/<that name>` unless the project's settings or a path already taken put it elsewhere, cut from a base of its own rather than the wave's pin, which is why the order has the batch cut its own branch |
 | `autoProfile` | `true`, unless the user's word names a `profileId` |
 | `model`, `effort`, `profileId` | only where the user's word names them |
 
@@ -115,7 +115,7 @@ or to have the master start again on their word, into that worktree (`worktree` 
 
 ## The desktop app
 
-**A chip** is `spawn_task`: **title** the batch shape of [`session-naming.md`](session-naming.md)
+**A chip** is `spawn_task`: **title** the batch or standalone shape of [`session-naming.md`](session-naming.md)
 under the titling tool's cap, the order's first line carrying the same string; **tldr** why this
 batch exists, one sentence for the human deciding to click; **cwd** the repository's main checkout
 — the host starts the session in a worktree of its own, which the order has the receiver verify;

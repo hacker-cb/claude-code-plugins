@@ -6,10 +6,10 @@ description: >-
   once a session's work is done and findings it did not fix are still standing, its own or ones
   reported to it; when the user hands over findings from another session ("вот находки из
   сессии — реши по ним", "прогони холодный проход по находкам", "проверь эти находки"); and when
-  a master session closes a round with its batches' candidates in hand. Report-only: it edits no
+  a master session closes a round with its batches' or orders' candidates in hand. Report-only: it edits no
   code and writes nothing to the tracker — every write goes through `hcb-dev:issue-tracking` on
   the user's word. Not a review of a change (`hcb-dev:multi-review`), and never run by a batch
-  inside a wave: its master rules a batch's candidates (`hcb-dev:wave-worker`,
+  or order of a master: the master rules their candidates (`hcb-dev:wave-worker`,
   `hcb-dev:master-session`).
 ---
 
@@ -32,9 +32,9 @@ empty has refuted nothing.
 |---|---|---|---|
 | a session working alone | once its work is done — past the last completion, before the report that closes it | the base where the work landed, the branch carrying it where it has not | its own, from this session's context |
 | a session handed findings | on the hand-over | the refreshed base — the revision each one names is read only to find a coordinate the base has since moved | the text handed over |
-| a master session | at a round's close — every return of the round accepted, every change request it lands merged | the ref the round landed on, refreshed just before `init`: the base, or the local parent where it landed in `local` mode — never the master's working tree | the *candidates* of the wave's ledger, which `hcb-dev:master-session` keeps |
+| a master session | at a round's close — every return of the round accepted, every change request it lands merged; a standalone order's round is its own | the ref the round landed on, refreshed just before `init`: the base, or the local parent where it landed in `local` mode — never the master's working tree | the *candidates* of the wave's ledger, which `hcb-dev:master-session` keeps — a standalone order's, the findings table of its return |
 
-A batch inside a wave never runs it: its candidates ride its return (`hcb-dev:wave-worker`). The
+A batch or order of a master never runs it: its candidates ride its return (`hcb-dev:wave-worker`). The
 base is resolved by the ladder in
 [`../../references/base-resolution.md`](../../references/base-resolution.md) and read only where
 that resolution says the ref is current **and** shares history with what the claims name — a name
@@ -108,8 +108,9 @@ stands as one of its own. A `not measured` candidate is never grouped; it stays 
 ## 5. Search the tracker, read the classification, and read the work already going
 
 The work in flight is read first, since it is what decides which rows need a number at all
-(`findings.md`, *An issue is work put off*): the batches its open waves' ledgers hold where a master
-session holds one, the wave or the change a caller named, and what the forge carries open against this base.
+(`findings.md`, *An issue is work put off*): where a master session holds them, the batches every
+open wave of every epic its record lists holds and the orders the record lists, the wave or the
+change a caller named, and what the forge carries open against this base.
 Work nobody here can read is work that is not going: those rows take their own record.
 
 For every row the checks confirmed or left unproven — a mechanism searched for as the mechanism,
@@ -144,7 +145,8 @@ contract takes a unit of its own. A call a row settles by itself — mechanical,
 obviously-correct form — is written into the unit's order rather than put to the reader; a fork
 stays a fork ([`../../references/architecture-decisions.md`](../../references/architecture-decisions.md)
 §1). A unit reaches a session the way a tracker write reaches the tracker — through
-`hcb-dev:wave-dispatch` where a wave carries it, `hcb-dev:session-dispatch` otherwise, on the
+`hcb-dev:wave-dispatch` where a master session sends it — a batch or a standalone order —,
+`hcb-dev:session-dispatch` otherwise, on the
 answer that skill counts as one — and until it does, it is a proposal like every other row. It
 carries no tracker record either, so whoever holds it says so in the report, and where it stalls
 under them, its rows take their numbers then.

@@ -6,10 +6,10 @@ description: >-
   `hcb-dev:implementation-workflow`, or an investigation whose deliverable is
   recorded tracker state or a verdict. Use when the user wants a prompt for a
   new session, hands fixes or a build out to run elsewhere, or writes one
-  standalone order outside any wave. For work already FINISHED that another session only has to receive, use
+  standalone order from a session with no master over the receiver. For work already FINISHED that another session only has to receive, use
   `hcb-dev:session-handoff` — the discriminator is whether the work is done.
-  For a batch fanned out of a coordinating session — launched by its host, by
-  chip or as a pasted wave order — use `hcb-dev:wave-dispatch`. A question is never dispatched — a
+  For a master session's batch or standalone order — launched by its host, by
+  chip or pasted — use `hcb-dev:wave-dispatch`. A question is never dispatched — a
   subagent or a workflow answers it here, where an order is work another session
   does.
 ---
@@ -21,7 +21,8 @@ The envelope every crossing prompt obeys is
 and the slots every order settles are
 [`../../references/order-anatomy.md`](../../references/order-anatomy.md). This
 skill fills them for the pasteable channel: the user carries the block, and the
-receiving session has nothing of its own in flight and no view of this one.
+receiving session has nothing of its own in flight, no view of this one, and no master over it —
+a master session's own orders go out through `hcb-dev:wave-dispatch`.
 **Paths**, substituted at invocation — use verbatim: `<plugin root>` is `${CLAUDE_PLUGIN_ROOT}`.
 
 **References** are read with the `Read` tool — never `sed`, `awk` or another shell command: they sit outside the workspace, where such a read is taken for a write and stops to ask.

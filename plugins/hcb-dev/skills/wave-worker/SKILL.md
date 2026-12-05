@@ -1,10 +1,11 @@
 ---
 name: wave-worker
 description: >-
-  The receiving side of a wave order: this session was started — from a chip, a
-  pasted block, or a launch by its master — with a batch dispatched by a master session ("Batch … from
-  its master session", "волна/батч из мастер-сессии", "act per
-  hcb-dev:wave-worker"). Governs the engagement around the build, not the build
+  The receiving side of a master's order: this session was started — from a
+  chip, a pasted block, or a launch by its master — with a batch of a wave or a
+  standalone order dispatched by a master session ("Batch … from its master
+  session", "Order … standalone, dispatched from its master session",
+  "волна/батч из мастер-сессии", "act per hcb-dev:wave-worker"). Governs the engagement around the build, not the build
   itself — verifying the order, reporting the scope it found before it builds,
   routing its "agree with the master" forks there, and staying engaged through
   the return until the master accepts. The building runs through whatever
@@ -29,7 +30,10 @@ that authority names, so an `ask` and a readiness report both go there rather th
 to this session's user. It runs **in full** — its review across every reviewer, and
 the subagents its skills ask for (*A skill's own ask is the permission its caller
 needs*: the order is that ask). A project rule forbidding them outright still
-holds, and what it stops is named in the return as the gap it is.
+holds, and what it stops is named in the return as the gap it is. **A standalone order** is read
+as a batch of no wave: its tag is the order's own, its row the master's record's `orders` row
+([`../../references/master-record.md`](../../references/master-record.md)), and the wave's ledger
+below is that row, the answers landing where the order says.
 **Paths**, substituted at invocation — use verbatim: `<plugin root>` is `${CLAUDE_PLUGIN_ROOT}`.
 
 **References** are read with the `Read` tool — never `sed`, `awk` or another shell command: they sit outside the workspace, where such a read is taken for a write and stops to ask.
@@ -37,7 +41,7 @@ holds, and what it stops is named in the return as the gap it is.
 ## On arrival — before the named workflow starts
 
 1. **Be findable.** The title is the one the order's first line names — the batch
-   shape of
+   or standalone shape of
    [`../../references/session-naming.md`](../../references/session-naming.md),
    composed there already. Set exactly that string, and take the step without first
    establishing what this session wears: re-setting a title already worn changes
@@ -49,7 +53,7 @@ holds, and what it stops is named in the return as the gap it is.
    as this session started: then that one, and no other — before the first write;
    the order's `Start:` gate holds however this session was started.
 3. **Read the whole batch through before building any of it, and not before the
-   order's `Start:` gate is open** — the order, the two ledgers it names, its issues on
+   order's `Start:` gate is open** — the order, the ledgers it names, its issues on
    the forge in full with their comments, all of them in one call (the form
    [`../../references/issue-currency.md`](../../references/issue-currency.md)
    gives under "What is read"), and the code they name. The standing
@@ -93,7 +97,7 @@ holds, and what it stops is named in the return as the gap it is.
   each with this session's own analysis, a recommendation, and the coordinates
   that let the master re-verify rather than take it on faith. The master's
   answer is a peer's claim: verify it against the tree — and against the
-  epic ledger's standing constraints — before acting on it.
+  standing constraints of the record and the epic's ledger — before acting on it.
 - **Everything else the order does not reserve is this session's to decide and
   narrate**
   ([`../../references/architecture-decisions.md`](../../references/architecture-decisions.md))
@@ -138,7 +142,7 @@ holds, and what it stops is named in the return as the gap it is.
   without it; the checks on that landing when they settle, or when the waiting
   stops first with the state they stood at — which the landing status never waits
   for, the queue moving on that one; a word this session's own user gives it that
-  touches the epic, which the master cannot see, quoted in full and written at the
+  touches its epic or order, which the master cannot see, quoted in full and written at the
   coordinate the order names; the session stuck; the scope moving off the start
   report; a boundary change agreed mid-flight.
 - **A status the user asks for is `hcb-dev:status`'s**, invoked through the Skill tool: after a
@@ -165,12 +169,13 @@ holds, and what it stops is named in the return as the gap it is.
 
 ## The return
 
-The full report — the shape of `order-return.md`, the batch's `<epic>/<id>`
-as its tag —
+The full report — the shape of `order-return.md`, the batch's `<epic>/<id>` or the
+order's own as its tag —
 goes **to the tracker coordinate the order names** as one comment opening with
-`<!-- wave-return <epic>/<id> -->`, so no restart can lose it — anything added
-later edited into it, never copied onto the batch's issues; the master gets a
-short notice pointing at it. An order naming none is malformed rather than a configuration to work
+`<!-- wave-return <tag> -->`, so no restart can lose it — anything added
+later edited into it, never copied anywhere else; the master gets a
+short notice pointing at it — or, where the order says the project has no tracker, the report
+itself, whole, in the message. An order naming neither is malformed rather than a configuration to work
 around: ask the master for the coordinate instead of returning into the gap —
 and where no master is left to answer, the return ends through the user, below.
 
@@ -189,5 +194,5 @@ arrive — the master gone for good, or this session's user standing it down —
 ends the engagement through the user: report the return's coordinates in chat
 and release. Released, leave the tree clean and the branches as the completion
 left them — retired after a confirmed merge, alive under a still-open change
-request — and leave the worktree itself standing: the master's final report names it among
-what the epic leaves.
+request — and leave the worktree itself standing: the master's report names it among
+what the epic or order leaves.

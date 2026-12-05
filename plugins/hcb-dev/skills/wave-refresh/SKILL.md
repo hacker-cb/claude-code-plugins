@@ -17,13 +17,11 @@ description: >-
 
 # Wave refresh
 
-What can start right now, recomputed against the tree rather than against the
-plan drawn when the wave opened. The layout it produces is
-[`../../references/wave-planning.md`](../../references/wave-planning.md)'s, each
-issue's verdict is
-[`../../references/issue-currency.md`](../../references/issue-currency.md)'s,
-what the user approves goes out through `hcb-dev:wave-dispatch`, and the role
-around it is `hcb-dev:master-session`.
+What can start right now, recomputed against the tree rather than against the plan drawn when
+the wave opened. The layout it produces is
+[`../../references/wave-planning.md`](../../references/wave-planning.md)'s, each issue's verdict
+[`../../references/issue-currency.md`](../../references/issue-currency.md)'s, what the user
+approves goes out through `hcb-dev:wave-dispatch`, and the role around it is `hcb-dev:master-session`.
 **Paths**, substituted at invocation — use verbatim: `<plugin root>` is `${CLAUDE_PLUGIN_ROOT}`.
 
 **References** are read with the `Read` tool — never `sed`, `awk` or another shell command: they sit outside the workspace, where such a read is taken for a write and stops to ask.
@@ -37,9 +35,9 @@ this skill's name.
 ## What the ask carries
 
 The **capacity** — how many batches the user can start — and the **slice**:
-the epic, the milestone, everything open. Where the ask names neither, the slice
-is the epic this session coordinates, and the capacity is what the report
-concludes rather than a number handed in.
+an epic, the milestone, everything open. Where the ask names neither, each epic
+the master's record lists is a slice of its own, and the capacity is what the
+report concludes rather than a number handed in.
 
 ## The base
 
@@ -59,15 +57,16 @@ this one so the delta between them is re-verified rather than assumed.
 ## The ground that is occupied
 
 Three sources, read together — each is partial, and where they disagree the
-disagreement is itself a finding:
+disagreement is itself a finding. Whatever the slice, the ground is every epic's and order's:
 
-- **the batch rows of each open wave's ledger**
-  ([`../../references/wave-ledger.md`](../../references/wave-ledger.md)) — the
-  file zone of each batch from `chipped` or `launched` until its landing is cleared against
-  its checks, as the queue records, or until its end where it lands nothing;
+- **the batch rows of each open wave's ledger, in every epic the record lists, and the record's
+  `orders` rows** ([`../../references/wave-ledger.md`](../../references/wave-ledger.md),
+  [`../../references/master-record.md`](../../references/master-record.md)) — the file zone of each
+  from `chipped` or `launched` until its landing is cleared against its checks, as the queue or its
+  row records, or until its end where it lands nothing;
 - **the live registry, and this session's children where its host knows them**
   ([`../../references/session-comms.md`](../../references/session-comms.md)) — who is running now,
-  since a row outlives the session it describes; a session whose batch any ledger's row records is
+  since a row outlives the session it describes; a session whose batch or order any row records is
   read through that row, a closed wave's included, and an archived one adds nothing;
 - **the files every open change request touches**, read per
   [`references/delta.md`](references/delta.md) — what is actually being written, which may reach
@@ -127,7 +126,7 @@ coordinate moved, whose defect is gone — takes its verdict into the layout by
    name — one cited as an example is not ground. A candidate colliding with
    occupied ground is not free this round: `wave-planning.md` places it behind
    whatever holds that ground, and the report names the batch it waits on.
-3. **The three axes.** `wave-planning.md`, each survivor against every batch
+3. **The three axes.** `wave-planning.md`, each survivor against every batch and order
    holding ground, `chipped` and `launched` ones included — the seams, edges and blind form its
    order and issues name, read from its ledger row, not its file zone alone —,
    against every open request no row claims, and against every other survivor.
@@ -162,8 +161,8 @@ free, against how many were asked for — is what the first line says happened.
 - **`## What moved`** — what landed since the last reading, premises knocked out — each batch
   holding ground whose order it reached named, for the master to tell —, blockers lifted, tracker changes
   in the slice, and every disagreement the three ground sources showed.
-- **`## Where it stands`** — the batches running, as the catalogue's rows have them, each with
-  the ground it holds.
+- **`## Where it stands`** — the batches and orders running, as the catalogue's rows have them,
+  each with the ground it holds.
 - **`## The plan`** — the candidates in the columns of `wave-planning.md`'s closing table, plus what
   clears each one against the occupied ground, and what holds the ones held; one on a fork of the
   user's still open is named with it, laid out once `hcb-dev:master-session` has the answer written.
