@@ -2,10 +2,10 @@
 name: status
 description: >-
   Say where the work stands right now, re-read rather than recalled, in
-  whichever role this session holds — an epic and its batches, one batch of a
-  wave, or a standalone run and its slices — and, for any session handed an
-  epic number, that epic's state read from its ledger; with none named, which
-  epics are open. Use when the user asks where things stand ("где мы", "что
+  whichever role this session holds — a master's project (its record, epics
+  and orders), one batch of a wave, or a standalone run and its slices — and,
+  for any session handed an epic number, that epic's state read from its
+  ledger; with none named, which epics are open. Use when the user asks where things stand ("где мы", "что
   сейчас происходит", "на чём стоим", "какой статус", "статус эпика #N", "какие
   эпики открыты", "where do we stand", "what's the status"),
   and for what a run prints once it has recovered from a restart, where its
@@ -32,17 +32,18 @@ status. Read [`../../references/invariants.md`](../../references/invariants.md) 
 ## Which role, and which subject
 
 **An epic number in the invocation fixes the subject** — that epic, read from its ledger — and
-settles nothing about the role. Where this session also holds a role over another epic, both
-readings stand, and the report says which is this session's own.
+settles nothing about the role. A session holding a role elsewhere reads that epic alone, and the
+report says whether it is this session's own — for a master, whether its record lists it.
 
 **The role** comes from what this session carries, each a candidate and never a verdict:
 
 1. **The order it runs under** ([`../../references/order-anatomy.md`](../../references/order-anatomy.md)):
-   a tag `<epic>/<id>` makes it a batch of that epic.
+   a tag `<epic>/<id>` makes it a batch of that epic; a coined tag, a standalone run under an order.
 2. **The title it wears**, as the host answers it — never an identifier read out of a path
    ([`../../references/session-comms.md`](../../references/session-comms.md)) — read against
    [`../../references/session-naming.md`](../../references/session-naming.md)'s shapes: the
-   master's makes it a master, a batch's a batch.
+   `[master]` marker makes it a master of a project, whatever follows the marker — a number there
+   names no epic of its own; a batch's shape makes it a batch.
 3. **Neither, and something says this session runs its own work** — a plan-doc, a task list, a
    branch of its own: a standalone run.
 4. **Nothing answers** — the role is unread, never standalone by default: say which of the three
@@ -50,14 +51,16 @@ readings stand, and the report says which is this session's own.
    one out of a path, the open epics listed (below) so the ask names them — the labelled ones
    the account opened; an epic without its label is not among them.
 
-A master or a batch is confirmed against the epic's ledger: the header's master name, a batch row
-naming this session. Where the ledger contradicts the candidate — a variant the host handed back,
-a row naming another session — the contradiction is printed first, as what it is, and the report
-stands on the reading this session can defend. Correcting the ledger is the master's write.
+A master is confirmed against the project's record — its header naming this session's title
+([`../../references/master-record.md`](../../references/master-record.md)) — and a batch against
+its epic's ledger, a batch row naming this session. Where the record or the ledger contradicts the
+candidate — a variant the host handed back, a row naming another session — the contradiction is
+printed first, as what it is, and the report stands on the reading this session can defend.
+Correcting either is the master's write.
 
 ## What is read
 
-### The open epics — where no epic is named
+### The open epics — where no epic is named and this session is no master
 
 ```bash
 FORGE="<gh | glab — named with HOST where this directory is no checkout of the forge in question>"
@@ -70,10 +73,15 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/epics.mjs" ${FORGE:+--forge "$FORGE"} ${HOST
 Read per [`../../references/epic-structure.md`](../../references/epic-structure.md); a list not
 `complete` is printed as the part it is.
 
-### The epic — for a master, and for any session handed a number
+### The project — for a master, where no epic is named
+
+Its record, then every epic the record lists, grouped by epic, then its standalone orders — as
+[`references/project.md`](references/project.md) gives them, each epic by the block below.
+
+### The epic — for any session handed a number, and each epic a master's record lists
 
 ```bash
-EPIC="<the number the invocation named, or the role's own>"; S="${CLAUDE_PLUGIN_ROOT}/scripts"
+EPIC="<the number the invocation named, or the issue of the record's line>"; S="${CLAUDE_PLUGIN_ROOT}/scripts"
 REPO="<owner/name, where the epic lives outside this checkout's>"
 FORGE="<gh | glab, and HOST the host it lives on — both, where the epic lives outside this checkout>"
 HOST="<that host>"; AT=(${REPO:+--repo "$REPO"} ${FORGE:+--forge "$FORGE"} ${HOST:+--host "$HOST"})
@@ -96,10 +104,11 @@ resolve against the repository they live in, in a call of their own where that i
 `ledger.mjs` first — whether a ledger stands, and whether its coordinate resolves to one comment —
 then that comment out of `--deep`'s, picked by the author and moment `ledger.mjs` gave for it rather
 than by matching its marker again, read whole, as prose
-([`../../references/wave-ledger.md`](../../references/wave-ledger.md)): from the epic's, its waves,
-its launch line and the expectations the user owes; from each wave's read, its batch rows, the merge
-queue and the gates. A master reads its launched batches through its host too, where that line records them —
-its children, and a batch that listing does not hold, found by its worktree
+([`../../references/wave-ledger.md`](../../references/wave-ledger.md)): from the epic's, its waves
+and the expectations the user owes — and a launch line only where an older header still carries
+one; the launch defaults are the record's; from each wave's read, its batch rows, the merge
+queue and the gates. A master reads the epic's launched batches through its host too — its
+children titled `<epic>/<id>` for this epic, and a batch that listing does not hold, found by its worktree
 ([`../../references/batch-launch.md`](../../references/batch-launch.md)): a batch still engaged
 that the tree does not show, or shows stopped or with its folder gone, stands in `## The picture`. Which waves an epic has —
 `LISTED` filled from the header and the block run again where the answer is not `complete` or has no
@@ -122,29 +131,8 @@ states.
 The plan-doc, where one was kept — named and placed per `session-naming.md`, its first line naming
 this checkout — for the gate's settlements; the task list for the slice in flight; then the tree,
 which outranks both: each slice's branch, whether its parent's history carries it, and in request
-mode whether its request merged.
-
-```bash
-SLICE="<the slice's branch>"
-# Where THIS slice publishes — the checkout may stand on another branch, and in a fork workflow
-# the two differ. `remotes.push` is a remote's NAME, and a remote may push somewhere else again.
-PUSH_REMOTE="$(git config --get "branch.$SLICE.pushRemote" || git config --get remote.pushDefault \
-  || git config --get "branch.$SLICE.remote" \
-  || node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-base.mjs" | jq -r '.remotes.push // ""')"
-PUSH_URL="$(git remote get-url --push "$PUSH_REMOTE")"
-# GitHub — `--head` matches the branch NAME across every head repository, forks included
-gh repo view "$PUSH_URL" --json id,nameWithOwner
-gh pr list --head "$SLICE" --state merged --json number,url,mergedAt,headRepository
-# GitLab — `source_project_id` against the project's own, which the same view answers
-glab repo view "$PUSH_URL" --output json
-glab mr list --source-branch "$SLICE" --merged --output json
-```
-
-An empty `PUSH_REMOTE` or `PUSH_URL` leaves the identity unread, and with it the slice's merged state —
-that is a bullet of `## The picture`, never a slice printed unmerged. A request whose head is not
-that repository by identity is another project's
-([`../../references/forge-behaviour.md`](../../references/forge-behaviour.md)) — a fork keeps the
-upstream's name — and the slice stays unmerged until one of that repository's own says otherwise.
+mode whether its request merged — read as [`references/run.md`](references/run.md) gives it, by
+the identity of the repository the slice publishes to.
 
 A run kept without a plan-doc — the common case for a small one — prints its settlements as unread,
 never as their defaults. What the task list says and the tree does not confirm is unknown, not done.
@@ -171,13 +159,15 @@ rows still running are printed as not waited for.
 
 ## What the report prints
 
-- **The first line** — the circle of the worst state read, what the report covers (the epic, the
-  batch or the run, and the pin or moment it was read at), and what waits on the user.
+- **The first line** — the circle of the worst state read, what the report covers (the project,
+  the epic, the batch or the run, and the pin or moment it was read at), and what waits on the user.
 - **`## The picture`**, where something did not answer or a fault stands — a bullet per source: what it was,
   what it would have settled, and what therefore stands on the record alone.
-- **`## Where it stands`** — the catalogue's rows for a status.
+- **`## Where it stands`** — the catalogue's rows for a status; for a project, grouped by epic and
+  then its orders (`references/project.md`).
 - **`## Needs your word`** — what the user owes, printed from the record as it stands: the
-  ledger's expectations for an epic or a batch, the open gates for a run. This reading answers
+  master's record's and the ledgers' expectations for a project, the ledger's for an epic or a
+  batch, the open gates for a run. This reading answers
   none and opens none; an ask it found that the record does not carry says so.
 
 ## When the ledger does not answer as a ledger
@@ -186,7 +176,7 @@ rows still running are printed as not waited for.
 |---|---|
 | `read: false` | no batch row: `## The picture` says the rows are unread, and the rest stands on what else answered — never "no batches" |
 | `ledger.ambiguous` | the first row that matches wins, and this one outranks the next: nothing is drawn from the ledger, the ids its `faults[]` carries stand in `## The picture`, and the repair — the master's write, on the user's word — leads the ask block |
-| `ledger.found: false`, the read answered, nothing ambiguous | no ledger on that issue, with its number: for a master, the role not yet opened or another epic; for a batch, the order's epic carrying none |
+| `ledger.found: false`, the read answered, nothing ambiguous | no ledger on that issue, with its number: for an epic the record lists, a line pointing at nothing — the record's to correct; for the record itself, `references/project.md`'s table; for a batch, the order's epic carrying none |
 | `faults[]` | a bullet each in `## The picture`, which stands for them even where every source answered; one that holds the next write rides the ask block. In a batch the ledger is the master's, so a fault saying the comment is not this session's is the normal case and not one |
 
 ## Reference files
@@ -194,6 +184,9 @@ rows still running are printed as not waited for.
 - [`../../references/invariants.md`](../../references/invariants.md) — once, before the first read.
 - [`../../references/report-format.md`](../../references/report-format.md)
 - [`../../references/report-blocks.md`](../../references/report-blocks.md)
+- [`references/project.md`](references/project.md) — for a master, where no epic is named.
+- [`references/run.md`](references/run.md) — for a run's slice in request mode.
+- [`../../references/master-record.md`](../../references/master-record.md)
 - [`../../references/wave-ledger.md`](../../references/wave-ledger.md)
 - [`../../references/session-naming.md`](../../references/session-naming.md)
 - [`../../references/session-comms.md`](../../references/session-comms.md)
