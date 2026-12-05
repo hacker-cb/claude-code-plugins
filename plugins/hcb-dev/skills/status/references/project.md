@@ -10,20 +10,38 @@ by the skill's own epic read, once per epic.
 ## The record
 
 Found as `master-record.md` gives under "Finding it" — its listing block run as it stands, or,
-where the project has no tracker, `ledger.mjs --local` from this checkout, the file it names as
-`file.record` read with the `Read` tool. What the finding answered decides what prints:
+where the project has no tracker, `ledger.mjs --local` from this checkout. That section's table
+says what each answer is; here is what each prints:
 
 | the finding answered | what prints |
 |---|---|
-| a listing or a ledger `read: false`, or the listing's `complete` not `true` | the record **unread**, in `## The picture`, and with it the project's epics and orders: the repository's open epics (the listing without `--label`) are read below it as what the repository has open — never as the record's list, nor its orders as none |
-| one open record | the project's record, read below |
-| no record among the rows | none yet. An epic whose ledger header names this session's title is a master that has not taken its record — that epic read as below, and the record printed as owed ([`../../../references/epic-migration.md`](../../../references/epic-migration.md), "A master without a record"); with no such epic, the role is not yet taken |
-| more than one open record, a ledger `ambiguous`, one of `kind: "master"` not `mine`, or a damaged record | **no** coordinate: nothing is read as the project's state, the issues stand in `## The picture`, and the case leads the ask block as the user's |
+| unread | the record **unread**, in `## The picture`, and with it the project's epics and orders — never "none" |
+| the project's record | the record, read below |
+| an issue titled with this master's title, its ledger read and none found | the record **filed and not yet written** — the master's next write, printed as owed; never "no record" |
+| no record | none yet; the epics this master ran before taking one are read as below, and the record printed as owed ([`../../../references/epic-migration.md`](../../../references/epic-migration.md), "A master without a record") — where none names this session, the role is not yet taken |
+| no coordinate — the cases that table sends to the user | nothing read as the project's state: the issues stand in `## The picture`, and the case leads the ask block as the user's |
 | a closed record and no open one | the user closed it: printed so, and nothing in it read as standing |
 
-The record's comment is read the way the skill reads an epic's ledger — `ledger.mjs --issue` on the
-record's issue first, then that comment out of `issue-slice.mjs --deep`'s, picked by the author and
-moment `ledger.mjs` gave — whole, as prose:
+**The epics a master without a record ran** are the one its title names, where it wears the older
+`[master] <epic> — <topic>` or `[master] <epic>` shape, and every open epic of the repository whose
+ledger header names this session's title as its master — each open epic's ledger read for that
+field, on the forge, host and repository the listing answered.
+
+The record itself is read through `ledger.mjs` alone, on the forge, host and repository the listing
+answered — `--local` in its stead without a tracker — with `--check`, its text dumped into a file of
+this run's own and that file read with the `Read` tool, whole, as prose:
+
+```bash
+# The record's issue N, and FORGE, HOST, REPO as the listing in master-record.md answered them.
+S="<plugin root>/scripts"; N="<the record's issue>"; FORGE="<forge>"; HOST="<host>"; REPO="<path>"
+OUT="$(mktemp -d)/record.md"
+node "$S/ledger.mjs" --issue "$N" --forge "$FORGE" --host "$HOST" --repo "$REPO" --check --dump "$OUT" \
+  | jq -c '{read, found: .ledger.found, kind: .format.kind, lint, faults, reason}'
+```
+
+A `faults[]` entry, or a `lint[]` one on its shape — its first line, its sections — makes it the
+record, damaged: the row above that sends it to the user. One on length alone is advisory. Read
+whole, it gives:
 
 - **header** — the master's title, against the one this session wears: another title is printed
   first as the contradiction it is, and a record naming another master is that master's
@@ -31,27 +49,30 @@ moment `ledger.mjs` gave — whole, as prose:
   the report's first line; the project's authorities, each with whose word set it; the launch
   defaults; the plugin version reconciled. A value written `not set` prints as not set, never as a
   default.
-- **epics** and **orders** — what the next two sections read. A section the record lacks is the
-  record damaged, never an empty one; `- none` under it is none.
+- **epics** and **orders** — what the next two sections read; `- none` under one is none.
 - **expectations** — what the user owes the project, for `## Needs your word`.
 - **decisions** and **constraints** — printed only beside a unit that stands on one or breaks one.
 
 ## Each epic
 
-The repository's open epics (`master-record.md`'s listing without `--label`) are checked against the
-`epics` lines first:
+**Without a tracker no epic opens** (the role's own procedures,
+[`../../master-session/references/project-role.md`](../../master-session/references/project-role.md),
+"Taking the role"): nothing is listed, and an `epics` line there names nothing to read and prints so.
 
-- **a line whose epic closed** — with its ledger's closing line, ended and waiting on the record's
-  write; without it, read on as running, and the mismatch goes to the ask block;
-- **an open epic no line lists** — printed beneath the epics as not the record's, never read as
-  this master's, and the ask block names it.
+Otherwise the `epics` lines are checked against the repository's open epics — `master-record.md`'s
+listing without `--label` — as that procedure's "After a restart or compaction", step 2, reads them,
+each mismatch printed rather than acted on: a line whose epic closed, and an open epic no line lists,
+the second beneath every epic's group as not the record's and named in the ask block. A listing that
+is not whole leaves the check **unread**, in `## The picture`: no line is taken for a closed epic's
+and no epic for an unlisted one off a part.
 
 Then, for every line in the record's order, the skill's epic read with `EPIC` set to the line's
 issue — its waves, the open waves' ledgers and their batch rows, each change request the queue
-names. What the line itself says prints at the head of the epic's group: its base and completion
-mode, the wave running, and any authority it narrows. A line marked as given to its epic before the
-record stands for that epic as written, and a launch it carries is the epic's. An epic whose ledger
-did not answer heads its group as unread and holds no rows — never "no batches".
+names, its launched batches among this session's children. What the line itself says prints at the
+head of the epic's group: its base and completion mode, the wave running, and any authority it
+narrows. A line marked as given to its epic before the record stands for that epic as written, and a
+launch it carries is the epic's. An epic whose ledger did not answer heads its group as unread and
+holds no rows — never "no batches".
 
 ## The orders
 
@@ -63,13 +84,15 @@ states, and a row that ended has left the section — the record's journal says 
 
 ## The sessions
 
-This session's children where its host lists them
-([`../../../references/host.md`](../../../references/host.md)), the live registry for the rest —
-presence, never absence. Each is placed by its title: `<epic>/<id>` under that epic's group, the
-session an `orders` row names under the orders, any other beneath everything as a child no row
-accounts for. A row still engaged that neither shows, or shows stopped or with its folder gone,
-stands in `## The picture`
-([`../../../references/batch-launch.md`](../../../references/batch-launch.md)).
+The epic read placed each epic's batches; what is left of this session's children where its host
+lists them ([`../../../references/host.md`](../../../references/host.md)), and of the live registry
+for the rest — presence, never absence — is placed here: the session an `orders` row names under
+the orders; a `<epic>/<id>` of an open epic no line lists, beside that epic; any other beneath
+everything, as a child no row accounts for. A name the registry alone answers is a candidate until
+its worktree is this repository's — the same title stands in another one's. An `orders` row still
+engaged that neither shows, or shows stopped or with its folder gone, stands in `## The picture`
+([`../../../references/batch-launch.md`](../../../references/batch-launch.md)) — save a `chipped` one
+with no session, which is a start the user owes, never a session lost.
 
 ## What it prints
 

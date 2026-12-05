@@ -32,8 +32,9 @@ status. Read [`../../references/invariants.md`](../../references/invariants.md) 
 ## Which role, and which subject
 
 **An epic number in the invocation fixes the subject** — that epic, read from its ledger — and
-settles nothing about the role. A session holding a role elsewhere reads that epic alone, and the
-report says whether it is this session's own — for a master, whether its record lists it.
+settles nothing about the role. Where this session also holds a role over another epic, both
+readings stand, and the report says which is this session's own — for a master, whether its record
+lists the epic named.
 
 **The role** comes from what this session carries, each a candidate and never a verdict:
 
@@ -42,8 +43,9 @@ report says whether it is this session's own — for a master, whether its recor
 2. **The title it wears**, as the host answers it — never an identifier read out of a path
    ([`../../references/session-comms.md`](../../references/session-comms.md)) — read against
    [`../../references/session-naming.md`](../../references/session-naming.md)'s shapes: the
-   `[master]` marker makes it a master of a project, whatever follows the marker — a number there
-   names no epic of its own; a batch's shape makes it a batch.
+   `[master]` marker makes it a master of a project — a number after it is the older shape, naming
+   the epic a master without a record ran — and so does a title the user set without the marker,
+   where the project's record names it; a batch's shape makes it a batch.
 3. **Neither, and something says this session runs its own work** — a plan-doc, a task list, a
    branch of its own: a standalone run.
 4. **Nothing answers** — the role is unread, never standalone by default: say which of the three
@@ -81,7 +83,7 @@ Its record, then every epic the record lists, grouped by epic, then its standalo
 ### The epic — for any session handed a number, and each epic a master's record lists
 
 ```bash
-EPIC="<the number the invocation named, or the issue of the record's line>"; S="${CLAUDE_PLUGIN_ROOT}/scripts"
+EPIC="<the number the invocation named, the order's epic, or the record's line's issue>"; S="${CLAUDE_PLUGIN_ROOT}/scripts"
 REPO="<owner/name, where the epic lives outside this checkout's>"
 FORGE="<gh | glab, and HOST the host it lives on — both, where the epic lives outside this checkout>"
 HOST="<that host>"; AT=(${REPO:+--repo "$REPO"} ${FORGE:+--forge "$FORGE"} ${HOST:+--host "$HOST"})
@@ -107,8 +109,8 @@ than by matching its marker again, read whole, as prose
 ([`../../references/wave-ledger.md`](../../references/wave-ledger.md)): from the epic's, its waves
 and the expectations the user owes — and a launch line only where an older header still carries
 one; the launch defaults are the record's; from each wave's read, its batch rows, the merge
-queue and the gates. A master reads the epic's launched batches through its host too — its
-children titled `<epic>/<id>` for this epic, and a batch that listing does not hold, found by its worktree
+queue and the gates. A master reads the epic's launched batches through its host too, where a
+batch row records the launch — its children titled `<epic>/<id>`, and a batch that listing does not hold, found by its worktree
 ([`../../references/batch-launch.md`](../../references/batch-launch.md)): a batch still engaged
 that the tree does not show, or shows stopped or with its folder gone, stands in `## The picture`. Which waves an epic has —
 `LISTED` filled from the header and the block run again where the answer is not `complete` or has no
@@ -136,6 +138,7 @@ the identity of the repository the slice publishes to.
 
 A run kept without a plan-doc — the common case for a small one — prints its settlements as unread,
 never as their defaults. What the task list says and the tree does not confirm is unknown, not done.
+A run under an order reads its return at the coordinate the order names, as a batch's is read.
 
 ### A change request, in any role
 
@@ -176,7 +179,7 @@ rows still running are printed as not waited for.
 |---|---|
 | `read: false` | no batch row: `## The picture` says the rows are unread, and the rest stands on what else answered — never "no batches" |
 | `ledger.ambiguous` | the first row that matches wins, and this one outranks the next: nothing is drawn from the ledger, the ids its `faults[]` carries stand in `## The picture`, and the repair — the master's write, on the user's word — leads the ask block |
-| `ledger.found: false`, the read answered, nothing ambiguous | no ledger on that issue, with its number: for an epic the record lists, a line pointing at nothing — the record's to correct; for the record itself, `references/project.md`'s table; for a batch, the order's epic carrying none |
+| `ledger.found: false`, the read answered, nothing ambiguous | no ledger on that issue, with its number: for an epic the record lists, a line pointing at nothing — the record's to correct; for one a master was asked about that its record does not list, another master's epic or one not yet opened; for the record itself, `references/project.md`'s table; for a batch, the order's epic carrying none |
 | `faults[]` | a bullet each in `## The picture`, which stands for them even where every source answered; one that holds the next write rides the ask block. In a batch the ledger is the master's, so a fault saying the comment is not this session's is the normal case and not one |
 
 ## Reference files

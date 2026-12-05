@@ -373,8 +373,8 @@ the plan stages them.
   its slices on its own — and, given an epic number, that epic's state from any
   session at all, since the ledger lives on the epic; given none, the epics open
   across every owner you reach.
-  The role is told by the `[master]` marker confirmed against the record, never
-  by a number in the title. Reads the record, the ledgers, the live registry,
+  The role is told by the `[master]` marker, or a title the user set that the
+  record names, confirmed against the record — never by a number in the title. Reads the record, the ledgers, the live registry,
   the change requests and the tree; writes nothing anywhere, and names a source
   it could not read — the record or an epic among them — as unread instead of
   printing it empty. The other roles route their "where do we stand" here, and
