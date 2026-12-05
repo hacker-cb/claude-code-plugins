@@ -14,7 +14,7 @@ Three labels belong to the plugin's own process, spelled the same in every repos
 |---|---|---|---|
 | `epic` | `d93f0b` | An epic run by a coordinating session: the issue its wave ledger hangs on | the umbrella issue — only one a ledger hangs on |
 | `wave` | `f9d0c4` | One wave of an epic: its plan, its ledger and its batches' returns | each wave issue |
-| `master` | `5319e7` | The master's record of this repository: the project's coordinating state | the one issue the record hangs on ([`master-record.md`](master-record.md)) |
+| `master` | `4b5563` | The master's record of this repository: the project's coordinating state | the one issue the record hangs on ([`master-record.md`](master-record.md)) |
 
 They are **not classification roles** ([`classification.md`](classification.md)): they say where
 an issue stands in the coordination, never its kind of work, component or priority, and a reading

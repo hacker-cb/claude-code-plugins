@@ -80,7 +80,7 @@ them — what the record's `epics` section is checked against on every resumptio
 
 | label | colour | description | on |
 |---|---|---|---|
-| `master` | `5319e7` | The master's record of this repository: the project's coordinating state | the one issue the record hangs on |
+| `master` | `4b5563` | The master's record of this repository: the project's coordinating state | the one issue the record hangs on |
 
 Like `epic` and `wave`, it is not a classification role — **unless the repository's own set already
 gives the name a role**: then it is read as the set reads it, and applying it is a classification

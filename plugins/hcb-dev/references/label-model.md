@@ -28,8 +28,8 @@ the repository's own set answered with (`classification.md`).
   ([`forge-behaviour.md`](forge-behaviour.md)); a family holding several never does.
 - **Colour is a scanning aid on top of the name**, never the only thing carrying a distinction: a
   family whose values are peers shares one hue, `type` and `priority` colour each value by what it
-  signals, and a hue a label in the set already wears for another meaning — the plugin's `epic` and
-  `wave` included — is not proposed.
+  signals, and a hue a label in the set already wears for another meaning — the plugin's `epic`,
+  `wave` and `master` included — is not proposed.
 - **The description reads `<Family>: <when to apply> — <examples>`** and fits the forge's limit
   ([`forge-docs.md`](forge-docs.md)). A rule that will not fit its description is a label too
   fine to be applied alike: split it, or drop it.
@@ -83,7 +83,7 @@ Only on the user's explicit word, naming the labels:
 - **Delete last**, and only a label no carrier holds beyond the ones the approved plan relabels;
   a carrier found outside the plan stops the deletion.
 - **A label a GitLab group passes down** is the group's: a rename or deletion from the project is
-  refused. The plugin's own `epic` and `wave` are [`epic-structure.md`](epic-structure.md)'s.
+  refused. The plugin's own `epic`, `wave` and `master` are [`epic-structure.md`](epic-structure.md)'s.
 - **Read back** the set and the carriers once written.
 
 The invocations are `forge-docs.md`'s.
