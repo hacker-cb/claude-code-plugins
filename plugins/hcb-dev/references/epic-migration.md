@@ -44,23 +44,27 @@ shape, only pointed at. The journal line recording the rebuild names the dump's 
 ## A master without a record
 
 Where the listing in [`master-record.md`](master-record.md) ("Finding it") answered whole with no
-record, and the headers of the epics this master holds carry the landings mark, the merge authority,
-the launch line or the plugin version, the record is taken at once — it adds and breaks nothing, so
-no transition point is waited for and a running wave runs on:
+record, or the headers of the epics this master holds still carry the landings mark, the merge
+authority, the launch line or the plugin version, the record is taken — or finished — at once, once
+no second master stands (`hcb-dev:master-session`'s taking of the role checks it). It adds and
+breaks nothing, so no transition point is waited for and a running wave runs on; each step is
+taken where it has not been yet, so one cut off by a restart is finished there:
 
 1. **The record, filed and written** per `master-record.md`. Its header takes the plugin version
    the oldest of those epics' headers records, and for each base they land on the oldest landings
    mark among them; the project's authorities and launch defaults are written `not set`. `epics`
    takes a line per open epic it holds, carrying the authority and launch that epic's header
-   recorded, marked as given to that epic before the record — so nothing given for one epic is
-   widened to the project unasked.
+   recorded, marked as given to that epic before the record. **A line so marked stands for its
+   epic as written** — the one case an epic's line holds more than the header — so nothing given
+   for one epic is widened to the project unasked, and nothing that epic runs on is lost.
 2. **One question to the user**, in the record's expectations and the next wave report: whether
    what each epic was given stands for the project, the recommendation first. The answer is written
-   into the header, and an epic's line keeps only what then narrows it.
-3. **The title**, where it stands in the old shape the skill gave it — `[master] <epic> — <topic>`,
-   or `[master] <epic>` alone — renamed once to `[master] <PROJECT>`
+   into the header, and an epic's line keeps only what then narrows it, its mark gone.
+3. **The title**, where this session wears the old shape the skill gave it —
+   `[master] <epic> — <topic>`, or `[master] <epic>` alone — renamed once to `[master] <PROJECT>`
    ([`session-naming.md`](session-naming.md)), every open epic's `master` field rewritten to it and
    every batch still engaged told as [`session-comms.md`](session-comms.md) has a rename announced.
    A title in any other shape is the user's, and is kept.
 4. **The epics' headers** drop those fields at each one's next write, a journal line naming the
-   record's link; a header still carrying them is read as it stands until then.
+   record's link; a header still carrying them is read as it stands until then. A sidebar group one
+   names, other than `none`, is reported to the user once, as theirs to delete.

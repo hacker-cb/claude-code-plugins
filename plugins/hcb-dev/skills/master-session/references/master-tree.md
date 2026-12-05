@@ -13,7 +13,8 @@ The branch the first switch leaves behind stays standing: nothing here deletes i
 
 **One tree, every base.** An epic landing on another base is read through that base's ref
 (below), never by moving the tree onto it. The master's record keeps a landings line per base the
-project's work lands on ([`../../../references/master-record.md`](../../../references/master-record.md)):
+project's work lands on ([`../../../references/master-record.md`](../../../references/master-record.md)) —
+two for a base taking both local merges and change requests, `<branch>@` and `<remote>/<branch>@`:
 each event runs the block below once per line — `--move` only for the tree's own base, the others
 measured with it dropped — and a landing it names is taken into the ledger of every epic whose
 batch it carried or whose ground it touched, and into the record's `orders` where an order's.
@@ -36,7 +37,7 @@ NAME
 )"
 LOCAL='<yes where the work landing on that base completes in local mode, no otherwise>'
 MOVE='<yes for the base the tree stands on, no for every other line>'
-SINCE='<the commit that landings line names — empty where the record carries none for this base yet>'
+SINCE='<the commit that landings line names — else the pin of an open wave on this base; empty before either>'
 S="<plugin root>/skills/master-session/scripts/master-tree.mjs"; A=(); [ -n "$SINCE" ] && A=(--since "$SINCE")
 R="$(node "<plugin root>/scripts/resolve-base.mjs" --base "$BASE")"; printf '%s' "$R" | jq '{base, reason}'
 REF="$(printf '%s' "$R" | jq -r 'if .base.current and .base.sharesHistory then .base.ref else "" end')"

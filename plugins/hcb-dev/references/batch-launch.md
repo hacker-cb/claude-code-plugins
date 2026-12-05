@@ -70,7 +70,7 @@ and to go on from where it stopped — reading the ledgers and its own transcrip
 before it acts. One whose folder is gone cannot run until it is back, which goes to the user.
 A launch record an earlier version wrote — one carrying a host's id, or naming an agterm
 session — is handled as `host.md` says. A master's record whose launch defaults hold no word on
-closing — nor the epic's line narrowing them — keeps the batches' sessions until the user gives one.
+closing keeps the batches' sessions until the user gives one.
 
 ## Archiving it
 

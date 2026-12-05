@@ -17,26 +17,29 @@ order's row narrows one for its own work and never widens it.
 
 ## Taking the role
 
-In this order, before anything is sent to another session:
+In this order — the first three write nothing, and nothing is sent to another session before the
+last:
 
-1. **The title** — `[master] <PROJECT>`, set once, here
-   ([`../../../references/session-naming.md`](../../../references/session-naming.md)).
-2. **The tracker** — whether the project has one is established against the forge
+1. **The tracker** — whether the project has one is established against the forge
    ([`../../../references/forge-docs.md`](../../../references/forge-docs.md) names the field),
    never inferred from how the work looks. Without one, the record is the file `master-record.md`
    gives, and no epic opens — its ledgers hang on issues: what was established goes to the user in
    those words, and the role holds on standalone work alone.
-3. **The record** — found per `master-record.md`, "Finding it": read where one stands, filed and
-   written where the listing answered whole with none. A master still keeping its state in its
-   epics' headers takes the record per
-   [`../../../references/epic-migration.md`](../../../references/epic-migration.md), "A master
-   without a record".
-4. **No second master** — where the host can list sessions
+2. **The record, found** per `master-record.md`, "Finding it" — read, not yet filed.
+3. **No second master** — another session wearing `[master] <PROJECT>`, or an older master's
+   `[master] <epic> — <topic>` over an epic of this project, where the host can list sessions
    ([`../../../references/host.md`](../../../references/host.md): its listing, else the live
-   registry), another one wearing this title, or a record naming another master, goes to the user
-   before anything is written; nothing of that master's is taken over.
-5. **The tree** — on the project's default base, per [`master-tree.md`](master-tree.md).
-6. **The plugin version** — the record's header holds the one this role reconciled against, which
+   registry), or a record naming another master, goes to the user before anything is written, this
+   session's title included; nothing of that master's is taken over.
+4. **The title** — `[master] <PROJECT>`, set once, here
+   ([`../../../references/session-naming.md`](../../../references/session-naming.md)). A session
+   wearing the old shape with epics of its own renames as
+   [`../../../references/epic-migration.md`](../../../references/epic-migration.md), "A master
+   without a record", has it — its epics' `master` fields rewritten and their batches told.
+5. **The record, written** — filed and written where step 2 answered whole with none; a master
+   still keeping its state in its epics' headers takes it per `epic-migration.md`.
+6. **The tree** — on the project's default base, per [`master-tree.md`](master-tree.md).
+7. **The plugin version** — the record's header holds the one this role reconciled against, which
    starts as the one it is running, resolved rather than recalled
    (`hcb-dev:session-plugin-refresh`).
 
@@ -90,12 +93,13 @@ registry only who answers right now:
    every open epic's `master` field are corrected to it before anything else is sent, and the
    batches hear it as the change [`../../../references/session-comms.md`](../../../references/session-comms.md)
    has them announce; batches a replaced session's host started under it stay out of this one's
-   reach until reparented under it (`host.md`), an ask put first. Where no record stands and the
-   epics' headers still hold the session fields, the record is taken per `epic-migration.md`, "A
-   master without a record", before step 2.
+   reach until reparented under it (`host.md`), an ask put first. Where no record stands, or the
+   epics' headers still hold the session fields, the record is taken or finished per
+   `epic-migration.md`, "A master without a record", before step 2.
 2. **Its epics**, the `epics` section checked against the repository's open epics
-   (`master-record.md`, "Finding it"): a line whose epic closed leaves with a journal line; an open
-   epic the record does not list is reported to the user, never adopted unasked. Each listed
+   (`master-record.md`, "Finding it"): a line whose epic closed with its ledger's closing line
+   written leaves with a journal line, and one closed without it is read on as running and goes to
+   the user; an open epic the record does not list is reported to the user, never adopted unasked. Each listed
    epic's ledger is read, then its open waves' (`wave-issue.md`); an epic in an older shape takes
    its labels (`epic-structure.md`), a ledger in format 1 its rebuild at the point
    `epic-migration.md` names.
@@ -108,6 +112,7 @@ registry only who answers right now:
    not assumed dead — a `chipped` row with no session goes to the user as `wave-ledger.md` reads
    it, one holding a launch record is read and, where it stopped, woken per
    [`../../../references/batch-launch.md`](../../../references/batch-launch.md). A header holding
-   no launch defaults takes them on the word for the next launch.
+   no launch defaults takes them on the word for the next launch, save for an epic whose line
+   carries the launch a migration moved there (`epic-migration.md`).
 
 Then the recovery's wave report, as the role's reporting table gives it.

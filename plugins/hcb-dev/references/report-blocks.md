@@ -31,8 +31,8 @@ left out of a report carrying it: with nothing, its header alone says `0 after d
   its checks showed (`base_checks`, whose values [`slice-completion.md`](slice-completion.md)
   names). A round that closed brings its candidates as `## Findings`, the rows needing the reader
   in the ask block as well.
-- **`Where it stands`, from a master** — grouped by epic, a row per batch: id, issues, state in the
-  ledger's vocabulary ([`wave-ledger.md`](wave-ledger.md)), and what it waits on — nothing, its slot, the
+- **`Where it stands`, from a master** — grouped by epic, then the record's orders, a row per batch
+  or order: id, issues, state in the ledger's vocabulary ([`wave-ledger.md`](wave-ledger.md)), and what it waits on — nothing, its slot, the
   reader's approval, the reader's click with the chip's age and the pin it stands on, a launch the host
   refused, with its reason, another batch, or the condition holding it back: a blocker, a body to
   rewrite, a tracker write. An epic's next wave is its last row, ⚪, waiting on the gate it opens on.

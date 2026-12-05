@@ -134,8 +134,8 @@ stands there stays.
   it under that title. Later messages match on it until the receiver's start report says what
   it answers to — the two part company where a host hands back a variant (`session-comms.md`).
 - **A worktree a session names for itself, or its launcher names for it, leads with its title's id** —
-  `<epic>-<id>` for a batch, `<project>-master` for a master, `<project>` its `<PROJECT>` in
-  lowercase kebab case. A hyphen where the title has a slash, and
+  `<epic>-<id>` for a batch, `<repository>-master` for a master, named for the repository rather
+  than for a `<PROJECT>` in free words. A hyphen where the title has a slash, and
   one for each comma between numbers, the space after it going into the same hyphen
   — a ref is a path, and a prefix match reads two spellings as one name. The role
   marker's brackets stay out of a ref, being shell glob characters. One the host

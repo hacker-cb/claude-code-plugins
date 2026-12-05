@@ -8,11 +8,7 @@ description: >-
   волны/батчи и веди их") over a project, an epic, a milestone or a named body
   of work; when an epic is opened or closed inside the role, or a wave plan
   drawn or redrawn; and when a session resumes mastering after a restart ("ты
-  мастер — восстановись"). The master keeps the project's record, plans
-  batches, launches them through `hcb-dev:wave-dispatch`, answers their
-  questions only after re-verifying them, never from memory, accepts their
-  returns per the acceptance protocol, keeps the ledgers current, and opens
-  each next wave as its gate clears — it does not build batches itself. Not for
+  мастер — восстановись"). Not for
   being one batch of a wave (`hcb-dev:wave-worker`), and not for writing one
   standalone order (`hcb-dev:session-dispatch`).
 ---
@@ -62,7 +58,8 @@ survey of the slice exists yet, from `hcb-dev:wave-refresh` for a plan redrawn m
    [`../../references/label-lifecycle.md`](../../references/label-lifecycle.md) takes off — the
    expectation met once it is done. A deferred fork is entered as deferred, its issues parked and
    out of the plan; an answer dropping the work asks for their close.
-3. **The split**, per `wave-planning.md` on the written bodies, its closing table to the user.
+3. **The split**, per `wave-planning.md` on the written bodies — the ground every batch and order
+   already running holds, in every epic, measured as taken — its closing table to the user.
 
 A fork surfacing later — in a round's findings, in a batch's question — takes the same steps before
 any plan or batch standing on it; a running batch standing on it hears an amendment holding that work,
@@ -89,7 +86,8 @@ issues hung under it, before its first batch goes out (`wave-issue.md`).
 
 ## Launching
 
-`hcb-dev:wave-dispatch` — the wave whose gate is clear sent out as the record's launch defaults say,
+`hcb-dev:wave-dispatch` — the wave whose gate is clear sent out as the record's launch defaults say
+and the epic's line narrows them,
 each batch in the wave's ledger as it goes out. What it owes the batches mid-flight — boundary
 amendments re-issued, a batch that never reported read — is this role's loop.
 
@@ -113,7 +111,7 @@ authorities, the landings per base, the epics and orders, and what no epic owns,
 | a batch reports **ready**, in whichever words its order gave it for the mode it runs in (`hcb-dev:wave-dispatch`) | take it into the queue — its seam with every other batch holding a head measured, not assumed (`wave-planning.md`) — and give the go where the slot is already free. The merge is never this session's to take, whatever the queue says: the batch takes it, and everything its own completion owes behind it. A batch holding an `ask` reaches the user through this session, its recommendation first, and the answer travels back down as that batch's go. Where the epic's authority stands at `ask` and the plan fixes a landing order, the order is held here: a later batch's question waits until the earlier one has landed, rather than reaching the user beside it | merge queue and gates |
 | a **landing** — by its batch, by another session, or by the user — as the event's move names it (`master-tree.md`), whoever reported it or none did | speak the queue to the batches it moves: the go to the batch whose slot it freed, BEHIND — with the seam owing a rebase — to the batch it displaced; a queue whose go never reaches its batch is a deadlock, not an order. Check the landing against the gates, and the checks on the landing itself with them — read here where nothing reports them, by the read the change-request driver makes after its own merge and waited out as it waits — `covered` owes no wait, and an empty answer taken at once is not that read: one nobody has read them for is unread rather than clean, and until it is read neither its gate nor the ground it freed moves. Nothing reporting over such a landing is an answer, and so is a base that runs no checks at all once that read has reached it — neither is that case. Reading it is not clearing it: what the read says is judged against the gates like anything else, and a red row or a wait that ran out holds the gate exactly as an unread one does. A wave whose gate just cleared goes back to Launching once the round that cleared it is closed — the returns of the batches whose landings cleared it accepted, their candidates ruled, and the tracker writes **on which the wave stands** — a body a batch must read, an issue entering or leaving the slice — executed or deferred by the user's word, the rest riding the expectations without holding the wave; the launch is put to the user in that round's wave report, never at the landing. A landing that opens the next step of a staged wave already running goes back there under that step's own gate. A landing that happened without this session's go still reaches its batch before anything else is sent | the landing with whoever took it, what its tail left standing, and what its checks said; the queue and the gates |
 | a **survey** of the slice handed over | record its reading whole before anything is drawn from it — the pin, the moment it read the tracker at, the ground it covered, and its verdicts for what the verdicts section holds, never one part without the rest — and only where it covered this slice whole, stands on a base no older than the reading the ledger already carries, and read the tracker later than it; a reading failing any of the three leaves that reading standing and is reported rather than recorded. Then the pass below | the reading, whole |
-| a landing **freed ground**, its checks outcome recorded as read — an unread one is not that, and the row above holds that ground until it is read —, a **tracker edit** executed — one the pass below reads in its tracker half, whether or not the plan was waiting on it and whether or not the issue was in the slice when it was made — or the user asks what else can run beside what is running, what blocks, or what to take next | recompute, never recall (`hcb-dev:wave-refresh`): it reads the delta from the point it resolves rather than the backlog again, and what it frees goes back to Launching behind the user's word on its layout — through Planning first where it stands on a fork of the user's; a running batch the landed change reached — its zone, a check it answers to, a premise of its order — hears it as an amendment (`session-comms.md`) | what that pass writes |
+| a landing **freed ground**, its checks outcome recorded as read — an unread one is not that, and the row above holds that ground until it is read —, a **tracker edit** executed — one the pass below reads in its tracker half, whether or not the plan was waiting on it and whether or not the issue was in the slice when it was made — or the user asks what else can run beside what is running, what blocks, or what to take next | recompute, never recall (`hcb-dev:wave-refresh`), per epic — each one the event reached, or the one the user names: it reads the delta from the point it resolves rather than the backlog again, and what it frees goes back to Launching behind the user's word on its layout — through Planning first where it stands on a fork of the user's; a running batch the landed change reached — its zone, a check it answers to, a premise of its order — hears it as an amendment (`session-comms.md`) | what that pass writes |
 | the user asks this session for a **change** — a document, a fix, the tail of a batch whose session ended | hand it on, never built here (`master-tree.md`): a one-batch row through `hcb-dev:wave-dispatch` where it touches an epic's ground, a standalone order through `hcb-dev:session-dispatch` where it touches none | the row, or the record's `orders` |
 | the **plan** is drawn or redrawn, or a **wave** opens or closes | advance the epic's human half too — the wave table in its body, not only the ledgers; an issue entering the epic or a wave is hung under it, and a wave opens with its issue and closes with it, once its round has closed (`wave-issue.md`) | the epic's header and its line in the record; the wave's; what a redraw moved |
 | a **lesson** one batch paid for | tell the batches it can still bite, the moment it is learned; one about the forge or the plugin goes where `epic-structure.md` sends it | journal |
