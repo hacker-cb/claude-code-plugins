@@ -23,7 +23,7 @@
 //
 // It READS and lists; what an epic's ledger says is `ledger.mjs`'s.
 
-import { coord, dirOk, hostOk, parsePages, projectPathOk, refOk, repoOk, runner, text, writeAll } from './lib/forge.mjs';
+import { coord, dirOk, hostOk, parsePages, projectPathOk, refOk, repoOk, runner, sameLabel, text, writeAll } from './lib/forge.mjs';
 
 const usage = 'usage: node epics.mjs [--forge gh|glab] [--host <host>] [--label <name>]'
   + ' [--owner <owner>... | --repo <path> [--state open|all]] [--epic <n>] [--repo-dir <path>]';
@@ -468,16 +468,22 @@ if (opts.epic !== null && forge === 'gh') {
 }
 
 // The label set, where a repository was listed by one of the plugin's labels. A name is compared
-// as the forge keys it: case-folded on GitHub, where `Master` is the label `master`; exactly on
-// GitLab, where it is another label and the listing by `master` misses it.
-if (opts.repo !== null && opts.epic === null && Object.hasOwn(PLUGIN_LABELS, want)) {
+// as the forge keys it (`sameLabel`): case-folded on GitHub, where `Master` is the label `master`;
+// exactly on GitLab, where it is another label and the listing by `master` misses it.
+const same = sameLabel(forge);
+const plugin = Object.keys(PLUGIN_LABELS).find((k) => same(k, opts.label)) ?? null;
+if (opts.repo !== null && opts.epic === null && plugin !== null) {
   const rel = { read: false, complete: null, names: [], reason: null };
   answer.relabelled = rel;
   const names = new Set();
+  // Each label once, by its id where it carries one: a page that shifted repeats a row, and a
+  // repeat counted twice would reach the forge's total over a set still short.
+  const keys = new Set();
   const take = (rows) => {
     for (const l of rows) {
-      if (typeof l?.name !== 'string' || l?.description !== PLUGIN_LABELS[want]) continue;
-      if (forge === 'gh' ? l.name.toLowerCase() === want : l.name === opts.label) continue;
+      keys.add(l?.id ?? l?.name);
+      if (typeof l?.name !== 'string' || l?.description !== PLUGIN_LABELS[plugin]) continue;
+      if (same(l.name, plugin)) continue;
       names.add(l.name);
     }
   };
@@ -492,7 +498,6 @@ if (opts.repo !== null && opts.epic === null && Object.hasOwn(PLUGIN_LABELS, wan
   } else {
     // A group's labels count in a project too: one renamed there is as renamed.
     let total = null;
-    let reached = 0;
     let page = '1';
     for (let walked = 0; page !== ''; walked += 1) {
       if (walked >= 100) { rel.reason = `${what} ran past 100 pages`; break; }
@@ -507,13 +512,13 @@ if (opts.repo !== null && opts.epic === null && Object.hasOwn(PLUGIN_LABELS, wan
       const t = /^x-total:\s*(\d+)\s*$/im.exec(head);
       if (t) total = Math.max(total ?? 0, Number(t[1]));
       page = (/^x-next-page:[ \t]*(\d*)[ \t]*$/im.exec(head)?.[1]) ?? '';
-      reached += rows.length;
       take(rows);
     }
     // GitLab leaves the count out past a size it will not count: unknown, never whole.
-    if (rel.reason === null) rel.complete = total === null ? null : reached >= total;
+    if (rel.reason === null) rel.complete = total === null ? null : keys.size >= total;
   }
-  if (rel.reason === null) { rel.read = true; rel.names = [...names].map(text); }
+  // Whole, never cut to a prose length: the name is what the user is asked to rename back.
+  if (rel.reason === null) { rel.read = true; rel.names = [...names].map(coord); }
 }
 
 answer.count = opts.epic === null ? answer.epics.length : answer.waves.length;

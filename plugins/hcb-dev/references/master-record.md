@@ -54,25 +54,25 @@ done
 **An issue is the record** where its ledger reads `read: true`, `kind: "master"`, `mine: true`, no
 fault, and none of the `lint` rules on its shape — `marker`, `format`, `kind`, `section-missing`,
 `section-unknown`, `section-twice`. **A ledger found there of `kind: "master"` with a fault or such a
-rule, of no kind, or of another kind with such a rule** — the markers that tell a kind being what
-broke — is **the record, damaged**: still the record, never a reason to file another, and so is one
-with no ledger found and a `stray` comment, its ledger marker lost. Read whole with no ledger, none
-ambiguous and none stray, an issue titled with the master's own title is a record filed and not yet
-written: write it. Any other issue the label carries — an epic's or a wave's whole ledger among
+rule, of no kind, or of another kind with such a rule save `format`** — the markers that tell a kind
+being what broke — is **the record, damaged**: still the record, never a reason to file another, and
+so is one with no ledger found and a `stray` comment, its ledger marker lost. Read whole with no
+ledger, none ambiguous and none stray, an open issue titled with the master's own title is a record
+filed and not yet written: write it. Any other issue the label carries — an epic's or a wave's whole ledger among
 them — is the repository's own use of it.
 
 | answer | what it means |
 |---|---|
 | the listing or a ledger `read: false`, or the listing's `complete` not `true` — or, with no record among the rows, `relabelled`'s `read` or `complete` not `true` | unread — never "no record": nothing is filed, and nothing listed is taken for the record, until a whole answer stands |
-| one open record | the project's record |
+| one open record, and no case of the rows below standing | the project's record |
 | no record among the rows, and `relabelled` naming a label | `master` renamed, the record gone out of the listing with it: nothing is filed, and the case goes to the user, naming that label and proposing `master` back |
-| no record among the rows, and none renamed | the project has none yet: file it — below. A label renamed and re-described as well goes unseen here |
+| no record among the rows, and none renamed | the project has none yet: file it — below. A label renamed whose description is not the plugin's — re-described, or the repository's own from the start — goes unseen here |
 | more than one open record, a ledger `ambiguous`, one of `kind: "master"` that is not `mine`, or a damaged record | **no** coordinate: nothing there is read as the project's state, nothing is filed beside it, and the case goes to the user |
 | a closed record and no open one | the user closed it: reopening it is theirs to decide, and nothing is filed over it |
 
 **Where the project has no tracker**, the `--local` read above is the finding: `found`,
 `kind: "master"`, no fault and no shape rule is the record; `read: true` with nothing found, a record
-not opened yet, written like a filed one's below; a fault or such a rule, the user's to repair. Without `--label` and `--state`
+not opened yet, written like a filed one's below; a fault, or a shape rule on one found, the user's. Without `--label` and `--state`
 the listing gives the repository's open epics, whoever opened them: what `epics` is checked against.
 
 ## The label

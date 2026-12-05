@@ -36,6 +36,8 @@ const ARCHIVE = /<!--\s*wave-journal-(\d{1,6})\s*-->/g;
 // A section marker on a line of its own, as a ledger writes it: a comment carrying one and neither
 // marker above is a ledger whose first line was lost — never an issue with no ledger on it.
 const SECTION = /^[ \t]*<!--\s*wave-section:\s*[a-z-]+\s*-->[ \t]*$/m;
+// An archive opens on its marker: a ledger's index names archives in the same markers further down.
+const ARCHIVE_FIRST = /^\s*<!--\s*wave-journal-\d{1,6}\s*-->/;
 
 // GitHub's cap in UTF-8 BYTES, measured on both sides of the boundary
 // (`references/forge-behaviour.md`). Its refusal says `maximum is 65536 characters`, which is
@@ -429,8 +431,7 @@ for (const c of rows) {
   const rawAuthor = typeof wrote === 'string' ? wrote : null;
   const author = text(rawAuthor);
   const mine = mineness(rawAuthor);
-  ARCHIVE.lastIndex = 0;
-  if (!LEDGER.test(b) && !ARCHIVE.test(b) && SECTION.test(b)) {
+  if (!LEDGER.test(b) && !ARCHIVE_FIRST.test(b) && SECTION.test(b)) {
     answer.stray.count += 1;
     answer.stray.ids.push(text(String(id)));
     continue;
@@ -503,6 +504,10 @@ if (ledgers.length > 1) {
     authors: ledgers.map((l) => l.author),
     ours: ours.map((l) => l.id),
   });
+} else if (ledgers.length === 0 && answer.stray.count > 0) {
+  // Holds every write: one opened beside it would stand where the lost ledger's state still does.
+  answer.faults.push({ fault: 'a comment carries section markers and no ledger marker — a ledger that lost its first line',
+    ids: answer.stray.ids });
 } else if (ledgers.length === 1) {
   const l = ledgers[0];
   const m = measure(l.body);

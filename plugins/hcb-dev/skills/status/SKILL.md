@@ -49,7 +49,7 @@ asked with no number.
    `[master]` marker makes it a master of a project — a number after it is the older shape, naming
    the epic a master without a record ran — and so does a title the user set without the marker,
    where the project's record names it; a batch's shape makes it a batch; the standalone shape, a
-   master's standalone order where the record's `orders` holds a row naming it.
+   master's standalone order where the record's `orders` row, or its journal once ended, names it.
 3. **Neither, and something says this session runs its own work** — a plan-doc, a task list, a
    branch of its own: a standalone run.
 4. **Nothing answers** — the role is unread, never standalone by default: say which of the three
@@ -132,10 +132,10 @@ order is not in hand, `mine` not asked of it — dumped and read whole by `refer
 block, its title the master's and not this session's; from it the `orders` row carrying the tag, or
 once ended the journal line naming it, the expectations naming it, and the constraints; and with
 `issue-slice.mjs --deep`, the answers the master wrote it as comments naming the tag, on the
-order's issue, else on the record's — without a tracker, in the record's `file.journal`. Then its
-own change request, as below; its branch against the order's base pin; and the coordinate the order
-names for its return — for a standalone order the order's issue, else the record's, else that
-journal file — the comment there opening
+order's issue, else on the record's — without a tracker, in its messages, and in the record's
+`file.journal` once archived. Then its own change request, as below; its branch against the order's
+base pin; and the coordinate the order names for its return — for a standalone order the order's
+issue, else the record's, else that message and that file — the comment there opening
 with its `wave-return` marker, or, from an order written before that marker, the one carrying its
 tag, either written by this session's own account, a marker being anyone's to write — read in the
 call above; a return written there and a return accepted are two states.
