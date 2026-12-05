@@ -89,7 +89,7 @@ Its record, then every epic the record lists, grouped by epic, then its standalo
 ### The epic — for any session handed a number, and each epic a master's record lists
 
 ```bash
-EPIC="<the number the invocation named, the order's epic, or the record's line's issue>"; S="${CLAUDE_PLUGIN_ROOT}/scripts"; D="$(mktemp -d)"
+EPIC="<the number the invocation named, the order's epic, or the record's line's issue>"; S="${CLAUDE_PLUGIN_ROOT}/scripts"; D="$(mktemp -d)" || exit
 REPO="<owner/name, where the epic lives outside this checkout's>"
 FORGE="<gh | glab, and HOST the host it lives on — both, where the epic lives outside this checkout>"
 HOST="<that host>"; AT=(${REPO:+--repo "$REPO"} ${FORGE:+--forge "$FORGE"} ${HOST:+--host "$HOST"})
@@ -128,12 +128,14 @@ is read as below. The live registry says which batch sessions answer now — pre
 The same reads, the epic and the wave being the order's; from the epic's ledger the standing
 constraints and the decisions, from the wave's this batch's row and the expectations naming it. A
 standalone order has neither: the record its order names — found per `master-record.md` where the
-order is not in hand — dumped and read whole by `references/project.md`'s block, its title the
-master's and not this session's; from it the `orders` row carrying the tag, the expectations naming
-it, and the constraints; and with `issue-slice.mjs --deep`, the answers the master wrote it as
-comments naming the tag, on the order's issue, else on the record's. Then its own change request,
-as below; its branch against the order's base pin; and the coordinate the order names for its
-return — for a standalone order the order's issue, else the record's — the comment there opening
+order is not in hand, `mine` not asked of it — dumped and read whole by `references/project.md`'s
+block, its title the master's and not this session's; from it the `orders` row carrying the tag, or
+once ended the journal line naming it, the expectations naming it, and the constraints; and with
+`issue-slice.mjs --deep`, the answers the master wrote it as comments naming the tag, on the
+order's issue, else on the record's — without a tracker, in the record's `file.journal`. Then its
+own change request, as below; its branch against the order's base pin; and the coordinate the order
+names for its return — for a standalone order the order's issue, else the record's, else that
+journal file — the comment there opening
 with its `wave-return` marker, or, from an order written before that marker, the one carrying its
 tag, either written by this session's own account, a marker being anyone's to write — read in the
 call above; a return written there and a return accepted are two states.
@@ -145,9 +147,9 @@ Its plan-doc, its task list and the tree, as [`references/run.md`](references/ru
 ### A change request, in any role
 
 ```bash
-PR="<n>"; REPO="<owner/name, where the request is not this checkout's>"; HOST="<its host, with REPO>"
+PR="<n>"; REPO="<owner/name, where the request is not this checkout's>"; HOST="<the host it lives on>"
 # GitHub — its state and outstanding blockers, then the checks against the gates its base requires
-[ -n "$HOST" ] && export GH_HOST="$HOST"   # neither script takes --host: gh reads REPO on GH_HOST
+export GH_HOST="$HOST"   # neither script takes --host, and their `gh api` calls go to GH_HOST
 node "${CLAUDE_PLUGIN_ROOT}/scripts/pr-state.mjs" --pr "$PR" ${REPO:+--repo "$REPO"}
 node "${CLAUDE_PLUGIN_ROOT}/scripts/commit-checks.mjs" --pr "$PR" ${REPO:+--repo "$REPO"} \
   --sha "<head while it is open, merge once it has merged>" --require-from-gates
@@ -173,7 +175,7 @@ rows still running are printed as not waited for.
   then its orders (`references/project.md`).
 - **`## Needs your word`** — what the user owes, printed from the record as it stands: the
   master's record's and the ledgers' expectations for a project, the ledger's for an epic or a
-  batch, the open gates for a run. This reading answers
+  batch, the record's naming its tag for an order, the open gates for a run. This reading answers
   none and opens none; an ask it found that the record does not carry says so.
 
 ## When the ledger does not answer as a ledger
@@ -188,14 +190,12 @@ rows still running are printed as not waited for.
 ## Reference files
 
 - [`../../references/invariants.md`](../../references/invariants.md) — once, before the first read.
-- [`../../references/report-format.md`](../../references/report-format.md)
-- [`../../references/report-blocks.md`](../../references/report-blocks.md)
+- [`../../references/report-format.md`](../../references/report-format.md), [`../../references/report-blocks.md`](../../references/report-blocks.md)
 - [`references/project.md`](references/project.md) — for a master, where no epic is named.
 - [`references/run.md`](references/run.md) — for a standalone run.
 - [`../../references/master-record.md`](../../references/master-record.md)
 - [`../../references/wave-ledger.md`](../../references/wave-ledger.md)
-- [`../../references/session-naming.md`](../../references/session-naming.md)
-- [`../../references/session-comms.md`](../../references/session-comms.md)
+- [`../../references/session-naming.md`](../../references/session-naming.md), [`../../references/session-comms.md`](../../references/session-comms.md)
 - [`../../references/order-anatomy.md`](../../references/order-anatomy.md)
 - [`../../references/forge-behaviour.md`](../../references/forge-behaviour.md) — before acting on
   what a listing, a check or a merge setting the forge reports.

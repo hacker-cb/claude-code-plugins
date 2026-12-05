@@ -71,3 +71,14 @@ gh-waves	--forge gh --epic 12 --repo @.env/x	0	"read": false|NOT:went typed	a re
 -	--epic 2147483648	2	--epic takes an issue number	a number past GraphQL's Int names no issue
 gh-waves-foreign	--forge gh --epic 12	0	"rest": {|"total": 1	a child in another repository is work no wave took, and counts with it
 gh-waves-partial	--forge gh --epic 12	0	"number": 20|"complete": false	errors beside the data leave what came back standing, never called whole
+gh-repo-relabelled	--forge gh --repo team/app --label master --state all	0	"count": 0|"relabelled": {|"names": [|"hcb-master"|NOT:"docs"|NOT:"bug"	a label carrying master's description under another name is master renamed, named beside a listing that came back empty
+gh-repo-relabelled-paged	--forge gh --repo team/app --label master --state all	0	"coordination"|"complete": true	the label set is read to its last page, a rename on the second one named
+gh-repo-recased	--forge gh --repo team/app --label master --state all	0	"names": []|NOT:"Master"	on GitHub a name in another case is the same label, never a rename
+gh-repo-master	--forge gh --repo team/app --label master --state all	0	"number": 14|"names": []|"read": true	the record listed and its own label carrying its description: nothing renamed
+gh-repo-labels-fail	--forge gh --repo team/app --label master --state all	0	"read": true|"count": 0|the labels of team/app could not be read|"complete": null	a label set that did not answer leaves relabelled unread, never "nothing renamed"
+gh-repo-labels-garbled	--forge gh --repo team/app --label master --state all	0	the labels of team/app answered with something that is not a list	a label set that is not a list is unread
+gh-repo-other-label	--forge gh --repo team/app --label bug	0	"read": true|"relabelled": null	a label that is not the plugin's has no description to look for
+glab-repo-relabelled	--forge glab --host lab.example --repo group/sub/app --label master	0	"count": 0|"Master"|NOT:"bug"|"complete": true	on GitLab a name in another case is another label: carrying master's description it is master renamed; the set is walked to its last page
+glab-repo-labels-uncounted	--forge glab --host lab.example --repo group/sub/app --label master	0	"names": []|"complete": null	a label set GitLab would not count is never called whole
+glab-repo-labels-short	--forge glab --host lab.example --repo group/sub/app --label master	0	"names": []|"complete": false	a label set shorter than its count is not whole
+glab-repo-labels-fail	--forge glab --host lab.example --repo group/sub/app --label master	0	the labels of group/sub/app could not be read	a label set that did not answer is unread

@@ -37,7 +37,7 @@ this run's own and that file read with the `Read` tool, whole, as prose:
 S="<plugin root>/scripts"; N="<the record's issue>"; FORGE="<forge>"; HOST="<host>"; REPO="<path>"
 D="$(mktemp -d)"; OUT="$D/record.md"; printf 'dump dir: %s\n' "$D"
 A="$(node "$S/ledger.mjs" --issue "$N" --forge "$FORGE" --host "$HOST" --repo "$REPO" --check --dump "$OUT")"
-printf 'exit %s\n' "$?"   # non-zero, or no JSON below, is the record unread
+printf 'exit %s\n' "$?"   # non-zero, no JSON below, or a reason, is the record unread
 printf '%s\n' "$A" | jq -c '{read, found: .ledger.found, kind: .format.kind, lint, faults, reason}'
 ```
 

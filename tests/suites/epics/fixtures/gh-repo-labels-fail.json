@@ -1,0 +1,13 @@
+{
+  "want_host": "forge.example",
+  "want_repo": "team/app",
+  "want_in_query": [
+    "labels: [\"master\"]",
+    "states: [OPEN, CLOSED]"
+  ],
+  "subpages": [
+    "{\"data\": {\"repository\": {\"issues\": {\"totalCount\": 0, \"pageInfo\": {\"hasNextPage\": false, \"endCursor\": null}, \"nodes\": []}}}}"
+  ],
+  "want_labels_path": "repos/team/app/labels?per_page=100",
+  "labels": "silent"
+}

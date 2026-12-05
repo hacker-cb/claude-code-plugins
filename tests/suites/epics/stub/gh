@@ -54,7 +54,7 @@ fi
 host="" prev="" path="" q=""
 for a in "$@"; do
   [ "$prev" = "--hostname" ] && host=$a
-  case "$a" in users/*|search/*) path=$a ;; q=*) q=${a#q=} ;; esac
+  case "$a" in users/*|search/*|repos/*/labels*) path=$a ;; q=*) q=${a#q=} ;; esac
   prev=$a
 done
 
@@ -68,6 +68,15 @@ case "$path" in
     t=$(ask ".users[\"${path#users/}\"]")
     [ -n "$t" ] || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }
     printf '{"type":"%s"}\n' "$t"; exit 0 ;;
+  repos/*/labels*)
+    # The repository's label set: every page, `.labels` holding what `--paginate` prints.
+    want=$(ask '.want_labels_path'); [ -z "$want" ] || [ "$want" = "$path" ] \
+      || { echo "read the labels at '$path', not '$want'" >&2; exit 1; }
+    case " $* " in *" --paginate "*) ;; *) echo "the labels were read unpaginated" >&2; exit 1 ;; esac
+    case "$(ask '.labels')" in
+      ""|silent) echo "gh: Service Unavailable (HTTP 503)" >&2; exit 1 ;;
+      *) ask '.labels'; exit 0 ;;
+    esac ;;
   search/issues)
     # A query without its scope reads somebody else's issues too.
     want=$(ask '.want_q'); [ -z "$want" ] || [ "$want" = "$q" ] \

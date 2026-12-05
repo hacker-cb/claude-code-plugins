@@ -29,51 +29,50 @@ and a file naming another is another project's — a fault, never written over, 
 ```bash
 # From any checkout or worktree of the project's repository.
 S="<plugin root>/scripts"
-node "$S/ledger.mjs" --local | jq -c '{read, found: .ledger.found, kind: .format.kind, digest: .ledger.digest, file, faults: (.faults | length)}'
+node "$S/ledger.mjs" --local --check | jq -c '{read, found: .ledger.found, kind: .format.kind, digest: .ledger.digest, file, faults: (.faults | length), lint: [.lint[]?.rule]}'
 ```
 
 ## Finding it
 
-One block lists every issue carrying the label, open and closed, and reads each one's ledger and
-the label set on the forge and host the listing answered:
+One block lists every issue carrying the label, open and closed — and, as `relabelled`, any label
+carrying its description under another name — and reads each one's ledger on the forge and host the
+listing answered:
 
 ```bash
 # From a checkout of the project's repository: <path> is its path on the forge —
 # <owner>/<name> on GitHub, the project's full path on GitLab.
 REPO="<path>"; S="<plugin root>/scripts"
 A="$(node "$S/epics.mjs" --repo "$REPO" --label master --state all)"
-printf '%s\n' "$A" | jq -c '{read, complete, reason, forge, host, rows: [.epics[] | {number, state, title}]}'
+printf '%s\n' "$A" | jq -c '{read, complete, reason, forge, host, relabelled, rows: [.epics[] | {number, state, title}]}'
 FORGE="$(printf '%s' "$A" | jq -r .forge)"; HOST="$(printf '%s' "$A" | jq -r .host)"
 for N in $(printf '%s' "$A" | jq -r '.epics[].number'); do
   node "$S/ledger.mjs" --issue "$N" --forge "$FORGE" --host "$HOST" --repo "$REPO" --check | jq -c --arg n "$N" \
-    '{issue: $n, read, found: .ledger.found, ambiguous: .ledger.ambiguous, mine: .ledger.mine, kind: .format.kind, faults: (.faults | length), lint: [.lint[]?.rule]}'
+    '{issue: $n, read, found: .ledger.found, ambiguous: .ledger.ambiguous, mine: .ledger.mine, kind: .format.kind, faults: (.faults | length), lint: [.lint[]?.rule], stray: .stray.count}'
 done
-D="The master's record of this repository: the project's coordinating state"; F='[.[] | select(.description == $d and (.name | ascii_downcase) != "master") | .name]'
-# GitHub — a list as long as its limit is not whole
-gh label list --repo "$HOST/$REPO" --limit 1000 --json name,description | jq -c --arg d "$D" "$F"
-# GitLab — --page 2, 3… while one comes back full
-glab label list --repo "https://$HOST/$REPO" --output json --per-page 100 | jq -c --arg d "$D" "$F"
 ```
 
 **An issue is the record** where its ledger reads `read: true`, `kind: "master"`, `mine: true`, no
-fault, and no `lint` rule on its first line or sections (`marker`, `kind`, `section-…`). **Any other
-ledger found on an issue the label carries** — of `kind: "master"` with a fault or such a rule, of
-another kind or of none, the markers that tell a kind being what broke — is **the record, damaged**:
-still the record, never a reason to file another. Read whole with no ledger and none ambiguous, an
-issue titled with the master's own title is a record filed and not yet written: write it. Any other
-issue the label carries is the repository's own use of it.
+fault, and none of the `lint` rules on its shape — `marker`, `format`, `kind`, `section-missing`,
+`section-unknown`, `section-twice`. **A ledger found there of `kind: "master"` with a fault or such a
+rule, of no kind, or of another kind with such a rule** — the markers that tell a kind being what
+broke — is **the record, damaged**: still the record, never a reason to file another, and so is one
+with no ledger found and a `stray` comment, its ledger marker lost. Read whole with no ledger, none
+ambiguous and none stray, an issue titled with the master's own title is a record filed and not yet
+written: write it. Any other issue the label carries — an epic's or a wave's whole ledger among
+them — is the repository's own use of it.
 
 | answer | what it means |
 |---|---|
-| the listing or a ledger `read: false`, or the listing's `complete` not `true` | unread — never "no record": nothing is filed, and nothing listed is taken for the record, until a whole answer stands |
+| the listing or a ledger `read: false`, or the listing's `complete` not `true` — or, with no record among the rows, `relabelled`'s `read` or `complete` not `true` | unread — never "no record": nothing is filed, and nothing listed is taken for the record, until a whole answer stands |
 | one open record | the project's record |
-| no record among the rows | a label the block names is `master` renamed, the record gone out of the listing with it: nothing is filed, and the case goes to the user, naming that label and proposing `master` back — a label list not whole is unread, and one renamed and re-described as well goes unseen. None named: the project has none yet — file it, below |
+| no record among the rows, and `relabelled` naming a label | `master` renamed, the record gone out of the listing with it: nothing is filed, and the case goes to the user, naming that label and proposing `master` back |
+| no record among the rows, and none renamed | the project has none yet: file it — below. A label renamed and re-described as well goes unseen here |
 | more than one open record, a ledger `ambiguous`, one of `kind: "master"` that is not `mine`, or a damaged record | **no** coordinate: nothing there is read as the project's state, nothing is filed beside it, and the case goes to the user |
 | a closed record and no open one | the user closed it: reopening it is theirs to decide, and nothing is filed over it |
 
 **Where the project has no tracker**, the `--local` read above is the finding: `found`,
-`kind: "master"` and no fault is the record; `read: true` with nothing found, a record not opened
-yet, written like a filed one's below; a fault, the user's to repair. Without `--label` and `--state`
+`kind: "master"`, no fault and no shape rule is the record; `read: true` with nothing found, a record
+not opened yet, written like a filed one's below; a fault or such a rule, the user's to repair. Without `--label` and `--state`
 the listing gives the repository's open epics, whoever opened them: what `epics` is checked against.
 
 ## The label

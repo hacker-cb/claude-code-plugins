@@ -46,6 +46,20 @@ case "$path" in
     printf 'HTTP/2.0 200 OK\nContent-Type: application/json\n'
     t=$(ask '.total'); [ "$t" = none ] || printf 'X-Total: %s\n' "${t:-$(jq length <<<"$body")}"
     printf 'X-Next-Page: %s\nX-Page: %s\n\n%s\n' "$next" "$page" "$body"; exit 0 ;;
+  projects/*/labels\?*)
+    want=$(ask '.want_host'); [ -z "$want" ] || [ "$want" = "$host" ] \
+      || { echo "labels went to '${host:-the default host}', not '$want'" >&2; exit 1; }
+    page=${path##*&page=}; base=${path%&page=*}
+    want=$(ask '.want_labels_path'); [ -z "$want" ] || [ "$want" = "$base" ] \
+      || { echo "read the labels at '$base', not '$want'" >&2; exit 1; }
+    case " $* " in *" -i "*) ;; *) echo "the labels were read without their headers" >&2; exit 1 ;; esac
+    # `.label_pages` the pages, `.labels_total` the count the header carries, `none` for none.
+    [ -n "$(ask '.label_pages')" ] || { echo "glab: 502 Bad Gateway (HTTP 502)" >&2; exit 1; }
+    n=$(jq '.label_pages | length' "$env"); body=$(jq -c --argjson i "$page" '.label_pages[$i - 1] | fromjson' "$env")
+    next=""; [ "$page" -lt "$n" ] && next=$((page + 1))
+    printf 'HTTP/2.0 200 OK\nContent-Type: application/json\n'
+    t=$(ask '.labels_total'); [ "$t" = none ] || printf 'X-Total: %s\n' "${t:-$(jq '[.label_pages[] | fromjson | length] | add' "$env")}"
+    printf 'X-Next-Page: %s\nX-Page: %s\n\n%s\n' "$next" "$page" "$body"; exit 0 ;;
   projects/*)
     case "$(ask '.probe_glab')" in
       yes) echo '{"id":9,"path_with_namespace":"group/app","web_url":"https://lab.example/group/app"}'; exit 0 ;;
