@@ -13,14 +13,21 @@ as for the other two; an epic's own shape and its labels are
 **One per repository**: an issue carrying the `master` label, titled with the master's own title —
 `[master] <PROJECT>` — its body a few lines for people saying what the record is. The record itself
 is one comment on that issue carrying `<!-- wave-ledger -->`, kind `master`, read and written only
-through `ledger.mjs` as every ledger is (`wave-ledger.md`). A project whose work spans several
-repositories keeps the record in the one its master stands in.
+through `ledger.mjs` as every ledger is (`wave-ledger.md`).
 
 **Where the project has no tracker** — no forge, or issues switched off — the record is a file of
-the same shape, `$HOME/.claude/plans/<repository>-master.md`, `<repository>` the checkout's
-directory name. It is written with the `Edit` and `Write` tools, never by a shell redirect, and
-`ledger.mjs` does not reach it: its shape is kept by hand, and its journal leaves into
-`$HOME/.claude/plans/<repository>-master-journal.md` once the file passes the record's budget.
+the same shape under `$HOME/.claude/plans`, named after the repository's main checkout so every
+worktree of it finds the same file and no other repository does:
+
+```bash
+# From any checkout or worktree of the project's repository.
+ROOT="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+printf '%s\n' "$HOME/.claude/plans/master-$(printf '%s' "$ROOT" | tr '/.' '--').md"
+```
+
+It is written with the `Edit` and `Write` tools, never by a shell redirect, and `ledger.mjs` does
+not reach it: its shape is kept by hand, and its journal leaves into the file of the same name
+ending `-journal.md` once the record passes its budget.
 
 ## Finding it
 
@@ -28,18 +35,32 @@ directory name. It is written with the `Edit` and `Write` tools, never by a shel
 # From a checkout of the project's repository: <path> is its path on the forge —
 # <owner>/<name> on GitHub, the project's full path on GitLab.
 REPO="<path>"
-node "<plugin root>/scripts/epics.mjs" --repo "$REPO" --label master
+node "<plugin root>/scripts/epics.mjs" --repo "$REPO" --label master --state all
 ```
 
 | answer | what it means |
 |---|---|
-| `read: true`, `count: 1` | `epics[0]` is the record's issue: read the record with `ledger.mjs --issue <its number>` |
-| `read: true`, `count: 0`, `complete: true` | the project has no record yet: file it — below |
-| `count` above `1` | two records publish **no** coordinate: neither is read as the project's state, and the pair goes to the user |
-| `read: false`, or `complete` not `true` | unread — never "no record": nothing is filed until a whole answer says there is none |
+| `read: false`, or `complete` not `true` | unread — never "no record": nothing is filed, and nothing listed is taken for the record, until a whole answer stands |
+| no row | the project has no record yet: file it — below |
+| one row `open` | the record's issue, once its ledger reads as the record — below |
+| more than one row `open` | two records publish **no** coordinate: neither is read as the project's state, and the pair goes to the user |
+| rows `closed` alone | the user closed the record: reopening it is theirs to decide, and nothing is filed over it |
 
-The same call without `--label` lists the repository's open epics, whoever opened them — what the
-record's `epics` section is checked against on every resumption.
+The one open issue is read with the forge, host and path the listing answered, so the ledger read
+is of the same issue:
+
+```bash
+N="<its number>"; FORGE="<the answer's forge>"; HOST="<the answer's host>"; REPO="<path>"
+node "<plugin root>/scripts/ledger.mjs" --issue "$N" --forge "$FORGE" --host "$HOST" --repo "$REPO"
+```
+
+`format.kind` `master` is the record. No ledger on an issue titled with the master's own title is a
+record filed and not yet written: write it. Anything else — another kind, `null`, or no ledger under
+another title — is the repository's own use of the label, never the record: the case goes to the
+user.
+
+The listing without `--label` and `--state` gives the repository's open epics, whoever opened
+them — what the record's `epics` section is checked against on every resumption.
 
 ## The label
 
@@ -47,18 +68,33 @@ record's `epics` section is checked against on every resumption.
 |---|---|---|---|
 | `master` | `5319e7` | The master's record of this repository: the project's coordinating state | the one issue the record hangs on |
 
-Like `epic` and `wave`, it is not a classification role, and it is created and applied the way
+Like `epic` and `wave`, it is not a classification role, and it is read and created the way
 `epic-structure.md` gives under "The labels" — the name read first, created only where the read
-answers that it is absent, then applied. **The role assignment authorizes it**: the master creates
-the label where the repository lacks it, files the record's issue where the listing above answered
-whole with none, and applies `master` to that one issue — nothing wider. Renaming or deleting the
-label, and closing the record, stay the user's.
+answers that it is absent. **The role assignment authorizes it**: the master creates the label
+where the repository lacks it, files the record's issue where the listing above answered whole with
+no row, and puts `master` on that one issue — nothing wider. The issue is filed **carrying the
+label**, in the call that files it, so no issue of the master's ever stands unlabelled for the next
+listing to miss:
+
+```bash
+# From a checkout of the project's repository, once the label stands.
+TITLE="[master] <PROJECT>"; BODY="<a file with the body's few lines>"
+# GitHub
+gh issue create --title "$TITLE" --body-file "$BODY" --label master
+# GitLab
+glab issue create --title "$TITLE" --description "$(cat "$BODY")" --label master
+```
+
+Then its ledger: the body composed with every section below, read with `--check`, and written
+with `--write`. Renaming or deleting the label, and closing the record, stay the user's.
 
 ## What it holds
 
 What the master still acts on at the level of the project. A line that belongs to one epic goes to
 that epic's ledger, never here; the record keeps what no epic owns, and links each epic rather than
-copying it. In this order:
+copying it. **Every section stands from the first write**, `- none` under one with nothing in it:
+`epics` and `orders` are what tell the record from an epic's ledger, and a body carrying neither is
+read as one. In this order:
 
 1. **header** — the master's title, rewritten whenever it changes, with the host's id of its session
    beside it as a hint only — nothing is ever addressed by it; the plugin version this role last

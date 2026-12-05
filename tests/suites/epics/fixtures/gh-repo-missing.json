@@ -1,0 +1,7 @@
+{
+  "want_host": "forge.example",
+  "want_repo": "team/gone",
+  "subpages": [
+    "{\"data\": {\"repository\": null}, \"errors\": [{\"type\": \"NOT_FOUND\", \"message\": \"Could not resolve to a Repository with the name 'team/gone'.\"}]}"
+  ]
+}

@@ -31,6 +31,11 @@ if [ "$2" = graphql ]; then
   want=$(ask '.want_repo'); want=${want:-{owner\}/{repo\}}
   [ "$owner/$name" = "$want" ] || { echo "asked about '$owner/$name', not '$want'" >&2; exit 1; }
   want=$(ask '.want_epic'); [ -z "$want" ] || [ "$want" = "$n" ] || { echo "asked for #$n, not #$want" >&2; exit 1; }
+  # A repository's own issue list: the label and the states it asked for are in the query itself.
+  for want in $(jq -r '.want_in_query[]? | @base64' "${env:-/dev/null}" 2>/dev/null); do
+    want=$(printf '%s' "$want" | base64 -d)
+    case "$*" in *"$want"*) ;; *) echo "the query does not ask for $want" >&2; exit 1 ;; esac
+  done
   case "$(ask '.subpages')" in
     ""|silent) echo "gh: Service Unavailable (HTTP 503)" >&2; exit 1 ;;
     missing) echo "gh: Could not resolve to an Issue with the number of $n." >&2; exit 1 ;;

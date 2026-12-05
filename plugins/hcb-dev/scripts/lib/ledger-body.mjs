@@ -159,6 +159,18 @@ export const kindOf = (body) => {
   return epic ? 'epic' : 'wave';
 };
 
+// The kinds a text could be taken for: its kind where it has one; else every kind whose own
+// sections it carries, and every kind at all where it carries none — so a ledger whose sections
+// make it no one kind still keeps a body of a kind it shows no sign of from taking its place.
+export const kindsOf = (body) => {
+  const k = kindOf(body);
+  if (k !== null) return [k];
+  const names = new Set(sectionsOf(body).sections.map((s) => s.name));
+  const only = (x) => SECTIONS[x].filter((n) => KINDS.every((j) => j === x || !SECTIONS[j].includes(n)));
+  const marked = KINDS.filter((x) => only(x).some((n) => names.has(n)));
+  return marked.length ? marked : KINDS;
+};
+
 // The journal's lines, oldest first: a line per event, whatever marks it, the index line, headings
 // and blank lines aside. A journal moves out a line at a time, so nothing is lost to a shape it
 // did not have.

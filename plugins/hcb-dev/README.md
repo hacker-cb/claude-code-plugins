@@ -471,8 +471,8 @@ name stands for.
   from the carrier read back whether the write landed.
 - [`scripts/epics.mjs`](scripts/epics.mjs) — which epics are open: every issue carrying
   the `epic` label, across every owner the account reaches — its own by default, any
-  author's under owners named, or any author's in the one repository `--repo` names (with
-  `--label master`, the master's record) — on the host the checkout lives on rather than the
+  author's under owners named, or any author's in the one repository `--repo` names, closed
+  ones too on `--state all` (with `--label master`, the master's record) — on the host the checkout lives on rather than the
   CLI's default, and whether the list is the whole set; with `--epic`, one epic's waves.
 - [`scripts/issue-slice.mjs`](scripts/issue-slice.mjs) — every issue of a slice with its
   links — parent, children, blockers, closing change requests — one call per page on either

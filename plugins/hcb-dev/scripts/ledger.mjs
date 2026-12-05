@@ -20,7 +20,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { coord, dirOk, hostOk, parsePages, projectPathOk, repoOk, runner, text, writeAll } from './lib/forge.mjs';
-import { BUDGETS, FORMAT, LEDGER_LINE, MARKER, bytes, formatOf, indexLine, journalOf, kindOf, lint, withIndex } from './lib/ledger-body.mjs';
+import { BUDGETS, FORMAT, LEDGER_LINE, MARKER, bytes, formatOf, indexLine, journalOf, kindOf, kindsOf, lint, withIndex } from './lib/ledger-body.mjs';
 
 // Both markers are matched with the whitespace a hand-written one carries: `<!--wave-ledger-->`
 // is the same marker, and a ledger this misses is a second ledger the caller then opens.
@@ -542,10 +542,13 @@ if (opts.write) {
   const dropped = asItStands ? [...listed].filter((n) => byN.has(n) && !names.has(n)) : [];
   if (dropped.length) refuse(`the body leaves out archive ${dropped[0]}, which the ledger lists and the issue carries`);
   // One issue keeps one kind: an epic's body over a wave's ledger would take the wave's place, and
-  // either over the master's record would take the project's state with it.
-  const was = stored === null ? null : kindOf(stored);
+  // either over the master's record would take the project's state with it. A stored ledger of no
+  // one kind is still held to the kinds its own sections point at.
+  const was = stored === null ? [] : kindsOf(stored);
   const whose = (k) => ({ epic: 'the epic\'s ledger', wave: 'a wave\'s ledger', master: 'the master\'s record' })[k];
-  if (!asItStands && was !== null && kindOf(next) !== was) refuse(`the body is ${whose(kindOf(next))}, and the issue holds ${whose(was)}`);
+  if (!asItStands && was.length && !was.includes(kindOf(next))) {
+    refuse(`the body is ${whose(kindOf(next))}, and the issue holds ${was.map(whose).join(' or ')}`);
+  }
 } else {
   if (stored === null) refuse('no ledger to index the archive');
   if (!older && !shaped(stored)) refuse(`the ledger is not format ${FORMAT}, of one kind, with a journal section to index the archive`);
