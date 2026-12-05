@@ -77,7 +77,7 @@ summary — and the approval covers that file as it stands.
 
 Write `roles.json` from the approved set — per family the count a leaf, a parent and a change
 request take (`classification.md`), `skip` the labels whose carriers stand outside the roles
-altogether (`wave`), `nativeKind` and
+altogether (`wave` and `master`, each where the set gives the name no role), `nativeKind` and
 `nativeTypes` where the repository runs the kind of work as a native type, `parentLabel` where
 the server carries no hierarchy — the format is in the script's header.
 
