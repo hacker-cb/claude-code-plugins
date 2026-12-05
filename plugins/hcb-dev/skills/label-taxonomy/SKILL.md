@@ -81,11 +81,12 @@ altogether (`wave` and `master`, each where the set gives the name no role), `na
 `nativeTypes` where the repository runs the kind of work as a native type, `parentLabel` where
 the server carries no hierarchy — the format is in the script's header.
 
-Split the carriers in scope, save those carrying a `skip` label, into batches small enough that
-each is read whole, and give each to a subagent, paced as
+A carrier holding a `skip` label is left out of the batches and gets no row. Split the rest of the
+carriers in scope into batches small enough that each is read whole, and give each to a subagent,
+paced as
 [`../../references/agent-concurrency.md`](../../references/agent-concurrency.md) says, with:
 `set.md`, `roles.json`, its own list of numbers, and the one file it writes, `rows/<batch>.jsonl`
-— never another. Each carrier gets one row, `{"kind", "number", "add", "remove", "why", "sure"}`,
+— never another. Each carrier in a batch gets one row, `{"kind", "number", "add", "remove", "why", "sure"}`,
 `add` and `remove` its change from what it carries now, empty where it stays. What it reads:
 
 - an issue — its body and every comment;
