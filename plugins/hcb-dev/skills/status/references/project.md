@@ -17,15 +17,16 @@ says what each answer is; here is what each prints:
 |---|---|
 | unread | the record **unread**, in `## The picture`, and with it the project's epics and orders — never "none" |
 | the project's record | the record, read below |
-| an issue titled with this master's title, its ledger read and none found | the record **filed and not yet written** — the master's next write, printed as owed; never "no record" |
+| an issue titled with this master's title, its ledger read and none found | the record **filed and not yet written** — the master's next write, printed as owed, never "no record"; the epics it ran before it read as below |
 | no record | none yet; the epics this master ran before taking one are read as below, and the record printed as owed ([`../../../references/epic-migration.md`](../../../references/epic-migration.md), "A master without a record") — where none names this session, the role is not yet taken |
 | no coordinate — the cases that table sends to the user | nothing read as the project's state: the issues stand in `## The picture`, and the case leads the ask block as the user's |
 | a closed record and no open one | the user closed it: printed so, and nothing in it read as standing |
 
-**The epics a master without a record ran** are the one its title names, where it wears the older
-`[master] <epic> — <topic>` or `[master] <epic>` shape, and every open epic of the repository whose
-ledger header names this session's title as its master — each open epic's ledger read for that
-field, on the forge, host and repository the listing answered.
+**The epics a master without a record ran** are the open epics of the repository whose ledger
+header names this session's title as its master — the one an older `[master] <epic> — <topic>` or
+`[master] <epic>` title names among them only where its header does too, another master's epic
+being that master's. Each open epic's ledger is read for that field, on the forge, host and
+repository the listing answered.
 
 The record itself is read through `ledger.mjs` alone, on the forge, host and repository the listing
 answered — `--local` in its stead without a tracker — with `--check`, its text dumped into a file of
@@ -34,7 +35,7 @@ this run's own and that file read with the `Read` tool, whole, as prose:
 ```bash
 # The record's issue N, and FORGE, HOST, REPO as the listing in master-record.md answered them.
 S="<plugin root>/scripts"; N="<the record's issue>"; FORGE="<forge>"; HOST="<host>"; REPO="<path>"
-OUT="$(mktemp -d)/record.md"
+D="$(mktemp -d)"; OUT="$D/record.md"   # removed with `rm -rf "$D"` once the file is read
 node "$S/ledger.mjs" --issue "$N" --forge "$FORGE" --host "$HOST" --repo "$REPO" --check --dump "$OUT" \
   | jq -c '{read, found: .ledger.found, kind: .format.kind, lint, faults, reason}'
 ```
@@ -61,8 +62,9 @@ whole, it gives:
 
 Otherwise the `epics` lines are checked against the repository's open epics — `master-record.md`'s
 listing without `--label` — as that procedure's "After a restart or compaction", step 2, reads them,
-each mismatch printed rather than acted on: a line whose epic closed, and an open epic no line lists,
-the second beneath every epic's group as not the record's and named in the ask block. A listing that
+each mismatch printed rather than acted on: a line the listing lacks — its epic closed, or open with
+its label gone, which the epic read below says — and an open epic no line lists, the second beneath
+every epic's group as not the record's and named in the ask block. A listing that
 is not whole leaves the check **unread**, in `## The picture`: no line is taken for a closed epic's
 and no epic for an unlisted one off a part.
 

@@ -32,9 +32,9 @@ status. Read [`../../references/invariants.md`](../../references/invariants.md) 
 ## Which role, and which subject
 
 **An epic number in the invocation fixes the subject** — that epic, read from its ledger — and
-settles nothing about the role. Where this session also holds a role over another epic, both
-readings stand, and the report says which is this session's own — for a master, whether its record
-lists the epic named.
+settles nothing about the role. Where this session is a batch of another epic, both readings stand,
+and the report says which is its own; a master reads the epic named alone, saying whether its
+record lists it — its project is the reading asked with no number.
 
 **The role** comes from what this session carries, each a candidate and never a verdict:
 
@@ -138,7 +138,6 @@ the identity of the repository the slice publishes to.
 
 A run kept without a plan-doc — the common case for a small one — prints its settlements as unread,
 never as their defaults. What the task list says and the tree does not confirm is unknown, not done.
-A run under an order reads its return at the coordinate the order names, as a batch's is read.
 
 ### A change request, in any role
 
