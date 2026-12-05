@@ -18,7 +18,7 @@ the repository's own set answered with (`classification.md`).
 | `type:` | kind of work | `bug` `d73a4a` · `feature` `0e8a16` · `tech-debt` `fbca04` | these three, the role's own |
 | `scope:` | component | `1d76db` | the project's modules and parts of the tree |
 | `area:` | subsystem — only where the project has a second axis | `c5def5` | the project's subsystems |
-| `concern:` | concern | `5319e7` | the project's |
+| `concern:` | concern | `cc317c` | the project's |
 | `resource:` | resource | `0b7285` | the project's |
 | `awaits:` | parked reason | `d4c5f9` | `design`, `upstream`; `internal` only where the forge carries no dependency link ([`issue-links.md`](issue-links.md)); others the project's |
 | `priority:` | priority | `high` `e11d21` · `low` `c2e0c6` | these two; no label means normal |
