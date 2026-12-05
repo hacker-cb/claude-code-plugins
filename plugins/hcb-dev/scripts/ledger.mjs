@@ -14,13 +14,18 @@
 // budget — the journal being the one part of a ledger that may leave without anyone judging it —
 // and `--append-archive` adds an account to that archive. What else may leave stays the caller's
 // judgement. `--check` reads the text against its shape (`lib/ledger-body.mjs`).
+//
+// Where the project has no tracker the master's record is a file instead: `--local` finds it from
+// the repository's main checkout, `--file` names it, and the same reading, checks and writes run
+// over the record and the `-journal.md` file beside it — the journal file being archive 1.
 
-import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { coord, dirOk, hostOk, parsePages, projectPathOk, repoOk, runner, text, writeAll } from './lib/forge.mjs';
-import { BUDGETS, FORMAT, LEDGER_LINE, MARKER, bytes, formatOf, indexLine, journalOf, kindOf, kindsOf, lint, withIndex } from './lib/ledger-body.mjs';
+import { spawnSync } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
+import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
+import { coord, dirOk, hostOk, parsePages, projectPathOk, repoOk, runner, sameLabel, text, writeAll } from './lib/forge.mjs';
+import { BUDGETS, FORMAT, LEDGER_LINE, MARKER, bytes, formatOf, indexLine, journalOf, kindOf, kindsOf, lint, sectionsOf, withIndex } from './lib/ledger-body.mjs';
 
 // Both markers are matched with the whitespace a hand-written one carries: `<!--wave-ledger-->`
 // is the same marker, and a ledger this misses is a second ledger the caller then opens.
@@ -44,16 +49,19 @@ const DEFAULT_BUDGET = 131072;
 const KIND = '<!-- wave-journal-kind: journal -->';
 const KIND_LINE = /^\s*<!--\s*wave-journal-kind:\s*journal\s*-->\s*$/;
 
-const usage = 'usage: node ledger.mjs --issue <n> [--repo <owner/name>] [--forge gh|glab]'
-  + ' [--host <host>] [--body-file <path>] [--limit <bytes>] [--me <login>] [--repo-dir <path>]'
-  + ' [--check] [--budget <bytes>] [--write | --append-archive <file>] [--was <digest>] [--dump <path>]';
+const usage = 'usage: node ledger.mjs (--issue <n> [--repo <owner/name>] [--forge gh|glab]'
+  + ' [--host <host>] [--limit <bytes>] [--me <login>] | --local | --file <path>) [--repo-dir <path>]'
+  + ' [--body-file <path>] [--check] [--budget <bytes>] [--write | --append-archive <file>] [--was <digest>]'
+  + ' [--dump <path>]';
 
 const opts = { issue: null, repo: null, forge: null, host: null, bodyFile: null,
   limit: DEFAULT_LIMIT, me: null, dir: process.cwd(), check: false, write: false, append: null,
-  dump: null, budget: null, was: null };
+  dump: null, budget: null, was: null, file: null, local: false };
+const given = new Set();
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i += 1) {
   const a = argv[i];
+  given.add(a);
   // A flag at the end of the line has no value, and `undefined` reaching `cwd` is silently the
   // current directory — a plausible ledger out of whatever repository this run happens to stand
   // in. A malformed invocation is refused instead.
@@ -75,6 +83,8 @@ for (let i = 0; i < argv.length; i += 1) {
   else if (a === '--dump') opts.dump = val();
   else if (a === '--budget') opts.budget = val();
   else if (a === '--was') opts.was = val();
+  else if (a === '--file') opts.file = val();
+  else if (a === '--local') opts.local = true;
   else { writeAll(2, `ledger: unknown argument '${a}'\n${usage}\n`); process.exit(2); }
 }
 
@@ -84,9 +94,18 @@ const die = (msg) => { writeAll(2, `ledger: ${msg}\n${usage}\n`); process.exit(2
 // with nothing on stderr, which reads as a forge that would not answer.
 if (!dirOk(opts.dir)) die(`--repo-dir '${opts.dir}' is not a directory`);
 
+// The master's record kept as a file, where the project has no tracker: no forge is asked
+// anything, so nothing that names one is taken beside it.
+const fileMode = opts.file !== null || opts.local;
+if (opts.file !== null && opts.local) die('--file and --local name the file two ways');
+if (opts.file === '') die('--file takes a path');
+if (fileMode) {
+  const forgeOnly = ['--issue', '--repo', '--forge', '--host', '--me', '--limit'].find((f) => given.has(f));
+  if (forgeOnly) die(`${forgeOnly} is a forge's, and a file is read without one`);
+}
 // An issue number, not a ref: a value that is not digits would reach the url as a path of
 // its own, and `0` names no issue on either forge.
-if (!/^[1-9][0-9]{0,11}$/.test(String(opts.issue ?? ''))) die('--issue takes an issue number');
+if (!fileMode && !/^[1-9][0-9]{0,11}$/.test(String(opts.issue ?? ''))) die('--issue takes an issue number');
 const repoSegments = opts.repo === null ? [] : opts.repo.split('/');
 if (opts.repo !== null && !projectPathOk(opts.repo)) die('--repo takes <owner>/<name>, or a GitLab group path');
 if (opts.forge === 'gh' && opts.repo !== null && !repoOk(opts.repo)) die('--repo on GitHub is <owner>/<name>');
@@ -100,6 +119,11 @@ if (opts.host !== null && !hostOk(opts.host)) die('--host takes a forge host');
 // it came as, so `limit` is a number in the answer even when the caller passed the default.
 if (!/^[1-9][0-9]{0,8}$/.test(String(opts.limit))) die('--limit takes a byte count');
 opts.limit = Number(opts.limit);
+// A file has no cap: only its budget keeps it short.
+const cap = fileMode ? Infinity : opts.limit;
+// Where the ledger's archives stand and what holds one, in the words the answer uses.
+const ON = fileMode ? 'beside the record' : 'on the issue';
+const HOLDER = fileMode ? 'no file' : 'no comment';
 if (opts.budget !== null && !/^[1-9][0-9]{0,8}$/.test(String(opts.budget))) die('--budget takes a byte count');
 if (opts.budget !== null) opts.budget = Number(opts.budget);
 // The budget a text is kept under: the one named, else its kind's.
@@ -137,10 +161,16 @@ const answer = {
   archives: [],
   index: { listed: null, present: [], missing: [], unlisted: [] },
   write: { asked: false, bytes: null, chars: null, utf16: null, fits: null, headroom: null,
-    limit: opts.limit, budget: opts.budget, wrote: acting ? false : null,
+    limit: fileMode ? null : opts.limit, budget: opts.budget, wrote: acting ? false : null,
     moved: null, ran: [], archived: [], account: null },
-  // The stored ledger's format, against the one this plugin writes.
+  // The ledger's format, against the one this plugin writes, and its kind: the stored text's, or
+  // after a write the text written.
   format: { found: null, current: FORMAT, kind: null },
+  // Whether the issue carries the `master` label, read where the text written or checked is the
+  // master's record: the label is how its listing finds it. `null` where not read.
+  labelled: null,
+  // The record and its journal file, where the ledger is a file.
+  file: null,
   // What `--check` read in the text — the body to be written where one was handed in, else the
   // stored ledger. `null` where nothing was asked.
   lint: null,
@@ -165,117 +195,197 @@ if (opts.append !== null) {
   catch (e) { answer.reason = text(`--append-archive could not be read: ${e.code || 'error'}`); out(); }
 }
 
-// Which CLI answers for THIS REPOSITORY, never which one has an account: `auth status` succeeds
-// wherever a login exists on any host. But answering is not enough either — a GitLab project
-// mirrored on GitHub under the same path answers on both, and a first-success order would read
-// issue 42 of the mirror and call it this epic's ledger. **Both answering is an ambiguity**,
-// refused the way a base with several unpreferred remotes is refused, because the wrong answer
-// here is indistinguishable from the right one.
-const answered = opts.forge ? [opts.forge] : ['gh', 'glab'].filter((cmd) => {
-  const args = ['api'];
-  if (opts.host) args.push('--hostname', opts.host);
-  args.push(cmd === 'gh'
-    ? (opts.repo ? `repos/${repoPath}` : 'repos/{owner}/{repo}')
-    : `projects/${opts.repo ? encodeURIComponent(opts.repo) : ':fullpath'}`);
-  return runner(opts.dir, cmd)(args, 60000).ok;
-});
-if (answered.length === 0) { answer.reason = 'no forge CLI answered for this repository'; out(); }
-if (answered.length > 1) {
-  answer.reason = 'both forges answer for this repository — name one with --forge';
-  out();
-}
-const forge = answered[0];
-answer.forge = forge;
-
-const cli = runner(opts.dir, forge);
-
-// Who this run is, because a marker alone does not say whose state it found. The marker is an
-// HTML comment — invisible in either forge's UI — so on a repository anyone can comment on,
-// a stranger's comment carrying it is indistinguishable from the coordinating session's own.
-//
-// Read, not assumed, and a read that fails leaves `me` null rather than a guess: a repository's
-// own `GITHUB_TOKEN` and an App installation token both get 403 from `/user`, and a run under
-// one of those knows the ledger's author without being able to name itself. `--me` is how such
-// a caller says so, and an explicit value spends no round trip.
-let meRaw = null;
-if (opts.me !== null) meRaw = opts.me;
-else {
-  const args = ['api'];
-  if (opts.host) args.push('--hostname', opts.host);
-  args.push('user');
-  const who = cli(args, 60000);
-  let parsed = null;
-  if (who.ok) { try { parsed = JSON.parse(who.out); } catch { parsed = null; } }
-  // Each forge names the field itself: `login` on GitHub, `username` on GitLab. Taken by the
-  // forge already resolved rather than by trying both, so a shape that changes is a null here
-  // instead of a value read out of whatever field happens to be present.
-  const login = forge === 'gh' ? parsed?.login : parsed?.username;
-  // An empty string is not a login. Left as one it would match a comment whose author field is
-  // also empty, which is attribution by coincidence — `copilot-findings.mjs` normalises it away
-  // for the same reason.
-  meRaw = typeof login === 'string' && login !== '' ? login : null;
-}
-// Quoted for the answer, kept whole for the comparison. `text()` bounds a value another process
-// wrote at 200 characters, which is right for something travelling into a reader's context and
-// wrong for an identity: GitLab admits 255, so a long login would be compared against its own
-// truncation and read as foreign, and two logins sharing 200 characters would read as one.
-answer.me = text(meRaw);
-// The comment feed, to the END of it. A first page is not the list, and the ledger is the
-// comment opened when the role was assumed — which on a long epic is behind every later one.
-const feed = () => {
-  if (forge === 'gh') {
-    const args = ['api', '--paginate'];
-    if (opts.host) args.push('--hostname', opts.host);
-    // `{owner}`/`{repo}` are substituted by `gh` from the CURRENT directory, which is the
-    // repository this run stands in — named explicitly wherever the caller passed one.
-    args.push(opts.repo
-      ? `repos/${repoPath}/issues/${encodeURIComponent(opts.issue)}/comments`
-      : `repos/{owner}/{repo}/issues/${encodeURIComponent(opts.issue)}/comments`);
-    return cli(args, 180000);
+// Where the record of the repository `--repo-dir` stands in is kept without a tracker: under
+// `$HOME/.claude/plans` — pinned there, since a later session under another configuration must find
+// it — named after the repository, so every worktree of it finds one file and no other repository
+// does. The repository is its main checkout, the directory holding the common `.git`; a bare
+// repository or a submodule has none, and is its common directory itself — the parent of that is
+// shared by its neighbours. The hash is the one `git hash-object --stdin` prints for that path.
+let localRoot = null;
+const localPath = () => {
+  const unread = (why) => { answer.reason = text(`the repository's main checkout could not be read: ${why}`); out(); };
+  const r = runner(opts.dir, 'git')(['rev-parse', '--path-format=absolute', '--git-common-dir'], 60000);
+  // One absolute path: a git too old for --path-format prints the flag back as a line of its own.
+  if (!r.ok) unread(r.line());
+  if (!isAbsolute(r.out) || /[\r\n]/.test(r.out)) unread('git answered no absolute path — it needs --path-format (git 2.31)');
+  const root = basename(r.out) === '.git' ? dirname(r.out) : r.out;
+  // A path the answer could not carry whole would send the caller to a file this run never read.
+  if (/[\u0000-\u001f\u007f]/.test(root)) unread('its path carries control characters');
+  const h = spawnSync('git', ['hash-object', '--stdin'], { cwd: opts.dir, input: root, encoding: 'utf8', timeout: 60000 });
+  const id = (h.stdout || '').trim();
+  if (h.status !== 0 || !/^[0-9a-f]{40,64}$/.test(id)) unread('git hash-object did not answer');
+  localRoot = root;
+  return join(process.env.HOME || homedir(), '.claude', 'plans', `master-${basename(root)}-${id.slice(0, 12)}.md`);
+};
+// The journal file is archive 1, and the only one: a file has no cap to make a second.
+const JOURNAL_FIRST = /^\s*<!--\s*wave-journal-1\s*-->\s*$/;
+// Through a link to where the file stands: a rename over the link would leave its target stale, and
+// a link whose target cannot be reached is no free path to write a new file onto.
+// A path not standing yet is resolved through its nearest directory that does, so the answer names
+// one path for the record before its first write and after it.
+const real = (p) => {
+  try { return realpathSync(p); } catch (e) {
+    let link = false;
+    try { link = lstatSync(p).isSymbolicLink(); } catch { link = false; }
+    if (link) { answer.reason = text(`${p} is a link to nothing that answers: ${e.code || 'error'}`); out(); }
+    const up = dirname(p);
+    return up === p ? p : join(real(up), basename(p));
   }
-  const args = ['api', '--paginate'];
-  if (opts.host) args.push('--hostname', opts.host);
-  const project = opts.repo ? encodeURIComponent(opts.repo) : ':fullpath';
-  args.push(`projects/${project}/issues/${encodeURIComponent(opts.issue)}/notes?per_page=100`);
-  return cli(args, 180000);
+};
+// The record and its journal file, read as the comments of an issue would be: whatever stands is a
+// row, and what is absent is no row. A file standing in the shape of neither is a fault — writing
+// over it would destroy what somebody kept there by hand.
+let paths = null;
+const readFiles = () => {
+  const named = resolve(opts.local ? localPath() : opts.file);
+  // The answer carries a path whole or not at all: one it had to strip would name another file.
+  if (/[\u0000-\u001f\u007f]/.test(named)) { answer.reason = 'the record\'s path carries control characters'; out(); }
+  // The journal file stands beside the record itself, wherever a link to it was named.
+  const record = real(named);
+  const journal = real(record.endsWith('.md') ? `${record.slice(0, -3)}-journal.md` : `${record}-journal.md`);
+  paths = { record, journal };
+  answer.file = { record: coord(record), journal: coord(journal), root: coord(localRoot) };
+  const found = [];
+  for (const [id, path] of Object.entries(paths)) {
+    let t = null;
+    try {
+      // A regular file alone: a pipe would hold the read open with nobody writing into it.
+      if (!statSync(path).isFile()) { answer.reason = text(`${path} is not a regular file`); out(); }
+      t = readFileSync(path, 'utf8');
+    } catch (e) {
+      if (e.code !== 'ENOENT') { answer.reason = text(`${path} could not be read: ${e.code || 'error'}`); out(); }
+    }
+    if (t === null) continue;
+    const [first, second] = t.split('\n', 2);
+    if (id === 'record' && !LEDGER.test(t)) {
+      answer.faults.push({ fault: 'the record file stands and carries no ledger marker', path: coord(path) });
+    }
+    if (id === 'journal' && !(JOURNAL_FIRST.test(first) && KIND_LINE.test(second ?? ''))) {
+      answer.faults.push({ fault: 'the journal file stands and does not open with archive 1\'s marker and its kind line', path: coord(path) });
+    }
+    found.push({ id, body: t, url: path });
+  }
+  return found;
 };
 
-const res = feed();
-if (!res.ok) {
-  // A 404 is an ANSWER, not a silence: measured on both forges — `gh: Not Found (HTTP 404)`
-  // and `glab: 404 Not found (HTTP 404)` — it says this issue is not there, which a caller
-  // fixes by correcting the coordinate rather than by retrying. It is also what either forge
-  // answers where the token cannot see the issue at all, and the two are indistinguishable
-  // from here, so the line says both.
-  //
-  // Read out of stderr ALONE, and by the parenthesised status rather than by the words. A
-  // paginated read prints the pages it already got to stdout, so a walk that died on page two
-  // carries every comment body with it — and an epic discussing a forge's 404s is the ordinary
-  // case, not a contrived one. Matched there, a failure to finish reading reports as a
-  // coordinate to correct, which is the mistake this branch exists to prevent.
-  const status = /\(HTTP (\d{3})\)/.exec(res.err);
-  // GitLab says which thing was not found — `404 Project Not Found` is the project, and the
-  // probe above already proved the project answers, so that one is a race. GitHub says only
-  // `Not Found`, so a repository renamed between the probe and this read is indistinguishable
-  // from a wrong issue number: the line names both rather than sending the caller to fix a
-  // number that may be right.
-  const aboutProject = /project not found/i.test(res.err);
-  answer.reason = status?.[1] === '404' && !aboutProject
-    ? text(`no issue ${opts.issue} here — the repository answered the probe, so it is the issue,`
-      + ` this token's view of it, or a rename in between: ${res.line()}`)
-    : text(`the comment feed could not be read: ${res.line()}`);
-  out();
-}
-
-const pages = parsePages(res.out);
-if (pages === null) { answer.reason = 'the comment feed was not JSON'; out(); }
-
+// The forge, its CLI and this run's own login: none of them where the ledger is a file.
+let forge = null;
+let cli = null;
+let meRaw = null;
 const rows = [];
-for (const page of pages) {
-  if (Array.isArray(page)) rows.push(...page);
-  // A single object where a list was expected is an answer that is not the list: it is not
-  // an empty feed, and folding it in as one comment would be inventing the shape.
-  else { answer.reason = 'the comment feed answered with something that is not a list'; out(); }
+if (fileMode) rows.push(...readFiles());
+else {
+  // Which CLI answers for THIS REPOSITORY, never which one has an account: `auth status` succeeds
+  // wherever a login exists on any host. But answering is not enough either — a GitLab project
+  // mirrored on GitHub under the same path answers on both, and a first-success order would read
+  // issue 42 of the mirror and call it this epic's ledger. **Both answering is an ambiguity**,
+  // refused the way a base with several unpreferred remotes is refused, because the wrong answer
+  // here is indistinguishable from the right one.
+  const answered = opts.forge ? [opts.forge] : ['gh', 'glab'].filter((cmd) => {
+    const args = ['api'];
+    if (opts.host) args.push('--hostname', opts.host);
+    args.push(cmd === 'gh'
+      ? (opts.repo ? `repos/${repoPath}` : 'repos/{owner}/{repo}')
+      : `projects/${opts.repo ? encodeURIComponent(opts.repo) : ':fullpath'}`);
+    return runner(opts.dir, cmd)(args, 60000).ok;
+  });
+  if (answered.length === 0) { answer.reason = 'no forge CLI answered for this repository'; out(); }
+  if (answered.length > 1) {
+    answer.reason = 'both forges answer for this repository — name one with --forge';
+    out();
+  }
+  forge = answered[0];
+  answer.forge = forge;
+
+  cli = runner(opts.dir, forge);
+
+  // Who this run is, because a marker alone does not say whose state it found. The marker is an
+  // HTML comment — invisible in either forge's UI — so on a repository anyone can comment on,
+  // a stranger's comment carrying it is indistinguishable from the coordinating session's own.
+  //
+  // Read, not assumed, and a read that fails leaves `me` null rather than a guess: a repository's
+  // own `GITHUB_TOKEN` and an App installation token both get 403 from `/user`, and a run under
+  // one of those knows the ledger's author without being able to name itself. `--me` is how such
+  // a caller says so, and an explicit value spends no round trip.
+  if (opts.me !== null) meRaw = opts.me;
+  else {
+    const args = ['api'];
+    if (opts.host) args.push('--hostname', opts.host);
+    args.push('user');
+    const who = cli(args, 60000);
+    let parsed = null;
+    if (who.ok) { try { parsed = JSON.parse(who.out); } catch { parsed = null; } }
+    // Each forge names the field itself: `login` on GitHub, `username` on GitLab. Taken by the
+    // forge already resolved rather than by trying both, so a shape that changes is a null here
+    // instead of a value read out of whatever field happens to be present.
+    const login = forge === 'gh' ? parsed?.login : parsed?.username;
+    // An empty string is not a login. Left as one it would match a comment whose author field is
+    // also empty, which is attribution by coincidence — `copilot-findings.mjs` normalises it away
+    // for the same reason.
+    meRaw = typeof login === 'string' && login !== '' ? login : null;
+  }
+  // Quoted for the answer, kept whole for the comparison. `text()` bounds a value another process
+  // wrote at 200 characters, which is right for something travelling into a reader's context and
+  // wrong for an identity: GitLab admits 255, so a long login would be compared against its own
+  // truncation and read as foreign, and two logins sharing 200 characters would read as one.
+  answer.me = text(meRaw);
+  // The comment feed, to the END of it. A first page is not the list, and the ledger is the
+  // comment opened when the role was assumed — which on a long epic is behind every later one.
+  const feed = () => {
+    if (forge === 'gh') {
+      const args = ['api', '--paginate'];
+      if (opts.host) args.push('--hostname', opts.host);
+      // `{owner}`/`{repo}` are substituted by `gh` from the CURRENT directory, which is the
+      // repository this run stands in — named explicitly wherever the caller passed one.
+      args.push(opts.repo
+        ? `repos/${repoPath}/issues/${encodeURIComponent(opts.issue)}/comments`
+        : `repos/{owner}/{repo}/issues/${encodeURIComponent(opts.issue)}/comments`);
+      return cli(args, 180000);
+    }
+    const args = ['api', '--paginate'];
+    if (opts.host) args.push('--hostname', opts.host);
+    const project = opts.repo ? encodeURIComponent(opts.repo) : ':fullpath';
+    args.push(`projects/${project}/issues/${encodeURIComponent(opts.issue)}/notes?per_page=100`);
+    return cli(args, 180000);
+  };
+
+  const res = feed();
+  if (!res.ok) {
+    // A 404 is an ANSWER, not a silence: measured on both forges — `gh: Not Found (HTTP 404)`
+    // and `glab: 404 Not found (HTTP 404)` — it says this issue is not there, which a caller
+    // fixes by correcting the coordinate rather than by retrying. It is also what either forge
+    // answers where the token cannot see the issue at all, and the two are indistinguishable
+    // from here, so the line says both.
+    //
+    // Read out of stderr ALONE, and by the parenthesised status rather than by the words. A
+    // paginated read prints the pages it already got to stdout, so a walk that died on page two
+    // carries every comment body with it — and an epic discussing a forge's 404s is the ordinary
+    // case, not a contrived one. Matched there, a failure to finish reading reports as a
+    // coordinate to correct, which is the mistake this branch exists to prevent.
+    const status = /\(HTTP (\d{3})\)/.exec(res.err);
+    // GitLab says which thing was not found — `404 Project Not Found` is the project, and the
+    // probe above already proved the project answers, so that one is a race. GitHub says only
+    // `Not Found`, so a repository renamed between the probe and this read is indistinguishable
+    // from a wrong issue number: the line names both rather than sending the caller to fix a
+    // number that may be right.
+    const aboutProject = /project not found/i.test(res.err);
+    answer.reason = status?.[1] === '404' && !aboutProject
+      ? text(`no issue ${opts.issue} here — the repository answered the probe, so it is the issue,`
+        + ` this token's view of it, or a rename in between: ${res.line()}`)
+      : text(`the comment feed could not be read: ${res.line()}`);
+    out();
+  }
+
+  const pages = parsePages(res.out);
+  if (pages === null) { answer.reason = 'the comment feed was not JSON'; out(); }
+
+  for (const page of pages) {
+    if (Array.isArray(page)) rows.push(...page);
+    // A single object where a list was expected is an answer that is not the list: it is not
+    // an empty feed, and folding it in as one comment would be inventing the shape.
+    else { answer.reason = 'the comment feed answered with something that is not a list'; out(); }
+  }
+
 }
 
 answer.read = true;
@@ -297,8 +407,9 @@ const measure = (s) => ({ bytes: Buffer.byteLength(String(s), 'utf8'), chars: [.
 // or where this run could not name itself — never folded into false, which would read as
 // "proved to be somebody else's".
 const fold = (v) => (typeof v === 'string' ? v.toLowerCase() : v);
-const mineness = (author) => (meRaw === null || author === null
-  ? null : fold(author) === fold(meRaw));
+// A file is this machine's own: nobody else writes into it.
+const mineness = (author) => (fileMode ? true : (meRaw === null || author === null
+  ? null : fold(author) === fold(meRaw)));
 
 const marked = [];
 for (const c of rows) {
@@ -428,7 +539,7 @@ if (answer.ledger.found) {
   answer.index.listed = [...listed].sort((x, y) => x - y);
   answer.index.missing = answer.index.listed.filter((n) => !byN.has(n));
   for (const n of answer.index.missing) {
-    answer.faults.push({ fault: `the ledger lists archive ${n}, and no comment carries it`, n, missing: true });
+    answer.faults.push({ fault: `the ledger lists archive ${n}, and ${HOLDER} carries it`, n, missing: true });
   }
 }
 // Reconciled whether or not a ledger stands: one deleted, or two of them, leaves its archives
@@ -437,15 +548,33 @@ if (answer.ledger.found) {
 answer.index.unlisted = answer.index.present.filter((n) => !listed.has(n));
 for (const n of answer.index.unlisted) {
   answer.faults.push({ fault: answer.ledger.found
-    ? `archive ${n} stands on the issue and the ledger does not list it`
-    : `archive ${n} stands on the issue and no ledger indexes it`, n, unlisted: true });
+    ? `archive ${n} stands ${ON} and the ledger does not list it`
+    : `archive ${n} stands ${ON} and no ledger indexes it`, n, unlisted: true });
 }
 
 const stored = answer.ledger.found ? ledgers[0].body : null;
+// A record `--local` found is this repository's only where its header names the main checkout the
+// file was named after (`references/master-record.md`): one copied from elsewhere to that path is
+// another project's state, and nothing is written over it. The path whole, never as a prefix of one.
+const namesRoot = (t) => {
+  const { lines, sections } = sectionsOf(t);
+  const h = sections.find((x) => x.name === 'header');
+  const at = new RegExp(`${localRoot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w./-])`);
+  return h !== undefined && lines.slice(h.start + 1, h.end).some((l) => at.test(l));
+};
+if (localRoot !== null && stored !== null && !namesRoot(stored)) {
+  answer.faults.push({ fault: 'the record\'s header does not name this repository\'s main checkout — another project\'s record', root: coord(localRoot) });
+}
 if (stored !== null) Object.assign(answer.format, { found: formatOf(stored), kind: kindOf(stored) });
 if (opts.dump !== null) {
   if (stored === null) { answer.reason = 'no ledger to dump'; out(); }
-  try { writeFileSync(opts.dump, stored); }
+  // By the file, not the name: a hard link is another name for the same one.
+  const same = (a, b) => { try { const x = statSync(a); const y = statSync(b); return x.dev === y.dev && x.ino === y.ino; } catch { return false; } };
+  if (fileMode && [paths.record, paths.journal].some((p) => same(opts.dump, p))) {
+    answer.reason = '--dump names the record or its journal file — dump to a file of its own'; out();
+  }
+  // Readable by its owner alone, as the record it copies is.
+  try { writeFileSync(opts.dump, stored, { mode: 0o600 }); }
   catch (e) { answer.reason = text(`--dump could not be written: ${e.code || 'error'}`); out(); }
 }
 let next = body;
@@ -453,7 +582,7 @@ const measureWrite = () => {
   if (!answer.write.asked) return;
   const m = measure(body);
   Object.assign(answer.write, { bytes: m.bytes, chars: m.chars, utf16: m.utf16,
-    fits: m.bytes <= opts.limit, headroom: opts.limit - m.bytes });
+    fits: m.bytes <= cap, headroom: fileMode ? null : cap - m.bytes });
 };
 const finish = () => {
   answer.write.budget ??= budgetOf(body ?? stored ?? '');
@@ -467,13 +596,46 @@ const refuse = (msg) => {
   if (answer.write.moved) answer.write.moved = 0;
   finish();
 };
-if (!acting) finish();
+// The issue's own path on the resolved forge, which every read and write below goes through.
+const base = forge === 'gh'
+  ? (opts.repo ? `repos/${repoPath}` : 'repos/{owner}/{repo}')
+  : `projects/${opts.repo ? encodeURIComponent(opts.repo) : ':fullpath'}`;
+const issuePath = `${base}/issues/${encodeURIComponent(opts.issue)}`;
+const host = opts.host ? ['--hostname', opts.host] : [];
+const json = (r) => { if (!r.ok) return null; try { return JSON.parse(r.out); } catch { return null; } };
+// The master's record is found by its `master` label (`references/master-record.md`): one written
+// on an issue without it is missed by the next listing, and a second record gets filed. Read where
+// the text written, extended or checked is the record; `null` where the issue's labels did not read
+// whole. GitHub answers a pull request on the same path, and its labels are no issue's.
+const isRecord = (t) => { if (t === null) return false; const k = kindsOf(t); return k.length === 1 && k[0] === 'master'; };
+let aRequest = false;
+const readLabels = () => {
+  if (fileMode || answer.labelled !== null) return;
+  const issue = json(cli(['api', ...host, issuePath], 60000));
+  if (issue !== null && typeof issue === 'object' && issue.pull_request) { aRequest = true; answer.labelled = false; return; }
+  const labels = issue?.labels;
+  const names = Array.isArray(labels) ? labels.map((l) => (typeof l === 'string' ? l : l?.name)) : null;
+  answer.labelled = names === null || names.some((n) => typeof n !== 'string')
+    ? null : names.some((n) => sameLabel(forge)(n, 'master'));
+};
+const labelled = () => {
+  readLabels();
+  if (answer.labelled === true) return;
+  refuse(aRequest ? `#${opts.issue} is a pull request — the master's record lives on an issue`
+    : (answer.labelled === false
+      ? 'the issue does not carry the master label — the record is found by it, so label the issue before writing the record there'
+      : 'whether the issue carries the master label could not be read — read it again before writing'));
+};
+if (!acting) {
+  if (opts.check && isRecord(body ?? stored)) readLabels();
+  finish();
+}
 
 // Every fault holds a write save two the write itself settles: an archive of ours the ledger does
 // not list yet — an interrupted write, a closed wave moved by hand — which it indexes, and an
 // archive the stored ledger names and no comment carries, which the body written is checked for.
 const holding = answer.faults.filter((f) => !f.missing && !(f.unlisted && byN.get(f.n)?.mine === true));
-if (answer.ledger.ambiguous || holding.length) refuse('faults stand on the issue — repaired before anything is written');
+if (answer.ledger.ambiguous || holding.length) refuse(`faults stand ${ON} — repaired before anything is written`);
 if (answer.ledger.found && answer.ledger.mine !== true) {
   refuse(answer.ledger.mine === null ? 'whose ledger this is cannot be told — pass the login this run writes as, --me' : 'the ledger is not ours');
 }
@@ -499,7 +661,7 @@ const plan = [];
 const fresh = (n) => `<!-- wave-journal-${n} -->\n${KIND}`;
 const roomiest = bytes(fresh(999999));
 // An archive of `have` bytes takes an entry of `size` behind a newline, and closes on one.
-const fits = (have, size) => have + 1 + size + 1 <= opts.limit;
+const fits = (have, size) => have + 1 + size + 1 <= cap;
 const place = (entry) => {
   if (MARKER.test(entry)) return 'a text carrying a marker of this plugin cannot move into an archive';
   const size = bytes(entry);
@@ -507,6 +669,7 @@ const place = (entry) => {
   if (current === null || !fits(current.size, size)) {
     const n = top + 1;
     if (n > 999999) return 'no archive number is left';
+    if (fileMode && n !== 1) return `the record lists archive ${top}, and the journal file holds archive 1 alone`;
     top = n;
     numbers.push(n);
     current = { n, id: null, text: fresh(n), size: bytes(fresh(n)) };
@@ -544,19 +707,24 @@ if (opts.write) {
   // stays named: one left out would stand unlisted, a fault holding every later write.
   const names = new Set([...next.matchAll(ARCHIVE)].map((m) => Number(m[1])));
   const dropped = asItStands ? [...listed].filter((n) => byN.has(n) && !names.has(n)) : [];
-  if (dropped.length) refuse(`the body leaves out archive ${dropped[0]}, which the ledger lists and the issue carries`);
+  if (dropped.length) refuse(`the body leaves out archive ${dropped[0]}, which the ledger lists and ${fileMode ? 'a file' : 'the issue'} carries`);
   // One issue keeps one kind: an epic's body over a wave's ledger would take the wave's place, and
   // either over the master's record would take the project's state with it. A stored ledger of no
   // one kind is still held to the kinds its own sections point at.
   const was = stored === null ? [] : kindsOf(stored);
   const whose = (k) => ({ epic: 'the epic\'s ledger', wave: 'a wave\'s ledger', master: 'the master\'s record' })[k];
   if (!asItStands && was.length && !was.includes(kindOf(next))) {
-    refuse(`the body is ${whose(kindOf(next))}, and the issue holds ${was.map(whose).join(' or ')}`);
+    refuse(`the body is ${whose(kindOf(next))}, and ${fileMode ? 'the file' : 'the issue'} holds ${was.map(whose).join(' or ')}`);
   }
+  if (localRoot !== null && !namesRoot(next)) refuse(`the body's header does not name ${localRoot}, the main checkout this record belongs to`);
+  if (fileMode && kindOf(next) !== 'master') refuse(`the body is ${whose(kindOf(next)) ?? 'of no one kind'}, and a file holds the master's record alone`);
+  if (!fileMode && kindOf(next) === 'master') labelled();
 } else {
   if (stored === null) refuse('no ledger to index the archive');
   if (!older && !shaped(stored)) refuse(`the ledger is not format ${FORMAT}, of one kind, with a journal section to index the archive`);
   if (account.trim() === '') refuse('the account is empty');
+  if (fileMode && !isRecord(stored)) refuse('a file holds the master\'s record alone');
+  if (!fileMode && isRecord(stored)) labelled();
   // Already in an archive of ours, whole lines and all — a run that did not settle, sent again:
   // its link, not a copy.
   const whole = (t) => `\n${t.trimEnd()}\n`.includes(`\n${account.trimEnd()}\n`);
@@ -567,12 +735,12 @@ if (opts.write) {
 // handed in no longer names it — never in silence.
 const lost = answer.index.missing.filter((n) => [...next.matchAll(ARCHIVE)].some((m) => Number(m[1]) === n));
 if (lost.length) {
-  refuse(`archive ${lost[0]} is listed and no comment carries it — ${opts.write
+  refuse(`archive ${lost[0]} is listed and ${HOLDER} carries it — ${opts.write
     ? 'leave it out of the body to write without it' : 'a --write of a body without it repairs the index first'}`);
 }
 // Every other archive the text names has to stand, or the next read finds it missing and holds writes.
 const named = [...withIndex(next, numbers).matchAll(ARCHIVE)].map((m) => Number(m[1])).filter((n) => !numbers.includes(n));
-if (named.length) refuse(`the body names archive ${named[0]}, which no comment carries`);
+if (named.length) refuse(`the body names archive ${named[0]}, which ${HOLDER} carries`);
 
 answer.write.moved = 0;
 let blocked = null;
@@ -581,7 +749,7 @@ if (opts.write && !asItStands) {
   // above the cap — or the next one cannot move; the index rewritten every time, so a body
   // composed before an archive was added still names it.
   answer.write.budget = budgetOf(next);
-  const ceiling = Math.min(answer.write.budget, opts.limit);
+  const ceiling = Math.min(answer.write.budget, cap);
   // Measured once and then counted: each line out takes its bytes and its newline, and each
   // archive opened lengthens the index by what its marker adds. The body is built once, at the end.
   const indexed = withIndex(next, numbers);
@@ -602,6 +770,9 @@ if (opts.write && !asItStands) {
     answer.write.moved += 1;
   }
   next = withIndex(lines.filter((_, i) => !out.has(i)).join('\n'), numbers);
+  // A file has no cap to stop at, so a journal line that could not move is said where it stops the
+  // record short of its budget, rather than written over in silence.
+  if (fileMode && blocked && bytes(next) > answer.write.budget) refuse(`over the budget with the journal held: ${blocked}`);
 } else if (!opts.write) {
   // An account is added and indexed, and nothing else moves in the same run; the ledger is
   // rewritten only where its index no longer names every archive.
@@ -613,7 +784,7 @@ if (opts.write && !asItStands) {
   const same = numbers.length === listed.size && numbers.every((n) => listed.has(n));
   if (!same && !older) next = withIndex(next, numbers);
 }
-if (bytes(next) > opts.limit) {
+if (bytes(next) > cap) {
   refuse(blocked ?? (opts.write ? 'over the cap with the journal out — what else may leave is the caller\'s to judge'
     : 'the ledger would pass the cap — a --write moves its journal out first'));
 }
@@ -621,33 +792,65 @@ if (bytes(next) > opts.limit) {
 // The writes, in order: every archive first, the ledger last, so an interruption leaves an archive
 // nothing points at — which the next write indexes — rather than an index naming what was never
 // written. Each is read back: a write's exit status is not what it stored.
-const base = forge === 'gh'
-  ? (opts.repo ? `repos/${repoPath}` : 'repos/{owner}/{repo}')
-  : `projects/${opts.repo ? encodeURIComponent(opts.repo) : ':fullpath'}`;
-const issuePath = `${base}/issues/${encodeURIComponent(opts.issue)}`;
 const commentPath = (id) => (forge === 'gh' ? `${base}/issues/comments/${id}` : `${issuePath}/notes/${id}`);
-const host = opts.host ? ['--hostname', opts.host] : [];
-const json = (r) => { if (!r.ok) return null; try { return JSON.parse(r.out); } catch { return null; } };
 // A note carries no link of its own on GitLab; it is built from the project's.
 let project = null;
 const linkOf = (c) => {
+  if (fileMode) return c.id === 'record' ? paths.record : paths.journal;
   if (forge === 'gh') return c.html_url ?? null;
   project ??= json(cli(['api', ...host, base], 60000))?.web_url ?? '';
   return project ? `${project}/-/issues/${opts.issue}#note_${c.id}` : null;
 };
 if (already) answer.write.account = { n: already.n, url: coord(linkOf({ id: already.id, html_url: archOf.get(already.n).link })) };
 if (plan.length === 0 && next === stored) { answer.write.wrote = true; finish(); }
-const scratch = mkdtempSync(join(tmpdir(), 'ledger-'));
-const done = () => rmSync(scratch, { recursive: true, force: true });
+// Made on the first forge write: a file is written beside itself.
+let scratch = null;
+const done = () => {
+  if (scratch) rmSync(scratch, { recursive: true, force: true });
+  if (locked) { try { rmSync(locked, { force: true }); } catch { /* left standing, named by the next run */ } locked = null; }
+};
 // One body on the issue: a new comment, or an edit of `id` holding `before`. Every write is read
 // back from the comment itself, never from the write's own answer. A create is sent once — one that
 // answered nothing readable may stand under an id this run never saw; an edit is sent again once,
 // and only where the comment still holds `before`: anything else there is somebody's change.
 // A refusal by size is the forge's answer, not transport.
 const holds = (c, t) => c?.body?.trimEnd() === t.trimEnd();
+// A file is written whole and renamed into place, a create only where no file stands and an edit
+// only over the text that was read, then read back like a comment — all of it under a lock file, so
+// two runs never both pass the check and the later rename silently drops the earlier write. The
+// lock is the record's, taken before the first write of a run and held to its end, so a run that
+// cannot take it writes nothing — not even the journal file.
+const putFile = (id, textBody, what, before) => {
+  const path = what === 'ledger' ? paths.record : paths.journal;
+  const readNow = () => { try { return readFileSync(path, 'utf8'); } catch (e) { return e.code === 'ENOENT' ? null : undefined; } };
+  const now = readNow();
+  if (now === undefined) return { why: `${what} could not be read before writing it`, unsent: true };
+  if (id ? now === null || now.trimEnd() !== before.trimEnd() : now !== null) {
+    return { why: `${what} changed since it was read — read it again`, unsent: true };
+  }
+  // A name nobody can hold in advance, created exclusively — never through a link standing there —
+  // and the mode of the file it replaces.
+  const tmp = `${path}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
+  try {
+    const mode = now === null ? 0o600 : statSync(path).mode & 0o7777;
+    writeFileSync(tmp, textBody, { flag: 'wx', mode });
+    chmodSync(tmp, mode);
+    renameSync(tmp, path);
+  } catch (e) {
+    try { rmSync(tmp, { force: true }); } catch { /* nothing of ours stands there to remove */ }
+    return { why: `${what} could not be written: ${e.code || 'error'}`, unsent: true };
+  }
+  answer.write.ran.push(`${id ? 'edit' : 'create'} ${what}`);
+  const got = readNow();
+  if (typeof got === 'string' && got.trimEnd() === textBody.trimEnd()) {
+    return { comment: { id: what === 'ledger' ? 'record' : 'journal', body: got } };
+  }
+  return { why: `${what} did not read back as written — read the file before writing again` };
+};
 const put = (id, textBody, what, before) => {
-  const file = join(scratch, `${answer.write.ran.length}.md`);
-  try { writeFileSync(file, textBody); } catch (e) { return { why: `the body could not be staged: ${e.code || 'error'}`, unsent: true }; }
+  if (fileMode) return putFile(id, textBody, what, before);
+  let file;
+  try { scratch ??= mkdtempSync(join(tmpdir(), 'ledger-')); file = join(scratch, `${answer.write.ran.length}.md`); writeFileSync(file, textBody); } catch (e) { return { why: `the body could not be staged: ${e.code || 'error'}`, unsent: true }; }
   for (let attempt = 0; ; attempt += 1) {
     const r = cli(['api', ...host, '--method', id ? (forge === 'gh' ? 'PATCH' : 'PUT') : 'POST',
       id ? commentPath(id) : (forge === 'gh' ? `${issuePath}/comments` : `${issuePath}/notes`),
@@ -672,6 +875,14 @@ const failed = (r) => {
   finish();
 };
 
+let locked = null;
+if (fileMode) {
+  const lock = `${paths.record}.lock`;
+  try { mkdirSync(dirname(paths.record), { recursive: true }); writeFileSync(lock, `${process.pid}\n`, { flag: 'wx' }); locked = lock; } catch (e) {
+    refuse(e.code === 'EEXIST' ? `${lock} holds the record — another write runs, or one stopped: remove it once none runs`
+      : `the record could not be locked: ${e.code || 'error'}`);
+  }
+}
 for (const a of plan) {
   const r = put(a.id, `${a.text}\n`, `archive ${a.n}`, a.id ? archOf.get(a.n).body : '');
   if (r.why) failed(r);
@@ -690,6 +901,7 @@ if (next !== stored) {
   }
   const m = measure(r.comment.body);
   Object.assign(answer.ledger, { bytes: m.bytes, chars: m.chars, utf16: m.utf16, digest: digestOf(r.comment.body) });
+  Object.assign(answer.format, { found: formatOf(r.comment.body), kind: kindOf(r.comment.body) });
 }
 // What stands now: the index names every archive, and the faults the write settled are gone — save
 // under a format-1 ledger, left as it stood, whose new archive waits for the rebuilt body's index.
@@ -699,7 +911,7 @@ if (older && (!opts.write || asItStands)) {
   answer.faults = answer.faults.filter((f) => !f.unlisted && !f.missing);
   answer.index = { ...answer.index, listed: [...listedNow].sort((x, y) => x - y), present: [...numbers], missing: [], unlisted };
   for (const u of unlisted) {
-    answer.faults.push({ fault: `archive ${u} stands on the issue and the ledger does not list it`, n: u, unlisted: true });
+    answer.faults.push({ fault: `archive ${u} stands ${ON} and the ledger does not list it`, n: u, unlisted: true });
   }
 } else {
   answer.faults = answer.faults.filter((f) => !f.missing && !f.unlisted);

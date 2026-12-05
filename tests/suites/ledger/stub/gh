@@ -100,6 +100,14 @@ if [ "$1" = "api" ]; then
   # The path, so a case can assert WHICH repository and issue were asked for.
   path=""
   for a in "$@"; do case "$a" in repos/*|projects/*) path=$a ;; esac; done
+  # One issue read whole, for the labels the master's record is found by: `.issue` in the
+  # envelope, a 404 where it names none — so a run that reads labels it was not meant to fails.
+  case "$path" in
+    */issues/*/*) ;;
+    */issues/*) v=$(ask '.issue')
+       [ -n "$v" ] || { echo "$me: Not Found (HTTP 404)" >&2; exit 1; }
+       printf '%s\n' "$v"; exit 0 ;;
+  esac
   case "$path" in
     */issues/*) ;;
     *) v=$(ask "$probe_key")
