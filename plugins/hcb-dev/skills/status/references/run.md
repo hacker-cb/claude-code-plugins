@@ -1,8 +1,16 @@
-# A run's slice — whether its request merged
+# A standalone run — its plan-doc, its slices, whether each request merged
 
-What `hcb-dev:status` reads for a standalone run in request mode, per slice: whether the slice's
-change request merged, told by the repository the slice publishes to rather than by its branch
-name alone.
+What `hcb-dev:status` reads for a standalone run: the plan-doc, where one was kept — named and placed
+per [`../../../references/session-naming.md`](../../../references/session-naming.md), its first line
+naming this checkout — for the gate's settlements; the task list for the slice in flight; then the
+tree, which outranks both: each slice's branch, whether its parent's history carries it, and in
+request mode whether its request merged — read below, by the identity of the repository the slice
+publishes to rather than by its branch name alone.
+
+A run kept without a plan-doc — the common case for a small one — prints its settlements as unread,
+never as their defaults. What the task list says and the tree does not confirm is unknown, not done.
+
+## Whether a slice's request merged
 
 ```bash
 SLICE="<the slice's branch>"

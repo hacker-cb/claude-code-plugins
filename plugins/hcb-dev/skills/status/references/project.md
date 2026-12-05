@@ -18,8 +18,8 @@ says what each answer is; here is what each prints:
 | unread | the record **unread**, in `## The picture`, and with it the project's epics and orders — never "none" |
 | the project's record | the record, read below |
 | an issue titled with this master's title, its ledger read and none found | the record **filed and not yet written** — the master's next write, printed as owed, never "no record"; the epics it ran before it read as below |
-| no record | none yet; the epics this master ran before taking one are read as below, and the record printed as owed ([`../../../references/epic-migration.md`](../../../references/epic-migration.md), "A master without a record") — where none names this session, the role is not yet taken |
-| no coordinate — the cases that table sends to the user | nothing read as the project's state: the issues stand in `## The picture`, and the case leads the ask block as the user's |
+| no record, and no label renamed from `master` | none yet; the epics this master ran before taking one are read as below, and the record printed as owed ([`../../../references/epic-migration.md`](../../../references/epic-migration.md), "A master without a record") — where none names this session, the role is not yet taken |
+| no coordinate, or `master` renamed — the cases that table sends to the user | nothing read as the project's state: the issues stand in `## The picture`, and the case leads the ask block as the user's |
 | a closed record and no open one | the user closed it: printed so, and nothing in it read as standing |
 
 **The epics a master without a record ran** are the open epics of the repository whose ledger

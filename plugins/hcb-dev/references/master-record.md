@@ -1,12 +1,11 @@
 # The master's record — a project's coordinating state
 
-Read by the session mastering a project, and by whatever finds, files or writes the record that
-session keeps. It owns the third kind of ledger: what the master holds for the **project** rather
-than for one epic — its standing authorities, the epics it runs, the orders it has out beside them,
-and what no epic owns — and where that record lives, how it is found and who writes it. How a
-ledger is shaped, written, archived and kept is [`wave-ledger.md`](wave-ledger.md)'s, for this kind
-as for the other two; an epic's own shape and its labels are
-[`epic-structure.md`](epic-structure.md)'s.
+Read by the session mastering a project, and by whatever finds, files or writes its record. It owns
+the third kind of ledger: what the master holds for the **project** rather than for one epic — its
+standing authorities, the epics it runs, the orders it has out beside them, and what no epic owns —
+and where that record lives, how it is found and who writes it. How a ledger is shaped, written,
+archived and kept is [`wave-ledger.md`](wave-ledger.md)'s, for this kind as for the other two; an
+epic's own shape and its labels are [`epic-structure.md`](epic-structure.md)'s.
 
 ## Where it lives
 
@@ -16,15 +15,16 @@ is one comment on that issue carrying `<!-- wave-ledger -->`, kind `master`, rea
 through `ledger.mjs` as every ledger is (`wave-ledger.md`).
 
 **Where the project has no tracker** — no forge, or issues switched off — the record is a file of
-the same shape under `$HOME/.claude/plans`, named after the repository's main checkout so every
-worktree of it finds the same file and no other repository does. `ledger.mjs --local` finds it
-from any checkout or worktree of the repository and answers its path as `file.record`; it reads,
-checks and writes the file exactly as it does the comment — the shape, the budget, `--was` — and
-moves the journal into the file beside it ending `-journal.md`, `file.journal`, once the record
-passes its budget. It is never written any other way, and a file standing there without the ledger
-marker is a fault the script will not write over — as is a journal file not opening with
-`<!-- wave-journal-1 -->` and `<!-- wave-journal-kind: journal -->`, which those two lines and
-`- archives: <!-- wave-journal-1 -->` first in the record's journal repair:
+the same shape under `$HOME/.claude/plans`, named after the repository's main checkout, so every
+worktree of it finds that file and no other repository does. `ledger.mjs --local` finds it from any
+of them, answers its path as `file.record`, and reads, checks and writes it as it does the comment —
+the shape, the budget, `--was` — moving the journal into the `-journal.md` file beside it,
+`file.journal`, once the record passes its budget. It is never written any other way. A file there
+without the ledger marker is a fault the script will not write over, as is a journal file not
+opening with `<!-- wave-journal-1 -->` and `<!-- wave-journal-kind: journal -->` — which those two
+lines and `- archives: <!-- wave-journal-1 -->` first in the record's journal repair. Its header
+names that main checkout's path, the `file.root` `--local` answers: a body naming none is refused,
+and a file naming another is another project's — a fault, never written over, the user's:
 
 ```bash
 # From any checkout or worktree of the project's repository.
@@ -32,14 +32,10 @@ S="<plugin root>/scripts"
 node "$S/ledger.mjs" --local | jq -c '{read, found: .ledger.found, kind: .format.kind, digest: .ledger.digest, file, faults: (.faults | length)}'
 ```
 
-Its header names that main checkout's path, the `file.root` `--local` answers: a body naming none
-is refused, and a file standing there naming another is another project's — a fault, never written
-over, which goes to the user.
-
 ## Finding it
 
-One block lists every issue carrying the label, open and closed, and reads each one's ledger on
-the forge and host the listing answered:
+One block lists every issue carrying the label, open and closed, and reads each one's ledger and
+the label set on the forge and host the listing answered:
 
 ```bash
 # From a checkout of the project's repository: <path> is its path on the forge —
@@ -49,32 +45,36 @@ A="$(node "$S/epics.mjs" --repo "$REPO" --label master --state all)"
 printf '%s\n' "$A" | jq -c '{read, complete, reason, forge, host, rows: [.epics[] | {number, state, title}]}'
 FORGE="$(printf '%s' "$A" | jq -r .forge)"; HOST="$(printf '%s' "$A" | jq -r .host)"
 for N in $(printf '%s' "$A" | jq -r '.epics[].number'); do
-  node "$S/ledger.mjs" --issue "$N" --forge "$FORGE" --host "$HOST" --repo "$REPO" | jq -c --arg n "$N" \
-    '{issue: $n, read, found: .ledger.found, ambiguous: .ledger.ambiguous, mine: .ledger.mine, kind: .format.kind, faults: (.faults | length)}'
+  node "$S/ledger.mjs" --issue "$N" --forge "$FORGE" --host "$HOST" --repo "$REPO" --check | jq -c --arg n "$N" \
+    '{issue: $n, read, found: .ledger.found, ambiguous: .ledger.ambiguous, mine: .ledger.mine, kind: .format.kind, faults: (.faults | length), lint: [.lint[]?.rule]}'
 done
+D="The master's record of this repository: the project's coordinating state"; F='[.[] | select(.description == $d and (.name | ascii_downcase) != "master") | .name]'
+# GitHub — a list as long as its limit is not whole
+gh label list --repo "$HOST/$REPO" --limit 1000 --json name,description | jq -c --arg d "$D" "$F"
+# GitLab — --page 2, 3… while one comes back full
+glab label list --repo "https://$HOST/$REPO" --output json --per-page 100 | jq -c --arg d "$D" "$F"
 ```
 
-**An issue is the record** where its ledger reads `read: true`, `kind: "master"`, `mine: true`, and
-no fault. One whose ledger is of `kind: "master"` and carries a fault, or whose shape `--check`
-finds broken, is **the record, damaged** — still the record, never a reason to file another. Where
-it reads `read: true`, no ledger found and none ambiguous, an issue titled with the master's own
-title is a record filed and not yet written: write it. Any other issue the label carries is the
-repository's own use of it, never the record.
+**An issue is the record** where its ledger reads `read: true`, `kind: "master"`, `mine: true`, no
+fault, and no `lint` rule on its first line or sections (`marker`, `kind`, `section-…`). **Any other
+ledger found on an issue the label carries** — of `kind: "master"` with a fault or such a rule, of
+another kind or of none, the markers that tell a kind being what broke — is **the record, damaged**:
+still the record, never a reason to file another. Read whole with no ledger and none ambiguous, an
+issue titled with the master's own title is a record filed and not yet written: write it. Any other
+issue the label carries is the repository's own use of it.
 
 | answer | what it means |
 |---|---|
 | the listing or a ledger `read: false`, or the listing's `complete` not `true` | unread — never "no record": nothing is filed, and nothing listed is taken for the record, until a whole answer stands |
 | one open record | the project's record |
-| no record among the rows | the project has none yet: file it — below |
+| no record among the rows | a label the block names is `master` renamed, the record gone out of the listing with it: nothing is filed, and the case goes to the user, naming that label and proposing `master` back — a label list not whole is unread, and one renamed and re-described as well goes unseen. None named: the project has none yet — file it, below |
 | more than one open record, a ledger `ambiguous`, one of `kind: "master"` that is not `mine`, or a damaged record | **no** coordinate: nothing there is read as the project's state, nothing is filed beside it, and the case goes to the user |
 | a closed record and no open one | the user closed it: reopening it is theirs to decide, and nothing is filed over it |
 
 **Where the project has no tracker**, the `--local` read above is the finding: `found`,
-`kind: "master"` and no fault is the record; `read: true` with nothing found is a record not opened
-yet, written like a filed one's below; a fault is the user's to repair.
-
-The listing without `--label` and `--state` gives the repository's open epics, whoever opened
-them — what the record's `epics` section is checked against on every resumption.
+`kind: "master"` and no fault is the record; `read: true` with nothing found, a record not opened
+yet, written like a filed one's below; a fault, the user's to repair. Without `--label` and `--state`
+the listing gives the repository's open epics, whoever opened them: what `epics` is checked against.
 
 ## The label
 
@@ -85,12 +85,11 @@ them — what the record's `epics` section is checked against on every resumptio
 Like `epic` and `wave`, it is not a classification role — **unless the repository's own set already
 gives the name a role**: then it is read as the set reads it, and applying it is a classification
 edit like any other, which goes to the user. It is read and created the way `epic-structure.md`
-gives under "The labels" — the name read first, created only where the read answers that it is
-absent. **The role assignment authorizes it** where the set gives the name no role: the master
-creates the label where the repository lacks it, files the record's issue where the listing above
-answered whole with no row, and puts `master` on that one issue — nothing wider. The issue is filed **carrying the
-label**, in the call that files it, so no issue of the master's ever stands unlabelled for the next
-listing to miss:
+gives under "The labels" — the name read first, created only where the read answers it absent.
+**The role assignment authorizes it** where the set gives the name no role: the master creates the
+label where the repository lacks it, files the record's issue where the finding above answered that
+the project has none, and puts `master` on that one issue — nothing wider. The issue is filed
+**carrying the label**, in the call that files it, so none of the master's stands unlabelled:
 
 ```bash
 # Into the repository and host the listing above read, never the CLI's default one.
@@ -101,35 +100,34 @@ gh issue create --repo "$HOST/$REPO" --title "$TITLE" --body-file "$BODY" --labe
 glab issue create --repo "https://$HOST/$REPO" --title "$TITLE" --description "$(cat "$BODY")" --label master
 ```
 
-Then its ledger: the body composed with every section below, read with `--check`, and written
-with `--write`, which refuses an issue without the label — `labelled: false`, as `--check` answers
-it too; without a tracker, both take `--local`. Renaming or deleting the label, and closing the
-record, stay the user's.
+Then its ledger: the body composed with every section below, read with `--check`, written with
+`--write`, which refuses an issue without the label (`labelled: false`, as `--check` says too);
+without a tracker, both take `--local`. Renaming or deleting the label, and closing the record, stay
+the user's.
 
 ## What it holds
 
 What the master still acts on at the level of the project. A line that belongs to one epic goes to
-that epic's ledger, never here; the record keeps what no epic owns, and links each epic rather than
-copying it. **Every section stands from the first write**, `- none` under one with nothing in it:
-`epics` and `orders` are what tell the record from an epic's ledger, and a body carrying neither is
-read as one. In this order:
+that epic's ledger; the record keeps what no epic owns, and links each epic rather than copying it.
+**Every section stands from the first write**, `- none` under one with nothing in it: `epics` and
+`orders` tell the record from an epic's ledger, and a body carrying neither is read as one. In order:
 
 1. **header** — the master's title, rewritten whenever it changes, with the host's id of its session
    beside it as a hint only — nothing is ever addressed by it; the plugin version this role last
    reconciled against; **one line per base the project's work lands on**, giving the commit the
-   master has taken landings up to (`<remote>/<branch>@<sha>`); the project's standing
-   authorities — merging, launching, filing issues, shadow approval — each with whose word set it
-   and when; the launch defaults as they were settled — the way sessions go out, any model, effort
-   or profile the user named, and whether accepted sessions are archived; and when last updated.
+   master has taken landings up to (`<remote>/<branch>@<sha>`); the project's standing authorities —
+   merging, launching, filing issues, shadow approval — each with whose word set it and when; the
+   launch defaults as settled — how sessions go out, any model, effort or profile the user named,
+   whether accepted sessions are archived; and when last updated.
 2. **epics** — one line per open epic the master runs: the epic's issue, its title, the link to its
    ledger, its base (`<remote>/<branch>`) and its completion mode — `request`, or `local` with its
    parent branch — the wave running, and any authority the epic narrows. A line leaves when its epic
    closes, a journal line saying so.
 3. **orders** — one row per standalone order the master has out, beside every epic: a row of
-   exactly the shape of a wave's batch row (`wave-ledger.md`, "What they hold"), the order's
-   tag ([`order-anatomy.md`](order-anatomy.md)) in the id's place, so a return is matched and
-   accepted per [`order-return.md`](order-return.md) as a batch's is. It runs through the same
-   states and ends in the same three; a row that ended leaves, a journal line naming how.
+   exactly the shape of a wave's batch row (`wave-ledger.md`, "What they hold"), the order's tag
+   ([`order-anatomy.md`](order-anatomy.md)) in the id's place, so a return is matched and accepted
+   per [`order-return.md`](order-return.md) as a batch's is. It runs through the same states and
+   ends in the same three; a row that ended leaves, a journal line naming how.
 4. **decisions** — every project-level fork settled or deferred, in the epic's form: the question,
    the answer or `deferred`, who and when, and the link to where the case is written.
 5. **constraints** — what no epic, batch or order may violate, in the epic's form: the rule, what
@@ -138,7 +136,7 @@ read as one. In this order:
 7. **journal**, as every ledger keeps it.
 
 **Authorities are the project's.** The header holds them; an epic's line or an order's row may
-narrow one for its own work, and says so there — neither ever widens one.
+narrow one for its own work, saying so there — neither ever widens one.
 
 ## Discipline
 
@@ -146,5 +144,5 @@ narrow one for its own work, and says so there — neither ever widens one.
   or ended, an authority given or narrowed, a landing taken up to — before the conversation moves on.
 - **Read it first after any restart or compaction**, then each epic its `epics` section lists, then
   their open waves (`wave-ledger.md`) — before the live registry is even listed.
-- **One master per project.** A record whose header names another master's title is that master's:
-  it is not taken over, and the case goes to the user.
+- **One master per project.** A record whose header names another master's title is that master's,
+  never taken over: the case goes to the user.

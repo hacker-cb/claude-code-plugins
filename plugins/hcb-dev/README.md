@@ -376,19 +376,21 @@ the plan stages them.
   Where the work stands right now, read again rather than recalled, in whichever
   role the session holds: for a master, its project — the master's record first,
   then every epic the record lists with its open waves and batches, grouped by
-  epic, then the standalone orders it has out; one batch of a wave; or a run and
-  its slices on its own — and, given an epic number, that epic's state from any
+  epic, then the standalone orders it has out; one batch of a wave, or one
+  standalone order of a master — its row in the record and its return; or a run
+  and its slices on its own — and, given an epic number, that epic's state from any
   session at all, since the ledger lives on the epic; given none, the epics open
   across every owner you reach.
   The role is told by the `[master]` marker, or a title the user set that the
-  record names, confirmed against the record — never by a number in the title. Reads the record, the ledgers, the live registry,
+  record names, confirmed against the record — never by a number in the title;
+  a master's order by the order's first line, or a title its `orders` row names. Reads the record, the ledgers, the live registry,
   the change requests and the tree; writes nothing anywhere, and names a source
   it could not read — the record or an epic among them — as unread instead of
   printing it empty. The other roles route their "where do we stand" here, and
   a run on its own its first report after a restart, so the shape exists once.
   What it reads for a master is
   [`skills/status/references/project.md`](skills/status/references/project.md);
-  a run's slice merged or not,
+  for a standalone run — its plan-doc, its slices, whether each request merged —
   [`skills/status/references/run.md`](skills/status/references/run.md).
 
 ### Staying current with the plugin
@@ -618,8 +620,9 @@ the run to ask the user.
   an epic's and a wave's hold. Read on every event they record, and first after any restart.
 - [`references/master-record.md`](references/master-record.md) — the master's record:
   a project's coordinating state on one issue labelled `master` — its authorities, the epics
-  it runs, the standalone orders it has out, and what no epic owns — and how it is found and
-  filed. Read by whatever masters a project, or finds or writes its record.
+  it runs, the standalone orders it has out, and what no epic owns — and how it is found,
+  told damaged or hidden by a renamed label, and filed. Read by whatever masters a project, or
+  finds or writes its record.
 - [`references/batch-launch.md`](references/batch-launch.md) — how a master session
   starts its batches and standalone orders: the way a batch goes out — a session it starts itself, a chip, a
   pasted order — the model, effort and profile it runs at, the launch record (no session
