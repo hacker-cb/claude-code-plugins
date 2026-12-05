@@ -54,7 +54,7 @@ done
 **An issue is the record** where its ledger reads `read: true`, `kind: "master"`, `mine: true`, no
 fault, and none of the `lint` rules on its shape — `marker`, `format`, `kind`, `section-missing`,
 `section-unknown`, `section-twice`. **A ledger found there of `kind: "master"` with a fault or such a
-rule, of no kind, or of another kind with such a rule save `format`** — the markers that tell a kind
+rule, of no kind, or of another kind with such a rule except `format`** — the markers that tell a kind
 being what broke — is **the record, damaged**: still the record, never a reason to file another, and
 so is one with no ledger found and a `stray` comment, its ledger marker lost. Read whole with no
 ledger, none ambiguous and none stray, an open issue titled with the master's own title is a record
