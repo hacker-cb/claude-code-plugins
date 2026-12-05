@@ -81,8 +81,8 @@ altogether (`wave` and `master`, each where the set gives the name no role), `na
 `nativeTypes` where the repository runs the kind of work as a native type, `parentLabel` where
 the server carries no hierarchy — the format is in the script's header.
 
-Split the carriers in scope into batches small enough that each is read whole, and give each to a
-subagent, paced as
+Split the carriers in scope, save those carrying a `skip` label, into batches small enough that
+each is read whole, and give each to a subagent, paced as
 [`../../references/agent-concurrency.md`](../../references/agent-concurrency.md) says, with:
 `set.md`, `roles.json`, its own list of numbers, and the one file it writes, `rows/<batch>.jsonl`
 — never another. Each carrier gets one row, `{"kind", "number", "add", "remove", "why", "sure"}`,
@@ -104,7 +104,8 @@ L="${CLAUDE_PLUGIN_ROOT}/skills/label-taxonomy/scripts/labels.mjs"
 node "$L" check-roles --snapshot "$D/snapshot.json" --roles "$D/roles.json" --rows "$D/rows" --population "<scope>"
 ```
 
-`missing` goes back to a batch; `twice` and `unreadable` are fixed in the file that holds them.
+`missing` goes back to a batch; `extra` — a row for a carrier outside that scope or carrying a
+`skip` label — is taken out; `twice` and `unreadable` are fixed in the file that holds them.
 
 ## 5. Doubts
 
