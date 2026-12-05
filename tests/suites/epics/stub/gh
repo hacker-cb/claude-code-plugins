@@ -31,13 +31,25 @@ if [ "$2" = graphql ]; then
   want=$(ask '.want_repo'); want=${want:-{owner\}/{repo\}}
   [ "$owner/$name" = "$want" ] || { echo "asked about '$owner/$name', not '$want'" >&2; exit 1; }
   want=$(ask '.want_epic'); [ -z "$want" ] || [ "$want" = "$n" ] || { echo "asked for #$n, not #$want" >&2; exit 1; }
+  # A repository's own issue list: the label and the states it asked for are in the query itself.
+  for want in $(jq -r '.want_in_query[]? | @base64' "${env:-/dev/null}" 2>/dev/null); do
+    want=$(printf '%s' "$want" | base64 -d)
+    case "$*" in *"$want"*) ;; *) echo "the query does not ask for $want" >&2; exit 1 ;; esac
+  done
   case "$(ask '.subpages')" in
     ""|silent) echo "gh: Service Unavailable (HTTP 503)" >&2; exit 1 ;;
     missing) echo "gh: Could not resolve to an Issue with the number of $n." >&2; exit 1 ;;
     flat) echo "gh: Field 'subIssues' doesn't exist on type 'Issue'" >&2; exit 1 ;;
   esac
+  # A server without sub-issues refuses a query naming their summary.
+  if [ "$(ask '.no_summary')" = true ]; then
+    case "$*" in *subIssuesSummary*) echo "gh: Field 'subIssuesSummary' doesn't exist on type 'Issue'" >&2; exit 1 ;; esac
+  fi
   k=0; [ -z "$after" ] || k=${after#c}
-  jq -c --argjson k "$k" '.subpages[$k] | fromjson' "$env"; exit 0
+  jq -c --argjson k "$k" '.subpages[$k] | fromjson' "$env"
+  # `gh` prints errors beside data and exits 1 all the same.
+  [ "$(ask '.errors_exit')" = true ] && { echo "gh: something failed beside the data" >&2; exit 1; }
+  exit 0
 fi
 host="" prev="" path="" q=""
 for a in "$@"; do

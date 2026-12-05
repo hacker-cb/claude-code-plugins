@@ -458,7 +458,7 @@ name stands for.
   than its exit status, so a push nobody waited out is reported as unsettled, never as
   refused.
 - [`scripts/ledger.mjs`](scripts/ledger.mjs) — where a coordinating session's ledger
-  stands on the epic's issue or a wave's, which of the two it is, whether the next write fits under the cap — in bytes, whatever
+  stands on the epic's issue, a wave's or the issue of the master's record, which of the three it is, whether the next write fits under the cap — in bytes, whatever
   unit the forge's own refusal names — and whether the archives beside it and the index
   naming them agree — and, asked, **another that acts**: writes a ledger the session
   composed, moving the journal's oldest entries into its own archive first where the body is over
@@ -471,8 +471,9 @@ name stands for.
   from the carrier read back whether the write landed.
 - [`scripts/epics.mjs`](scripts/epics.mjs) — which epics are open: every issue carrying
   the `epic` label, across every owner the account reaches — its own by default, any
-  author's under owners named — on the host the checkout lives on rather than the CLI's
-  default, and whether the list is the whole set; with `--epic`, one epic's waves.
+  author's under owners named, or any author's in the one repository `--repo` names, closed
+  ones too on `--state all` (with `--label master`, the master's record) — on the host the checkout lives on rather than the
+  CLI's default, and whether the list is the whole set; with `--epic`, one epic's waves.
 - [`scripts/issue-slice.mjs`](scripts/issue-slice.mjs) — every issue of a slice with its
   links — parent, children, blockers, closing change requests — one call per page on either
   forge, and whether what came back is the whole slice: unread, short and whole are told
@@ -580,6 +581,10 @@ the run to ask the user.
 - [`references/wave-ledger.md`](references/wave-ledger.md) — the master's durable
   state: the epic's ledger and each wave's. Read on every event they record, and first
   after any restart.
+- [`references/master-record.md`](references/master-record.md) — the master's record:
+  a project's coordinating state on one issue labelled `master` — its authorities, the epics
+  it runs, the standalone orders it has out, and what no epic owns — and how it is found and
+  filed. Read by whatever masters a project, or finds or writes its record.
 - [`references/batch-launch.md`](references/batch-launch.md) — how a master session
   starts its batches: the way a batch goes out — a Helmhouse session it starts itself, a
   chip, a pasted order — the model, effort and profile it runs at, and the calls that

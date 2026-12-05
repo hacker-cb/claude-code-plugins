@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// ledger.mjs — where an epic's wave ledger lives, whether the next write fits in it, and
-// what archives stand beside it.
+// ledger.mjs — where a ledger lives — an epic's, a wave's, or the master's record — whether the
+// next write fits in it, and what archives stand beside it.
 //
-// The coordinating session keeps its durable state in ONE comment on the epic issue, found
+// The coordinating session keeps its durable state in ONE comment per issue — the epic's, each
+// wave's, and the issue its record lives on (`references/master-record.md`) — found
 // by a marker rather than by position, with what has left it in archive comments the ledger
 // indexes. Three things there are mechanical and were prose: finding the comment across a
 // paginated feed, measuring a body against a cap whose own refusal names the wrong number and
@@ -19,7 +20,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { coord, dirOk, hostOk, parsePages, projectPathOk, repoOk, runner, text, writeAll } from './lib/forge.mjs';
-import { BUDGETS, FORMAT, LEDGER_LINE, MARKER, bytes, formatOf, indexLine, journalOf, kindOf, lint, withIndex } from './lib/ledger-body.mjs';
+import { BUDGETS, FORMAT, LEDGER_LINE, MARKER, bytes, formatOf, indexLine, journalOf, kindOf, kindsOf, lint, withIndex } from './lib/ledger-body.mjs';
 
 // Both markers are matched with the whitespace a hand-written one carries: `<!--wave-ledger-->`
 // is the same marker, and a ledger this misses is a second ledger the caller then opens.
@@ -36,7 +37,7 @@ const ARCHIVE = /<!--\s*wave-journal-(\d{1,6})\s*-->/g;
 const DEFAULT_LIMIT = 262144;
 // What a ledger is kept under before its journal starts moving out — well short of the cap, so a
 // write never meets the cap's own refusal, and a ledger stays readable in one go. Each kind has its
-// own (`lib/ledger-body.mjs`); this one holds a text of neither kind.
+// own (`lib/ledger-body.mjs`); this one holds a text of no kind.
 const DEFAULT_BUDGET = 131072;
 // Written on the second line of every archive this script opens: the one kind it adds to. An
 // archive without it — a closed wave's snapshot, one written by hand — is never written into.
@@ -518,8 +519,8 @@ const place = (entry) => {
 
 let accountIn = null;
 let already = null;
-// Exactly the format written here — a newer one carries what this script cannot keep — and one of
-// the two kinds, with the journal that moves out.
+// Exactly the format written here — a newer one carries what this script cannot keep — and of one
+// kind, with the journal that moves out.
 const shaped = (t) => formatOf(t) === FORMAT && kindOf(t) !== null && journalOf(t).section !== null;
 // A ledger still in format 1 takes an account all the same — the reasoning a rebuild keeps goes
 // into an archive first — and stays as it stands: the --write of its rebuilt body indexes it.
@@ -532,6 +533,10 @@ const asItStands = opts.write && older && formatOf(next) < FORMAT
 if (opts.write) {
   if (!LEDGER_LINE.test(next.split('\n', 1)[0])) refuse('the body does not open with the ledger marker');
   if (!asItStands && !shaped(next)) refuse(`the body is not format ${FORMAT}, of one kind, with a journal section — --check says where`);
+  // The master's record has no older shape to carry forward, so it is written whole or not at all:
+  // a draft that lost its header or its orders would drop the project's authorities and open work.
+  const lost = kindOf(next) === 'master' ? lint(next, { budget: budgetOf(next) }).find((f) => f.rule === 'section-missing') : null;
+  if (lost) refuse(`${lost.detail} — the master's record is written with every section`);
   // A marker of another kind in the ledger's text makes the comment that kind's too.
   const foreign = lint(next, { budget: budgetOf(next) }).find((f) => f.rule === 'marker-unknown');
   if (foreign) refuse(`${foreign.detail} — a ledger carries its own markers alone`);
@@ -540,10 +545,14 @@ if (opts.write) {
   const names = new Set([...next.matchAll(ARCHIVE)].map((m) => Number(m[1])));
   const dropped = asItStands ? [...listed].filter((n) => byN.has(n) && !names.has(n)) : [];
   if (dropped.length) refuse(`the body leaves out archive ${dropped[0]}, which the ledger lists and the issue carries`);
-  // One issue keeps one kind: an epic's body over a wave's ledger would take the wave's place.
-  const was = stored === null ? null : kindOf(stored);
-  const whose = (k) => (k === 'epic' ? 'the epic\'s' : 'a wave\'s');
-  if (!asItStands && was !== null && kindOf(next) !== was) refuse(`the body is ${whose(kindOf(next))} ledger, and the issue holds ${whose(was)}`);
+  // One issue keeps one kind: an epic's body over a wave's ledger would take the wave's place, and
+  // either over the master's record would take the project's state with it. A stored ledger of no
+  // one kind is still held to the kinds its own sections point at.
+  const was = stored === null ? [] : kindsOf(stored);
+  const whose = (k) => ({ epic: 'the epic\'s ledger', wave: 'a wave\'s ledger', master: 'the master\'s record' })[k];
+  if (!asItStands && was.length && !was.includes(kindOf(next))) {
+    refuse(`the body is ${whose(kindOf(next))}, and the issue holds ${was.map(whose).join(' or ')}`);
+  }
 } else {
   if (stored === null) refuse('no ledger to index the archive');
   if (!older && !shaped(stored)) refuse(`the ledger is not format ${FORMAT}, of one kind, with a journal section to index the archive`);

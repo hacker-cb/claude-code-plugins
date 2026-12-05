@@ -6,14 +6,18 @@
 // which comment holds it, and writing it back, are `ledger.mjs`'s.
 
 export const FORMAT = 2;
-// The two ledgers an epic keeps — its own on the umbrella, and one per wave on the wave's issue —
-// and the budget each is kept under unless the caller names another.
+// The three kinds of ledger: the two an epic keeps — its own on the umbrella, and one per wave on
+// the wave's issue — and the master's record, one per repository on the issue labelled `master`
+// (`references/master-record.md`); with the budget each is kept under unless the caller names
+// another.
 export const SECTIONS = {
   epic: ['header', 'verdicts', 'decisions', 'constraints', 'expectations', 'journal'],
   wave: ['header', 'batches', 'queue', 'expectations', 'answers', 'candidates', 'journal'],
+  master: ['header', 'epics', 'orders', 'decisions', 'constraints', 'expectations', 'journal'],
 };
-export const BUDGETS = { epic: 65536, wave: 131072 };
-const ALL = [...new Set([...SECTIONS.epic, ...SECTIONS.wave])];
+export const BUDGETS = { epic: 65536, wave: 131072, master: 65536 };
+const KINDS = Object.keys(SECTIONS);
+const ALL = [...new Set(KINDS.flatMap((k) => SECTIONS[k]))];
 
 const FORMAT_LINE = /^\s*<!--\s*wave-ledger-format:\s*(\d{1,4})\s*-->\s*$/;
 const SECTION_LINE = /^\s*<!--\s*wave-section:\s*([a-z-]+)\s*-->\s*$/;
@@ -99,7 +103,7 @@ export const lint = (body, { budget, entryBytes = 700, journalBytes = 300 }) => 
   const names = sections.map((s) => s.name);
   const kind = kindOf(body);
   if (format >= FORMAT) {
-    if (kind === null) add('kind', 'its sections make it neither the epic\'s ledger nor a wave\'s, or both');
+    if (kind === null) add('kind', 'its sections make it no one kind — the epic\'s ledger, a wave\'s, the master\'s record — or more than one');
     else for (const n of SECTIONS[kind]) if (!names.includes(n)) add('section-missing', `no ${n} section in the ${kind}'s ledger`, n);
   }
   for (const n of new Set(names)) {
@@ -132,15 +136,42 @@ export const lint = (body, { budget, entryBytes = 700, journalBytes = 300 }) => 
   return found;
 };
 
-// Which of the two ledgers a text is, read off the sections only one of them carries: `null` where
-// it carries none of either's own, or some of both.
+// The sections no other kind carries — the epic's `verdicts`, a wave's `batches`, the master's
+// `epics` and `orders` — and the kinds a text's sections mark by them.
+const only = (k) => SECTIONS[k].filter((n) => KINDS.every((j) => j === k || !SECTIONS[j].includes(n)));
+const markedBy = (names) => KINDS.filter((k) => only(k).some((n) => names.includes(n)));
+
+// Which kind of ledger a text is, read off the sections it carries. A kind is told first by its
+// marks, and holds only where nothing of another kind's stands beside them: a text marked by two
+// kinds, or carrying a section its kind lacks, is `null`. Where it carries no marks, the epic's
+// ledger and a wave's are told apart as they were before the master's record existed — by a
+// section one of the two has and the other lacks, `null` where it carries none of either's own or
+// some of both — so a text without `epics` or `orders` reads exactly as it did.
 export const kindOf = (body) => {
-  const names = new Set(sectionsOf(body).sections.map((s) => s.name));
-  const own = (k, other) => SECTIONS[k].some((n) => names.has(n) && !SECTIONS[other].includes(n));
+  const names = [...new Set(sectionsOf(body).sections.map((s) => s.name))];
+  const marked = markedBy(names);
+  if (marked.length > 1) return null;
+  if (marked.length === 1) {
+    const [k] = marked;
+    return names.some((n) => ALL.includes(n) && !SECTIONS[k].includes(n)) ? null : k;
+  }
+  const own = (k, other) => SECTIONS[k].some((n) => names.includes(n) && !SECTIONS[other].includes(n));
   const epic = own('epic', 'wave');
   const wave = own('wave', 'epic');
   if (epic === wave) return null;
   return epic ? 'epic' : 'wave';
+};
+
+// The kinds a text could be taken for: its kind where it has one; else the kinds its marks point
+// at — the master's record alone where its own stand, since no epic's or wave's ledger ever
+// carries them and the project's state is the one a stray section must not hand away — and every
+// kind where it carries none.
+export const kindsOf = (body) => {
+  const k = kindOf(body);
+  if (k !== null) return [k];
+  const marked = markedBy([...new Set(sectionsOf(body).sections.map((s) => s.name))]);
+  if (marked.includes('master')) return ['master'];
+  return marked.length ? marked : KINDS;
 };
 
 // The journal's lines, oldest first: a line per event, whatever marks it, the index line, headings

@@ -1,0 +1,11 @@
+{
+  "want_host": "forge.example",
+  "want_repo": "team/app",
+  "want_in_query": [
+    "labels: [\"master\"]",
+    "states: [OPEN, CLOSED]"
+  ],
+  "subpages": [
+    "{\"data\": {\"repository\": {\"issues\": {\"totalCount\": 1, \"pageInfo\": {\"hasNextPage\": false, \"endCursor\": null}, \"nodes\": [{\"number\": 14, \"title\": \"[master] App\", \"url\": \"https://forge.example/team/app/issues/14\", \"state\": \"CLOSED\", \"updatedAt\": \"2026-01-02T03:04:05Z\", \"repository\": {\"nameWithOwner\": \"team/app\"}, \"subIssuesSummary\": {\"total\": 0, \"completed\": 0}}]}}}}"
+  ]
+}

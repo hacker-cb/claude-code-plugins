@@ -21,12 +21,7 @@ case "$path" in
       notfound) echo "glab: 404 Not found (HTTP 404)" >&2; exit 1 ;;
       *) ask '.links'; exit 0 ;;
     esac ;;
-  projects/*)
-    case "$(ask '.probe_glab')" in
-      yes) echo '{"id":9,"path_with_namespace":"group/app","web_url":"https://lab.example/group/app"}'; exit 0 ;;
-      *) echo "404 Project Not Found (HTTP 404)" >&2; exit 1 ;;
-    esac ;;
-  issues\?*|groups/*)
+  issues\?*|groups/*|projects/*/issues\?*)
     want=$(ask '.want_host'); [ -z "$want" ] || [ "$want" = "$host" ] \
       || { echo "listing went to '${host:-the default host}', not '$want'" >&2; exit 1; }
     # Walked a page at a time: the page is the one thing that changes between calls.
@@ -44,11 +39,17 @@ case "$path" in
       case "$body" in
         ""|silent) echo "glab: 502 Bad Gateway (HTTP 502)" >&2; exit 1 ;;
         notgroup) echo "glab: 404 Group Not Found (HTTP 404)" >&2; exit 1 ;;
+        notproject) echo "glab: 404 Project Not Found (HTTP 404)" >&2; exit 1 ;;
       esac
     fi
     next=""; [ "$page" -lt "$n" ] && next=$((page + 1))
     printf 'HTTP/2.0 200 OK\nContent-Type: application/json\n'
     t=$(ask '.total'); [ "$t" = none ] || printf 'X-Total: %s\n' "${t:-$(jq length <<<"$body")}"
     printf 'X-Next-Page: %s\nX-Page: %s\n\n%s\n' "$next" "$page" "$body"; exit 0 ;;
+  projects/*)
+    case "$(ask '.probe_glab')" in
+      yes) echo '{"id":9,"path_with_namespace":"group/app","web_url":"https://lab.example/group/app"}'; exit 0 ;;
+      *) echo "404 Project Not Found (HTTP 404)" >&2; exit 1 ;;
+    esac ;;
 esac
 echo "unplanned glab call: $*" >&2; exit 1

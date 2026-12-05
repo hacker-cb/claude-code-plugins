@@ -9,6 +9,11 @@
 // issue the account can SEE, public projects of strangers included), and whether the list that
 // came back is the whole set.
 //
+// With `--repo <path>` alone it lists that one repository's issues carrying the label instead,
+// whoever opened them, read through the repository's own list rather than the search — the epics
+// a master of that project runs, or with `--label master` the issue its record lives on
+// (`references/master-record.md`); `--state all` takes closed ones too.
+//
 // With `--epic <n>` it lists that epic's waves instead: the issues under it carrying the wave label,
 // open and closed — GitHub's sub-issues, GitLab's related links — in this checkout's repository,
 // or the one `--repo` names.
@@ -18,11 +23,11 @@
 import { coord, dirOk, hostOk, parsePages, projectPathOk, refOk, repoOk, runner, text, writeAll } from './lib/forge.mjs';
 
 const usage = 'usage: node epics.mjs [--forge gh|glab] [--host <host>] [--label <name>]'
-  + ' [--owner <owner>]... [--epic <n> [--repo <path>]] [--repo-dir <path>]';
+  + ' [--owner <owner>... | --repo <path> [--state open|all]] [--epic <n>] [--repo-dir <path>]';
 
 const die = (msg) => { writeAll(2, `epics: ${msg}\n${usage}\n`); process.exit(2); };
 
-const opts = { forge: null, host: null, label: null, owners: [], epic: null, repo: null, dir: process.cwd() };
+const opts = { forge: null, host: null, label: null, owners: [], epic: null, repo: null, state: null, dir: process.cwd() };
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i += 1) {
   const a = argv[i];
@@ -33,6 +38,7 @@ for (let i = 0; i < argv.length; i += 1) {
   else if (a === '--owner') opts.owners.push(val());
   else if (a === '--epic') opts.epic = val();
   else if (a === '--repo') opts.repo = val();
+  else if (a === '--state') opts.state = val();
   else if (a === '--repo-dir') opts.dir = val();
   else die(`unknown argument '${a}'`);
 }
@@ -43,11 +49,16 @@ if (opts.host !== null && !hostOk(opts.host)) die('--host takes a forge host');
 // A GraphQL Int is 32-bit: one past it fails the request rather than naming an issue.
 if (opts.epic !== null && !(/^[1-9][0-9]{0,9}$/.test(opts.epic) && Number(opts.epic) <= 2147483647)) die('--epic takes an issue number');
 if (opts.epic !== null && opts.owners.length) die('--epic lists one epic of this repository, never an owner\'s');
-if (opts.repo !== null && opts.epic === null) die('--repo names the repository an --epic lives in');
+if (opts.repo !== null && opts.owners.length) die('--repo lists one repository, never an owner\'s');
 const repoSegments = opts.repo === null ? [] : opts.repo.split('/');
 if (opts.repo !== null && !projectPathOk(opts.repo)) die(`--repo '${opts.repo}' is not a repository path`);
 // The label listed by: the epic's, or with --epic the wave's.
 opts.label ??= opts.epic === null ? 'epic' : 'wave';
+// Closed ones too only where one repository is listed on its own: an owner's search is of what is
+// open, and an epic's waves are read open and closed already.
+if (opts.state !== null && !['open', 'all'].includes(opts.state)) die('--state takes open or all');
+if (opts.state !== null && (opts.repo === null || opts.epic !== null)) die('--state goes with --repo alone');
+opts.state ??= 'open';
 // A label name travels inside a quoted search phrase and a URL: a quote or a backslash would end
 // or escape the phrase, a comma is GitLab's list separator, and a control character is no label
 // anyone wrote.
@@ -67,6 +78,8 @@ const answer = {
   host: null,
   label: opts.label,
   owners: opts.owners,
+  repo: opts.repo,
+  state: opts.repo !== null && opts.epic === null ? opts.state : null,
   epic: opts.epic === null ? null : Number(opts.epic),
   epics: [],
   waves: opts.epic === null ? null : [],
@@ -129,6 +142,7 @@ if (!hostOk(host)) refuse('the repository answered without a host this run can n
 answer.forge = forge;
 answer.host = host;
 const cli = runner(opts.dir, forge);
+if (opts.repo !== null && forge === 'gh' && !repoOk(opts.repo)) refuse(`'${opts.repo}' is no GitHub repository: it takes <owner>/<name>`);
 
 // One epic reached twice — two owners that overlap, a page that shifted under a paginated walk —
 // is listed once. Each query keeps its own tally of what it reached, repeats counted once and a
@@ -139,9 +153,9 @@ const query = () => {
   const keys = new Set();
   let keyless = 0;
   return {
-    add: ({ repo, number, title, url, updated, children }) => {
+    add: ({ repo, number, title, url, updated, state, children }) => {
       const row = { repo: coord(repo), number: Number.isInteger(number) ? number : null,
-        title: text(title), url: coord(url), updated: text(updated), children };
+        title: text(title), url: coord(url), updated: text(updated), state: text(state), children };
       const key = row.url ?? (row.repo && row.number !== null ? `${row.repo}#${row.number}` : null);
       if (key === null) { keyless += 1; answer.epics.push(row); return; }
       keys.add(key);
@@ -175,7 +189,6 @@ const child = ({ key, own, labelled, number, title, url, state, reason, children
 };
 
 if (opts.epic !== null && forge === 'gh') {
-  if (opts.repo !== null && !repoOk(opts.repo)) refuse(`'${opts.repo}' is no GitHub repository: it takes <owner>/<name>`);
   // A repository named travels raw (`-f`): typed, a value opening with `@` would be read as a file,
   // and a name of digits would stop being a string. Only this checkout's placeholders go typed.
   const where = opts.repo === null ? ['-F', 'owner={owner}', '-F', 'name={repo}']
@@ -273,6 +286,63 @@ if (opts.epic !== null && forge === 'gh') {
   }
   // GitLab counts none of it, and shows only the links this token may see.
   answer.complete = null;
+} else if (opts.repo !== null && forge === 'gh') {
+  // A repository named is read through its own issue list, never the search: the search index
+  // trails a label just applied and stops at 1 000 hits, and a record either one hides is a
+  // second record filed. The label and the states go into the query as literals — the label was
+  // held above to what a GraphQL string carries unescaped.
+  const states = opts.state === 'all' ? '[OPEN, CLOSED]' : '[OPEN]';
+  // A server without sub-issues has no `subIssuesSummary` either: asked again without it, the
+  // rows standing with no child count.
+  let counts = true;
+  const Q = () => `query($owner: String!, $name: String!, $after: String) { repository(owner: $owner, name: $name) { issues(first: 100, after: $after, labels: [${JSON.stringify(opts.label)}], states: ${states}) { totalCount pageInfo { hasNextPage endCursor } nodes { number title url state updatedAt repository { nameWithOwner }${counts ? ' subIssuesSummary { total completed }' : ''} } } } }`;
+  const what = `the issues of ${opts.repo}`;
+  const q = query();
+  let total = null;
+  let after = null;
+  const cursors = new Set();
+  for (let walked = 0; ; walked += 1) {
+    if (walked >= 100) refuse(`${what} ran past 100 pages`);
+    const r = cli(['api', 'graphql', '--hostname', host, '-f', `owner=${repoSegments[0]}`, '-f', `name=${repoSegments[1]}`,
+      '-f', `query=${Q()}`, ...(after ? ['-f', `after=${after}`] : [])], 120000);
+    const said = `${r.err}\n${r.out}`;
+    if (!r.ok && counts && /subIssuesSummary/.test(said) && /doesn't exist|does not exist/i.test(said)) {
+      counts = false;
+      walked -= 1;
+      continue;
+    }
+    let page = null;
+    try { page = JSON.parse(r.out); } catch { /* below */ }
+    // `gh` exits non-zero on errors beside data, printing the data all the same: a page that came
+    // back stands, short, and only a call that brought none is unread.
+    const issues = page?.data?.repository?.issues;
+    if (!r.ok && !(issues && Array.isArray(issues.nodes))) {
+      if (/Could not resolve to a Repository/i.test(said)) refuse(`${opts.repo} is not there, or not visible to this token`);
+      refuse(`${what} could not be read: ${why(r)}`);
+    }
+    if (!page || typeof page !== 'object') refuse(`${what} were not JSON`);
+    if (page?.data?.repository === null) refuse(`${opts.repo} is not there, or not visible to this token`);
+    if (!issues || !Array.isArray(issues.nodes)) refuse(`${what} answered with something that is not a page`);
+    if (!r.ok || (Array.isArray(page.errors) && page.errors.length)) answer.complete = false;
+    if (Number.isInteger(issues.totalCount)) total = Math.max(total ?? 0, issues.totalCount);
+    for (const it of issues.nodes) {
+      const sub = it?.subIssuesSummary;
+      q.add({
+        repo: typeof it?.repository?.nameWithOwner === 'string' ? it.repository.nameWithOwner : null,
+        number: it?.number, title: it?.title, url: it?.url, updated: it?.updatedAt,
+        state: typeof it?.state === 'string' ? it.state.toLowerCase() : null,
+        children: sub && Number.isInteger(sub.total)
+          ? { total: sub.total, completed: Number.isInteger(sub.completed) ? sub.completed : null } : null,
+      });
+    }
+    if (issues.pageInfo?.hasNextPage !== true) break;
+    after = typeof issues.pageInfo?.endCursor === 'string' && issues.pageInfo.endCursor !== '' ? issues.pageInfo.endCursor : null;
+    if (after === null) refuse(`${what} say more follow and name no cursor`);
+    // A cursor named twice would walk the same page again until the page cap.
+    if (cursors.has(after)) refuse(`${what} named the cursor of a page already read`);
+    cursors.add(after);
+  }
+  q.settle(total);
 } else if (forge === 'gh') {
   // One query per owner, each an organisation or a user by its own qualifier; without owners,
   // `author:@me` — the account's own epics, wherever they stand — is one query over every owner.
@@ -296,7 +366,7 @@ if (opts.epic !== null && forge === 'gh') {
     // otherwise ride along, a page at a time, into one buffer.
     const r = cli(['api', '--hostname', host, '--paginate', '-X', 'GET', 'search/issues',
       '-f', `q=is:issue is:open label:"${opts.label}" ${scope}`, '-f', 'per_page=100', '--jq',
-      '{total_count, incomplete_results, items: [.items[]? | {number, title, html_url, repository_url, updated_at, sub_issues_summary}]}'],
+      '{total_count, incomplete_results, items: [.items[]? | {number, title, html_url, repository_url, updated_at, state, sub_issues_summary}]}'],
     180000);
     if (!r.ok) refuse(`${what} could not be read: ${why(r)}`);
     const pages = parsePages(r.out);
@@ -318,6 +388,7 @@ if (opts.epic !== null && forge === 'gh') {
           title: it?.title,
           url: it?.html_url,
           updated: it?.updated_at,
+          state: it?.state,
           children: sub && Number.isInteger(sub.total)
             ? { total: sub.total, completed: Number.isInteger(sub.completed) ? sub.completed : null }
             : null,
@@ -330,13 +401,18 @@ if (opts.epic !== null && forge === 'gh') {
 } else {
   // GitLab's own words for "none" and "any" are no label to list by.
   if (/^(none|any|no label)$/i.test(opts.label)) refuse(`'${opts.label}' is GitLab's own word, not a label to list by`);
-  // Without owners, what the account created — never `all`, which on a public instance is every
-  // issue the account can see. An owner is a group, read through the group's own listing.
-  // Archived projects included: an epic open there is still open.
-  const params = `labels=${encodeURIComponent(opts.label)}&state=opened&non_archived=false&per_page=100`;
-  const lists = opts.owners.length
-    ? opts.owners.map((o) => ({ path: `groups/${encodeURIComponent(o)}/issues?${params}`, what: `group '${o}'`, group: true }))
-    : [{ path: `issues?${params}&scope=created_by_me`, what: 'the listing', group: false }];
+  // Without owners or a project, what the account created — never `all`, which on a public
+  // instance is every issue the account can see. An owner is a group, read through the group's own
+  // listing; a project named, through its own, any author. Archived projects included: an epic
+  // open there is still open.
+  const labelled = `labels=${encodeURIComponent(opts.label)}`;
+  const params = `${labelled}&state=opened&non_archived=false&per_page=100`;
+  const lists = opts.repo !== null
+    ? [{ path: `projects/${encodeURIComponent(opts.repo)}/issues?${labelled}${opts.state === 'all' ? '' : '&state=opened'}&per_page=100`,
+      what: `project '${opts.repo}'`, owned: 'project' }]
+    : opts.owners.length
+      ? opts.owners.map((o) => ({ path: `groups/${encodeURIComponent(o)}/issues?${params}`, what: `group '${o}'`, owned: 'group' }))
+      : [{ path: `issues?${params}&scope=created_by_me`, what: 'the listing', owned: null }];
   for (const list of lists) {
     // Walked a page at a time with its headers: each page carries the count and where the next
     // one is, and one page's rows are all a buffer ever holds. GitLab leaves the count out past
@@ -348,8 +424,8 @@ if (opts.epic !== null && forge === 'gh') {
       if (walked >= 100) refuse(`${list.what} ran past 100 pages`);
       const r = cli(['api', '--hostname', host, '-i', `${list.path}&page=${page}`], 120000);
       if (!r.ok) {
-        refuse(list.group && /\(HTTP 404\)/.test(r.err)
-          ? `${list.what} is not a group this account can read: ${why(r)}`
+        refuse(list.owned !== null && /\(HTTP 404\)/.test(r.err)
+          ? `${list.what} is not a ${list.owned} this account can read: ${why(r)}`
           : `${list.what} could not be read: ${why(r)}`);
       }
       const split = /\r?\n\r?\n/.exec(r.out);
@@ -368,6 +444,7 @@ if (opts.epic !== null && forge === 'gh') {
           title: it?.title,
           url: it?.web_url,
           updated: it?.updated_at,
+          state: it?.state === 'opened' ? 'open' : it?.state,
           // A related link is listed, not counted: GitLab keeps no child count for an issue.
           children: null,
         });
