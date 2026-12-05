@@ -26,8 +26,8 @@ parent it is — its kind of work and queue labels, as the user gives them; a wa
 
 **The role assignment authorizes them**, as it authorizes filing the umbrella: the master
 creates any of them where the repository lacks it and applies `epic` to its own epics, `wave` to
-their waves and `master` to its record's issue — nothing wider. Renaming or deleting one stays the
-user's.
+their waves and `master` to its record's issue — nothing wider, and none whose name the
+repository's own set already gives a role, as above. Renaming or deleting one stays the user's.
 
 **Read the name, create it, then apply it** — never apply a name first
 ([`forge-behaviour.md`](forge-behaviour.md)). A label of that name already in the set — on GitLab

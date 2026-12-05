@@ -25,7 +25,9 @@ last:
    never inferred from how the work looks. Without one, the record is the file `master-record.md`
    gives, and no epic opens — its ledgers hang on issues: what was established goes to the user in
    those words, and the role holds on standalone work alone.
-2. **The record, found** per `master-record.md`, "Finding it" — read, not yet filed.
+2. **The record, found** per `master-record.md`, "Finding it" — read, not yet filed; a `master`
+   issue whose ledger reads with a fault is the record to repair as `wave-ledger.md` says, never
+   a reason to file another.
 3. **No second master** — another session wearing `[master] <PROJECT>`, or an older master's
    `[master] <epic> — <topic>` over an epic of this project, where the host can list sessions
    ([`../../../references/host.md`](../../../references/host.md): its listing, else the live
@@ -60,10 +62,12 @@ As often as the user hands the master a body of work to run in waves, beside wha
 2. **Its ledger**, per `wave-ledger.md`, on the umbrella, before anything else about the epic is
    decided; from here on every event of the epic lands in it before the conversation moves on.
 3. **Its shape** — its labels, per `epic-structure.md`.
-4. **Its line in the record** — the epic's issue, its title, the link to its ledger, the wave
-   running, and any authority the user narrows for it — and a journal line.
-5. **Its base** — the project's default branch unless the user names another; a base the record's
-   header has no landings line for gets one (`master-tree.md`).
+4. **Its base and completion mode** — the project's default branch and `request` unless the user
+   names others; a base the record's header has no landings line for gets one (`master-tree.md`).
+5. **Its line in the record**, as `master-record.md`'s `epics` gives it — the epic's issue, its
+   title, the link to its ledger, its base (`<remote>/<branch>`) and completion mode (`request`, or
+   `local` with its parent branch), always written, the wave running, and any authority the user
+   narrows for it — and a journal line.
 
 Then the epic's planning, per the role's own steps.
 
@@ -78,7 +82,7 @@ the ledger's closing line, then close the epic per `epic-structure.md`: its clos
 the issue's close put to the user.
 
 Then the record: the epic's line leaves `epics`, a journal line saying how it ended; a base no other
-open epic or order lands on drops its landings line, the default branch's line staying. **The role
+epic's line or open order names drops its landings line, the default branch's line staying. **The role
 stays**: what else it runs runs on, and with nothing left it waits on the user's next ask, its tree
 on the default base and its title untouched.
 

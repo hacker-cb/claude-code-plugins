@@ -53,8 +53,9 @@ taken where it has not been yet, so one cut off by a restart is finished there:
 1. **The record, filed and written** per `master-record.md`. Its header takes the plugin version
    the oldest of those epics' headers records, and for each base they land on the oldest landings
    mark among them; the project's authorities and launch defaults are written `not set`. `epics`
-   takes a line per open epic it holds, carrying the authority and launch that epic's header
-   recorded, marked as given to that epic before the record. **A line so marked stands for its
+   takes a line per open epic it holds — its base and completion mode as its waves' pins and its
+   header's mark name them — carrying the authority and launch that epic's header recorded,
+   marked as given to that epic before the record. **A line so marked stands for its
    epic as written** — the one case an epic's line holds more than the header — so nothing given
    for one epic is widened to the project unasked, and nothing that epic runs on is lost.
 2. **One question to the user**, in the record's expectations and the next wave report: whether
