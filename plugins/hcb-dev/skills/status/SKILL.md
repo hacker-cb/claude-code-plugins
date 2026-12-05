@@ -33,8 +33,9 @@ status. Read [`../../references/invariants.md`](../../references/invariants.md) 
 
 **An epic number in the invocation fixes the subject** — that epic, read from its ledger — and
 settles nothing about the role. Where this session is a batch of another epic, both readings stand,
-and the report says which is its own; a master reads the epic named alone, saying whether its
-record lists it — its project is the reading asked with no number.
+and the report says which is its own; a master reads the epic named alone, its record found as
+`references/project.md` says to tell whether its `epics` lists it — the project is the reading
+asked with no number.
 
 **The role** comes from what this session carries, each a candidate and never a verdict:
 
@@ -58,7 +59,8 @@ A master is confirmed against the project's record — its header naming this se
 its epic's ledger, a batch row naming this session. Where the record or the ledger contradicts the
 candidate — a variant the host handed back, a row naming another session — the contradiction is
 printed first, as what it is, and the report stands on the reading this session can defend.
-Correcting either is the master's write.
+Correcting either is the master's write. A finding that answered whole with no record, or with one
+filed and not yet written, leaves the candidate standing: `references/project.md` says what prints.
 
 ## What is read
 

@@ -35,10 +35,13 @@ this run's own and that file read with the `Read` tool, whole, as prose:
 ```bash
 # The record's issue N, and FORGE, HOST, REPO as the listing in master-record.md answered them.
 S="<plugin root>/scripts"; N="<the record's issue>"; FORGE="<forge>"; HOST="<host>"; REPO="<path>"
-D="$(mktemp -d)"; OUT="$D/record.md"   # removed with `rm -rf "$D"` once the file is read
-node "$S/ledger.mjs" --issue "$N" --forge "$FORGE" --host "$HOST" --repo "$REPO" --check --dump "$OUT" \
-  | jq -c '{read, found: .ledger.found, kind: .format.kind, lint, faults, reason}'
+D="$(mktemp -d)"; OUT="$D/record.md"; printf 'dump dir: %s\n' "$D"
+A="$(node "$S/ledger.mjs" --issue "$N" --forge "$FORGE" --host "$HOST" --repo "$REPO" --check --dump "$OUT")"
+printf 'exit %s\n' "$?"   # non-zero, or no JSON below, is the record unread
+printf '%s\n' "$A" | jq -c '{read, found: .ledger.found, kind: .format.kind, lint, faults, reason}'
 ```
+
+Once `OUT` is read — or the read failed — the directory goes: `rm -rf "<the dump dir printed>"`.
 
 A `faults[]` entry, or a `lint[]` one on its shape — its first line, its sections — makes it the
 record, damaged: the row above that sends it to the user. One on length alone is advisory. Read
@@ -79,9 +82,10 @@ holds no rows — never "no batches".
 ## The orders
 
 Each row of the `orders` section is a batch row in shape, the order's tag in the id's place
-(`master-record.md`, item 3), and is read as the skill reads a batch's: its state, its ask and
-deliverable in its own words, its session; its change request as the skill reads one; and its
-return at the coordinate the row names. A return written there and a return accepted are two
+(`master-record.md`, item 3), and is read from the row itself — no epic or wave ledger stands
+behind it, so never through the skill's batch read: its state, its ask and deliverable in its own
+words, its session; its change request as the skill reads one; and its return at the coordinate the
+row names. A return written there and a return accepted are two
 states, and a row that ended has left the section — the record's journal says how.
 
 ## The sessions
