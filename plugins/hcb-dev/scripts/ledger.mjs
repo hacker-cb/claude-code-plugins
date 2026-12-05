@@ -533,6 +533,10 @@ const asItStands = opts.write && older && formatOf(next) < FORMAT
 if (opts.write) {
   if (!LEDGER_LINE.test(next.split('\n', 1)[0])) refuse('the body does not open with the ledger marker');
   if (!asItStands && !shaped(next)) refuse(`the body is not format ${FORMAT}, of one kind, with a journal section — --check says where`);
+  // The master's record has no older shape to carry forward, so it is written whole or not at all:
+  // a draft that lost its header or its orders would drop the project's authorities and open work.
+  const lost = kindOf(next) === 'master' ? lint(next, { budget: budgetOf(next) }).find((f) => f.rule === 'section-missing') : null;
+  if (lost) refuse(`${lost.detail} — the master's record is written with every section`);
   // A marker of another kind in the ledger's text makes the comment that kind's too.
   const foreign = lint(next, { budget: budgetOf(next) }).find((f) => f.rule === 'marker-unknown');
   if (foreign) refuse(`${foreign.detail} — a ledger carries its own markers alone`);

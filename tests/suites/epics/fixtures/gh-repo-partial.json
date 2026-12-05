@@ -3,5 +3,6 @@
   "want_repo": "team/tool",
   "subpages": [
     "{\"data\": {\"repository\": {\"issues\": {\"totalCount\": 1, \"pageInfo\": {\"hasNextPage\": false, \"endCursor\": null}, \"nodes\": [{\"number\": 5, \"title\": \"Epic: one\", \"url\": \"https://forge.example/team/tool/issues/5\", \"state\": \"OPEN\", \"updatedAt\": \"2026-01-02T03:04:05Z\", \"repository\": {\"nameWithOwner\": \"team/tool\"}, \"subIssuesSummary\": {\"total\": 0, \"completed\": 0}}]}}}, \"errors\": [{\"message\": \"something failed beside the data\"}]}"
-  ]
+  ],
+  "errors_exit": true
 }

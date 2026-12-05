@@ -136,17 +136,20 @@ export const lint = (body, { budget, entryBytes = 700, journalBytes = 300 }) => 
   return found;
 };
 
-// Which kind of ledger a text is, read off the sections it carries. A kind is told first by the
-// sections no other kind carries — the epic's `verdicts`, a wave's `batches`, the master's `epics`
-// and `orders` — and holds only where nothing of another kind's stands beside them: a text marked
-// by two kinds, or carrying a section its kind lacks, is `null`. Where it carries none of those
-// marks, the epic's ledger and a wave's are told apart as they were before the master's record
-// existed — by a section one of the two has and the other lacks, `null` where it carries none of
-// either's own or some of both — so a text without `epics` or `orders` reads exactly as it did.
+// The sections no other kind carries — the epic's `verdicts`, a wave's `batches`, the master's
+// `epics` and `orders` — and the kinds a text's sections mark by them.
+const only = (k) => SECTIONS[k].filter((n) => KINDS.every((j) => j === k || !SECTIONS[j].includes(n)));
+const markedBy = (names) => KINDS.filter((k) => only(k).some((n) => names.includes(n)));
+
+// Which kind of ledger a text is, read off the sections it carries. A kind is told first by its
+// marks, and holds only where nothing of another kind's stands beside them: a text marked by two
+// kinds, or carrying a section its kind lacks, is `null`. Where it carries no marks, the epic's
+// ledger and a wave's are told apart as they were before the master's record existed — by a
+// section one of the two has and the other lacks, `null` where it carries none of either's own or
+// some of both — so a text without `epics` or `orders` reads exactly as it did.
 export const kindOf = (body) => {
   const names = [...new Set(sectionsOf(body).sections.map((s) => s.name))];
-  const only = (k) => SECTIONS[k].filter((n) => KINDS.every((j) => j === k || !SECTIONS[j].includes(n)));
-  const marked = KINDS.filter((k) => only(k).some((n) => names.includes(n)));
+  const marked = markedBy(names);
   if (marked.length > 1) return null;
   if (marked.length === 1) {
     const [k] = marked;
@@ -159,15 +162,15 @@ export const kindOf = (body) => {
   return epic ? 'epic' : 'wave';
 };
 
-// The kinds a text could be taken for: its kind where it has one; else every kind whose own
-// sections it carries, and every kind at all where it carries none — so a ledger whose sections
-// make it no one kind still keeps a body of a kind it shows no sign of from taking its place.
+// The kinds a text could be taken for: its kind where it has one; else the kinds its marks point
+// at — the master's record alone where its own stand, since no epic's or wave's ledger ever
+// carries them and the project's state is the one a stray section must not hand away — and every
+// kind where it carries none.
 export const kindsOf = (body) => {
   const k = kindOf(body);
   if (k !== null) return [k];
-  const names = new Set(sectionsOf(body).sections.map((s) => s.name));
-  const only = (x) => SECTIONS[x].filter((n) => KINDS.every((j) => j === x || !SECTIONS[j].includes(n)));
-  const marked = KINDS.filter((x) => only(x).some((n) => names.has(n)));
+  const marked = markedBy([...new Set(sectionsOf(body).sections.map((s) => s.name))]);
+  if (marked.includes('master')) return ['master'];
   return marked.length ? marked : KINDS;
 };
 

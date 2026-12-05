@@ -292,27 +292,38 @@ if (opts.epic !== null && forge === 'gh') {
   // second record filed. The label and the states go into the query as literals — the label was
   // held above to what a GraphQL string carries unescaped.
   const states = opts.state === 'all' ? '[OPEN, CLOSED]' : '[OPEN]';
-  const Q = `query($owner: String!, $name: String!, $after: String) { repository(owner: $owner, name: $name) { issues(first: 100, after: $after, labels: [${JSON.stringify(opts.label)}], states: ${states}) { totalCount pageInfo { hasNextPage endCursor } nodes { number title url state updatedAt repository { nameWithOwner } subIssuesSummary { total completed } } } } }`;
+  // A server without sub-issues has no `subIssuesSummary` either: asked again without it, the
+  // rows standing with no child count.
+  let counts = true;
+  const Q = () => `query($owner: String!, $name: String!, $after: String) { repository(owner: $owner, name: $name) { issues(first: 100, after: $after, labels: [${JSON.stringify(opts.label)}], states: ${states}) { totalCount pageInfo { hasNextPage endCursor } nodes { number title url state updatedAt repository { nameWithOwner }${counts ? ' subIssuesSummary { total completed }' : ''} } } } }`;
   const what = `the issues of ${opts.repo}`;
   const q = query();
   let total = null;
   let after = null;
+  const cursors = new Set();
   for (let walked = 0; ; walked += 1) {
     if (walked >= 100) refuse(`${what} ran past 100 pages`);
     const r = cli(['api', 'graphql', '--hostname', host, '-f', `owner=${repoSegments[0]}`, '-f', `name=${repoSegments[1]}`,
-      '-f', `query=${Q}`, ...(after ? ['-f', `after=${after}`] : [])], 120000);
-    if (!r.ok) {
-      if (/Could not resolve to a Repository/i.test(`${r.err}\n${r.out}`)) refuse(`${opts.repo} is not there, or not visible to this token`);
-      refuse(`${what} could not be read: ${why(r)}`);
+      '-f', `query=${Q()}`, ...(after ? ['-f', `after=${after}`] : [])], 120000);
+    const said = `${r.err}\n${r.out}`;
+    if (!r.ok && counts && /subIssuesSummary/.test(said) && /doesn't exist|does not exist/i.test(said)) {
+      counts = false;
+      walked -= 1;
+      continue;
     }
     let page = null;
     try { page = JSON.parse(r.out); } catch { /* below */ }
+    // `gh` exits non-zero on errors beside data, printing the data all the same: a page that came
+    // back stands, short, and only a call that brought none is unread.
+    const issues = page?.data?.repository?.issues;
+    if (!r.ok && !(issues && Array.isArray(issues.nodes))) {
+      if (/Could not resolve to a Repository/i.test(said)) refuse(`${opts.repo} is not there, or not visible to this token`);
+      refuse(`${what} could not be read: ${why(r)}`);
+    }
     if (!page || typeof page !== 'object') refuse(`${what} were not JSON`);
     if (page?.data?.repository === null) refuse(`${opts.repo} is not there, or not visible to this token`);
-    const issues = page?.data?.repository?.issues;
     if (!issues || !Array.isArray(issues.nodes)) refuse(`${what} answered with something that is not a page`);
-    // Errors beside the data mean the data may be partial: what came back stands, never as whole.
-    if (Array.isArray(page.errors) && page.errors.length) answer.complete = false;
+    if (!r.ok || (Array.isArray(page.errors) && page.errors.length)) answer.complete = false;
     if (Number.isInteger(issues.totalCount)) total = Math.max(total ?? 0, issues.totalCount);
     for (const it of issues.nodes) {
       const sub = it?.subIssuesSummary;
@@ -325,8 +336,11 @@ if (opts.epic !== null && forge === 'gh') {
       });
     }
     if (issues.pageInfo?.hasNextPage !== true) break;
-    after = typeof issues.pageInfo?.endCursor === 'string' ? issues.pageInfo.endCursor : null;
+    after = typeof issues.pageInfo?.endCursor === 'string' && issues.pageInfo.endCursor !== '' ? issues.pageInfo.endCursor : null;
     if (after === null) refuse(`${what} say more follow and name no cursor`);
+    // A cursor named twice would walk the same page again until the page cap.
+    if (cursors.has(after)) refuse(`${what} named the cursor of a page already read`);
+    cursors.add(after);
   }
   q.settle(total);
 } else if (forge === 'gh') {

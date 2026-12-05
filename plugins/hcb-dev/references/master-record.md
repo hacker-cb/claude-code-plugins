@@ -22,42 +22,44 @@ worktree of it finds the same file and no other repository does:
 ```bash
 # From any checkout or worktree of the project's repository.
 ROOT="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
-printf '%s\n' "$HOME/.claude/plans/master-$(printf '%s' "$ROOT" | tr '/.' '--').md"
+printf '%s\n' "$HOME/.claude/plans/master-$(basename "$ROOT")-$(printf '%s' "$ROOT" | git hash-object --stdin | cut -c1-12).md"
 ```
 
-It is written with the `Edit` and `Write` tools, never by a shell redirect, and `ledger.mjs` does
-not reach it: its shape is kept by hand, and its journal leaves into the file of the same name
-ending `-journal.md` once the record passes its budget.
+Its header names that main checkout's path, and a file whose header names another is not this
+project's. It is written with the `Edit` and `Write` tools, never by a shell redirect, and
+`ledger.mjs` does not reach it: its shape is kept by hand, and its journal leaves into the file of
+the same name ending `-journal.md` once the record passes its budget.
 
 ## Finding it
+
+One block lists every issue carrying the label, open and closed, and reads each one's ledger on
+the forge and host the listing answered:
 
 ```bash
 # From a checkout of the project's repository: <path> is its path on the forge —
 # <owner>/<name> on GitHub, the project's full path on GitLab.
-REPO="<path>"
-node "<plugin root>/scripts/epics.mjs" --repo "$REPO" --label master --state all
+REPO="<path>"; S="<plugin root>/scripts"
+A="$(node "$S/epics.mjs" --repo "$REPO" --label master --state all)"
+printf '%s\n' "$A" | jq -c '{read, complete, reason, forge, host, rows: [.epics[] | {number, state, title}]}'
+FORGE="$(printf '%s' "$A" | jq -r .forge)"; HOST="$(printf '%s' "$A" | jq -r .host)"
+for N in $(printf '%s' "$A" | jq -r '.epics[].number'); do
+  node "$S/ledger.mjs" --issue "$N" --forge "$FORGE" --host "$HOST" --repo "$REPO" | jq -c --arg n "$N" \
+    '{issue: $n, read, found: .ledger.found, ambiguous: .ledger.ambiguous, mine: .ledger.mine, kind: .format.kind, faults: (.faults | length)}'
+done
 ```
+
+**An issue is the record** where its ledger reads `read: true`, `kind: "master"`, `mine: true`, and
+no fault. Where it reads `read: true`, no ledger found and none ambiguous, an issue titled with the
+master's own title is a record filed and not yet written: write it. Any other issue the label
+carries is the repository's own use of it, never the record.
 
 | answer | what it means |
 |---|---|
-| `read: false`, or `complete` not `true` | unread — never "no record": nothing is filed, and nothing listed is taken for the record, until a whole answer stands |
-| no row | the project has no record yet: file it — below |
-| one row `open` | the record's issue, once its ledger reads as the record — below |
-| more than one row `open` | two records publish **no** coordinate: neither is read as the project's state, and the pair goes to the user |
-| rows `closed` alone | the user closed the record: reopening it is theirs to decide, and nothing is filed over it |
-
-The one open issue is read with the forge, host and path the listing answered, so the ledger read
-is of the same issue:
-
-```bash
-N="<its number>"; FORGE="<the answer's forge>"; HOST="<the answer's host>"; REPO="<path>"
-node "<plugin root>/scripts/ledger.mjs" --issue "$N" --forge "$FORGE" --host "$HOST" --repo "$REPO"
-```
-
-`format.kind` `master` is the record. No ledger on an issue titled with the master's own title is a
-record filed and not yet written: write it. Anything else — another kind, `null`, or no ledger under
-another title — is the repository's own use of the label, never the record: the case goes to the
-user.
+| the listing or a ledger `read: false`, or the listing's `complete` not `true` | unread — never "no record": nothing is filed, and nothing listed is taken for the record, until a whole answer stands |
+| one open record | the project's record |
+| no record among the rows | the project has none yet: file it — below |
+| more than one open record, a ledger `ambiguous`, or one of `kind: "master"` that is not `mine` | **no** coordinate: nothing there is read as the project's state, and the case goes to the user |
+| a closed record and no open one | the user closed it: reopening it is theirs to decide, and nothing is filed over it |
 
 The listing without `--label` and `--state` gives the repository's open epics, whoever opened
 them — what the record's `epics` section is checked against on every resumption.
@@ -77,12 +79,12 @@ label**, in the call that files it, so no issue of the master's ever stands unla
 listing to miss:
 
 ```bash
-# From a checkout of the project's repository, once the label stands.
-TITLE="[master] <PROJECT>"; BODY="<a file with the body's few lines>"
+# Into the repository and host the listing above read, never the CLI's default one.
+REPO="<path>"; HOST="<the listing's host>"; TITLE="[master] <PROJECT>"; BODY="<a file with the body's few lines>"
 # GitHub
-gh issue create --title "$TITLE" --body-file "$BODY" --label master
+gh issue create --repo "$HOST/$REPO" --title "$TITLE" --body-file "$BODY" --label master
 # GitLab
-glab issue create --title "$TITLE" --description "$(cat "$BODY")" --label master
+glab issue create --repo "https://$HOST/$REPO" --title "$TITLE" --description "$(cat "$BODY")" --label master
 ```
 
 Then its ledger: the body composed with every section below, read with `--check`, and written

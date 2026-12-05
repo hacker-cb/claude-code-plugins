@@ -1,0 +1,11 @@
+{
+  "want_host": "forge.example",
+  "want_repo": "team/tool",
+  "want_in_query": [
+    "labels: [\"epic\"]",
+    "states: [OPEN]"
+  ],
+  "subpages": [
+    "{\"data\": {\"repository\": {\"issues\": {\"totalCount\": 2, \"pageInfo\": {\"hasNextPage\": true, \"endCursor\": \"c0\"}, \"nodes\": [{\"number\": 5, \"title\": \"Epic: one opened by the account\", \"url\": \"https://forge.example/team/tool/issues/5\", \"state\": \"OPEN\", \"updatedAt\": \"2026-01-02T03:04:05Z\", \"repository\": {\"nameWithOwner\": \"team/tool\"}, \"subIssuesSummary\": {\"total\": 0, \"completed\": 0}}]}}}}"
+  ]
+}
