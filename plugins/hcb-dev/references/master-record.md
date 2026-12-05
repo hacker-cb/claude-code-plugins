@@ -32,9 +32,9 @@ S="<plugin root>/scripts"
 node "$S/ledger.mjs" --local | jq -c '{read, found: .ledger.found, kind: .format.kind, digest: .ledger.digest, file, faults: (.faults | length)}'
 ```
 
-Its header names that main checkout's path, the `file.root` `--local` answers, and a file whose
-header names another is not this project's: nothing is written over it, and the case goes to the
-user.
+Its header names that main checkout's path, the `file.root` `--local` answers: a body naming none
+is refused, and a file standing there naming another is another project's — a fault, never written
+over, which goes to the user.
 
 ## Finding it
 

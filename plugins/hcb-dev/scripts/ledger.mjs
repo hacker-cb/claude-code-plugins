@@ -25,7 +25,7 @@ import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSyn
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { coord, dirOk, hostOk, parsePages, projectPathOk, repoOk, runner, sameLabel, text, writeAll } from './lib/forge.mjs';
-import { BUDGETS, FORMAT, LEDGER_LINE, MARKER, bytes, formatOf, indexLine, journalOf, kindOf, kindsOf, lint, withIndex } from './lib/ledger-body.mjs';
+import { BUDGETS, FORMAT, LEDGER_LINE, MARKER, bytes, formatOf, indexLine, journalOf, kindOf, kindsOf, lint, sectionsOf, withIndex } from './lib/ledger-body.mjs';
 
 // Both markers are matched with the whitespace a hand-written one carries: `<!--wave-ledger-->`
 // is the same marker, and a ledger this misses is a second ledger the caller then opens.
@@ -221,12 +221,15 @@ const localPath = () => {
 const JOURNAL_FIRST = /^\s*<!--\s*wave-journal-1\s*-->\s*$/;
 // Through a link to where the file stands: a rename over the link would leave its target stale, and
 // a link whose target cannot be reached is no free path to write a new file onto.
+// A path not standing yet is resolved through its nearest directory that does, so the answer names
+// one path for the record before its first write and after it.
 const real = (p) => {
   try { return realpathSync(p); } catch (e) {
     let link = false;
     try { link = lstatSync(p).isSymbolicLink(); } catch { link = false; }
     if (link) { answer.reason = text(`${p} is a link to nothing that answers: ${e.code || 'error'}`); out(); }
-    return p;
+    const up = dirname(p);
+    return up === p ? p : join(real(up), basename(p));
   }
 };
 // The record and its journal file, read as the comments of an issue would be: whatever stands is a
@@ -550,6 +553,18 @@ for (const n of answer.index.unlisted) {
 }
 
 const stored = answer.ledger.found ? ledgers[0].body : null;
+// A record `--local` found is this repository's only where its header names the main checkout the
+// file was named after (`references/master-record.md`): one copied from elsewhere to that path is
+// another project's state, and nothing is written over it. The path whole, never as a prefix of one.
+const namesRoot = (t) => {
+  const { lines, sections } = sectionsOf(t);
+  const h = sections.find((x) => x.name === 'header');
+  const at = new RegExp(`${localRoot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w./-])`);
+  return h !== undefined && lines.slice(h.start + 1, h.end).some((l) => at.test(l));
+};
+if (localRoot !== null && stored !== null && !namesRoot(stored)) {
+  answer.faults.push({ fault: 'the record\'s header does not name this repository\'s main checkout — another project\'s record', root: coord(localRoot) });
+}
 if (stored !== null) Object.assign(answer.format, { found: formatOf(stored), kind: kindOf(stored) });
 if (opts.dump !== null) {
   if (stored === null) { answer.reason = 'no ledger to dump'; out(); }
@@ -701,6 +716,7 @@ if (opts.write) {
   if (!asItStands && was.length && !was.includes(kindOf(next))) {
     refuse(`the body is ${whose(kindOf(next))}, and ${fileMode ? 'the file' : 'the issue'} holds ${was.map(whose).join(' or ')}`);
   }
+  if (localRoot !== null && !namesRoot(next)) refuse(`the body's header does not name ${localRoot}, the main checkout this record belongs to`);
   if (fileMode && kindOf(next) !== 'master') refuse(`the body is ${whose(kindOf(next)) ?? 'of no one kind'}, and a file holds the master's record alone`);
   if (!fileMode && kindOf(next) === 'master') labelled();
 } else {
