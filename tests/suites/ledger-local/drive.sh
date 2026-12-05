@@ -10,6 +10,8 @@ dir="$work/files"; mkdir -p "$dir"
 [ -n "${SEED:-}" ] && cp -R "$root/tests/suites/ledger-local/seeds/$SEED/." "$dir/"
 # A bare repository standing beside the files, for --repo-dir @/x.git.
 [ -n "${BARE:-}" ] && git init -q --bare "$dir/x.git"
+# A link to nothing, for a record path whose target does not answer.
+[ -n "${DANGLING:-}" ] && ln -s missing.md "$dir/record.md"
 args=()
 for a in "$@"; do case "$a" in @/*) args+=("$dir/${a#@/}") ;; *) args+=("$a") ;; esac; done
 out=$(node "$root/plugins/hcb-dev/scripts/ledger.mjs" ${args[@]+"${args[@]}"}); rc=$?

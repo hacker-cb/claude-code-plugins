@@ -21,7 +21,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { coord, dirOk, hostOk, parsePages, projectPathOk, repoOk, runner, sameLabel, text, writeAll } from './lib/forge.mjs';
@@ -201,6 +201,7 @@ if (opts.append !== null) {
 // does. The repository is its main checkout, the directory holding the common `.git`; a bare
 // repository or a submodule has none, and is its common directory itself — the parent of that is
 // shared by its neighbours. The hash is the one `git hash-object --stdin` prints for that path.
+let localRoot = null;
 const localPath = () => {
   const unread = (why) => { answer.reason = text(`the repository's main checkout could not be read: ${why}`); out(); };
   const r = runner(opts.dir, 'git')(['rev-parse', '--path-format=absolute', '--git-common-dir'], 60000);
@@ -213,21 +214,34 @@ const localPath = () => {
   const h = spawnSync('git', ['hash-object', '--stdin'], { cwd: opts.dir, input: root, encoding: 'utf8', timeout: 60000 });
   const id = (h.stdout || '').trim();
   if (h.status !== 0 || !/^[0-9a-f]{40,64}$/.test(id)) unread('git hash-object did not answer');
+  localRoot = root;
   return join(process.env.HOME || homedir(), '.claude', 'plans', `master-${basename(root)}-${id.slice(0, 12)}.md`);
 };
 // The journal file is archive 1, and the only one: a file has no cap to make a second.
 const JOURNAL_FIRST = /^\s*<!--\s*wave-journal-1\s*-->\s*$/;
-// Through a link to where the file stands: a rename over the link would leave its target stale.
-const real = (p) => { try { return realpathSync(p); } catch { return p; } };
+// Through a link to where the file stands: a rename over the link would leave its target stale, and
+// a link whose target cannot be reached is no free path to write a new file onto.
+const real = (p) => {
+  try { return realpathSync(p); } catch (e) {
+    let link = false;
+    try { link = lstatSync(p).isSymbolicLink(); } catch { link = false; }
+    if (link) { answer.reason = text(`${p} is a link to nothing that answers: ${e.code || 'error'}`); out(); }
+    return p;
+  }
+};
 // The record and its journal file, read as the comments of an issue would be: whatever stands is a
 // row, and what is absent is no row. A file standing in the shape of neither is a fault — writing
 // over it would destroy what somebody kept there by hand.
 let paths = null;
 const readFiles = () => {
   const named = resolve(opts.local ? localPath() : opts.file);
-  const journal = named.endsWith('.md') ? `${named.slice(0, -3)}-journal.md` : `${named}-journal.md`;
-  paths = { record: real(named), journal: real(journal) };
-  answer.file = { record: coord(paths.record), journal: coord(paths.journal) };
+  // The answer carries a path whole or not at all: one it had to strip would name another file.
+  if (/[\u0000-\u001f\u007f]/.test(named)) { answer.reason = 'the record\'s path carries control characters'; out(); }
+  // The journal file stands beside the record itself, wherever a link to it was named.
+  const record = real(named);
+  const journal = real(record.endsWith('.md') ? `${record.slice(0, -3)}-journal.md` : `${record}-journal.md`);
+  paths = { record, journal };
+  answer.file = { record: coord(record), journal: coord(journal), root: coord(localRoot) };
   const found = [];
   for (const [id, path] of Object.entries(paths)) {
     let t = null;
@@ -539,10 +553,13 @@ const stored = answer.ledger.found ? ledgers[0].body : null;
 if (stored !== null) Object.assign(answer.format, { found: formatOf(stored), kind: kindOf(stored) });
 if (opts.dump !== null) {
   if (stored === null) { answer.reason = 'no ledger to dump'; out(); }
-  if (fileMode && [paths.record, paths.journal].includes(real(resolve(opts.dump)))) {
+  // By the file, not the name: a hard link is another name for the same one.
+  const same = (a, b) => { try { const x = statSync(a); const y = statSync(b); return x.dev === y.dev && x.ino === y.ino; } catch { return false; } };
+  if (fileMode && [paths.record, paths.journal].some((p) => same(opts.dump, p))) {
     answer.reason = '--dump names the record or its journal file — dump to a file of its own'; out();
   }
-  try { writeFileSync(opts.dump, stored); }
+  // Readable by its owner alone, as the record it copies is.
+  try { writeFileSync(opts.dump, stored, { mode: 0o600 }); }
   catch (e) { answer.reason = text(`--dump could not be written: ${e.code || 'error'}`); out(); }
 }
 let next = body;
@@ -575,7 +592,7 @@ const json = (r) => { if (!r.ok) return null; try { return JSON.parse(r.out); } 
 // on an issue without it is missed by the next listing, and a second record gets filed. Read where
 // the text written, extended or checked is the record; `null` where the issue's labels did not read
 // whole. GitHub answers a pull request on the same path, and its labels are no issue's.
-const isRecord = (t) => t !== null && kindsOf(t).length === 1 && kindsOf(t)[0] === 'master';
+const isRecord = (t) => { if (t === null) return false; const k = kindsOf(t); return k.length === 1 && k[0] === 'master'; };
 let aRequest = false;
 const readLabels = () => {
   if (fileMode || answer.labelled !== null) return;
@@ -737,6 +754,9 @@ if (opts.write && !asItStands) {
     answer.write.moved += 1;
   }
   next = withIndex(lines.filter((_, i) => !out.has(i)).join('\n'), numbers);
+  // A file has no cap to stop at, so a journal line that could not move is said where it stops the
+  // record short of its budget, rather than written over in silence.
+  if (fileMode && blocked && bytes(next) > answer.write.budget) refuse(`over the budget with the journal held: ${blocked}`);
 } else if (!opts.write) {
   // An account is added and indexed, and nothing else moves in the same run; the ledger is
   // rewritten only where its index no longer names every archive.
@@ -769,7 +789,10 @@ if (already) answer.write.account = { n: already.n, url: coord(linkOf({ id: alre
 if (plan.length === 0 && next === stored) { answer.write.wrote = true; finish(); }
 // Made on the first forge write: a file is written beside itself.
 let scratch = null;
-const done = () => { if (scratch) rmSync(scratch, { recursive: true, force: true }); };
+const done = () => {
+  if (scratch) rmSync(scratch, { recursive: true, force: true });
+  if (locked) { try { rmSync(locked, { force: true }); } catch { /* left standing, named by the next run */ } locked = null; }
+};
 // One body on the issue: a new comment, or an edit of `id` holding `before`. Every write is read
 // back from the comment itself, never from the write's own answer. A create is sent once — one that
 // answered nothing readable may stand under an id this run never saw; an edit is sent again once,
@@ -778,17 +801,11 @@ const done = () => { if (scratch) rmSync(scratch, { recursive: true, force: true
 const holds = (c, t) => c?.body?.trimEnd() === t.trimEnd();
 // A file is written whole and renamed into place, a create only where no file stands and an edit
 // only over the text that was read, then read back like a comment — all of it under a lock file, so
-// two runs never both pass the check and the later rename silently drops the earlier write.
+// two runs never both pass the check and the later rename silently drops the earlier write. The
+// lock is the record's, taken before the first write of a run and held to its end, so a run that
+// cannot take it writes nothing — not even the journal file.
 const putFile = (id, textBody, what, before) => {
   const path = what === 'ledger' ? paths.record : paths.journal;
-  const lock = `${path}.lock`;
-  try { mkdirSync(dirname(path), { recursive: true }); writeFileSync(lock, `${process.pid}\n`, { flag: 'wx' }); } catch (e) {
-    return { why: e.code === 'EEXIST' ? `${lock} holds the file — another write runs, or one stopped: remove it once none runs`
-      : `${what} could not be locked: ${e.code || 'error'}`, unsent: true };
-  }
-  try { return putLocked(path, id, textBody, what, before); } finally { try { rmSync(lock, { force: true }); } catch { /* left for the next run to name */ } }
-};
-const putLocked = (path, id, textBody, what, before) => {
   const readNow = () => { try { return readFileSync(path, 'utf8'); } catch (e) { return e.code === 'ENOENT' ? null : undefined; } };
   const now = readNow();
   if (now === undefined) return { why: `${what} could not be read before writing it`, unsent: true };
@@ -842,6 +859,14 @@ const failed = (r) => {
   finish();
 };
 
+let locked = null;
+if (fileMode) {
+  const lock = `${paths.record}.lock`;
+  try { mkdirSync(dirname(paths.record), { recursive: true }); writeFileSync(lock, `${process.pid}\n`, { flag: 'wx' }); locked = lock; } catch (e) {
+    refuse(e.code === 'EEXIST' ? `${lock} holds the record — another write runs, or one stopped: remove it once none runs`
+      : `the record could not be locked: ${e.code || 'error'}`);
+  }
+}
 for (const a of plan) {
   const r = put(a.id, `${a.text}\n`, `archive ${a.n}`, a.id ? archOf.get(a.n).body : '');
   if (r.why) failed(r);
