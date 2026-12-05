@@ -49,7 +49,13 @@ gh-waves-repo	--forge gh --epic 12 --repo acme/tool	0	"number": 20|"count": 2	an
 gh-waves	--forge gh --epic 12 --repo acme/tool	0	"read": false|asked about 'acme/tool'|NOT:"number": 20	the repository named is the one asked, never this checkout's
 glab-waves-repo	--forge glab --epic 7 --repo group/sub/app	0	"number": 30|"count": 2	a GitLab project outside this checkout is read by its path, a subgroup's included
 gh-waves	--forge gh --epic 12 --repo group/sub/app	0	"read": false|is no GitHub repository	a GitHub repository is an owner and a name
--	--repo acme/tool	2	names the repository an --epic lives in	a repository names where an epic's waves are read, and nothing else
+gh-repo	--forge gh --repo team/tool	0	"read": true|"repo": "team/tool"|"number": 5|"number": 8|"count": 2|"complete": true|"epic": null|"waves": null	a repository named alone lists its epics, whoever opened them: one query scoped to it, never to the account's own
+gh-repo-master	--forge gh --repo team/app --label master	0	"label": "master"|"number": 14|"count": 1|"complete": true	the master's record is found by its label in the repository named
+gh-repo-capped	--forge gh --repo team/tool	0	"count": 2|"complete": false	a repository's listing short of its own count is not the set
+gh-repo	--forge gh --repo group/sub/app	0	"read": false|is no GitHub repository|NOT:"number": 5	a GitHub repository listed alone is an owner and a name too
+glab-repo	--forge glab --host lab.example --repo group/sub/app --label master	0	"read": true|"repo": "group/sub/app"|"number": 6|"count": 1|"complete": true	on GitLab a project named alone is read through its own listing, any author, a subgroup's included
+glab-repo-404	--forge glab --host lab.example --repo group/gone	0	"read": false|project 'group/gone' is not a project this account can read	a project GitLab does not show is said so, not listed as holding no epic
+-	--repo acme/tool --owner acme	2	never an owner's	a repository is listed on its own: an owner beside it would ask two scopes at once
 gh-waves-foreign	--forge gh --epic 12	0	"number": 20|NOT:"number": 25|"count": 1	a child in another repository is never this epic's wave, whatever its label: its number would name another issue here
 gh-waves-hidden	--forge gh --epic 12	0	"number": 20|"complete": false	children the epic's own summary counts and the token cannot see leave the list short
 gh-waves-flat	--forge gh --epic 12	0	"read": false|"hierarchy": false|carries no sub-issues	a server without sub-issues says so, rather than reading as an epic with no waves

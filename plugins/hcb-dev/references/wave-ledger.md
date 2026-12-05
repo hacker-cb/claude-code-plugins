@@ -34,7 +34,7 @@ node "<plugin root>/scripts/ledger.mjs" --issue <n> [--repo <owner/name>] [--for
 | `ledger.ambiguous` | **two comments carry the marker** — a coordinate resolving to two states resolves to neither, whoever wrote them |
 | `archives[]` | one row per `<!-- wave-journal-<n> -->` comment, with its own size |
 | `index.listed` / `.missing` / `.unlisted` | what the ledger says it archived, against what the issue carries |
-| `format` | the stored ledger's format against the one written now, and its `kind` — `epic`, `wave`, or `null` where its sections make it neither |
+| `format` | the stored ledger's format against the one written now, and its `kind` — `epic`, `wave`, `master` (the master's record, [`master-record.md`](master-record.md)), or `null` where its sections make it no one of them |
 | `lint[]` | with `--check`: what the text says is wrong with its shape — its first line, sections, budget, entries too long, struck or broken up by headings. Advisory: nothing in it holds a batch back |
 | `write.fits` / `.headroom` / `.budget` | whether the body handed in fits under the cap and by how many bytes, and the budget it is kept under — sizes in `bytes`, `chars` / `utf16` only beside them |
 | `write.wrote` / `.moved` / `.ran` / `.archived` / `.account` | with `--write` or `--append-archive`: `true` once every write read back as meant; `false` where the run refused before writing anything — a fault standing, a body not in the shape; `null` where a write did not read back — **unsettled**: read the issue before writing again, and a journal line standing in an archive and in the ledger both leaves the body; each act taken; each archive written; the archive holding the account |

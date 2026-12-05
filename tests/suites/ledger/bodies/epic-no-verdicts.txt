@@ -1,0 +1,17 @@
+<!-- wave-ledger -->
+<!-- wave-ledger-format: 2 -->
+# Ledger of epic 42
+<!-- wave-section: header -->
+- master: [master] App
+
+<!-- wave-section: decisions -->
+- Q: squash? A: yes — user, 2026-01-02
+
+<!-- wave-section: constraints -->
+- none
+
+<!-- wave-section: expectations -->
+- none
+
+<!-- wave-section: journal -->
+- 2026-01-01 event number 0 happened

@@ -1,0 +1,5 @@
+{
+  "want_host": "forge.example",
+  "want_q": "is:issue is:open label:\"master\" repo:team/app",
+  "search": "{\"total_count\": 1, \"incomplete_results\": false, \"items\": [{\"number\": 14, \"title\": \"Master record: team/app\", \"html_url\": \"https://forge.example/team/app/issues/14\", \"repository_url\": \"https://forge.example/api/v3/repos/team/app\", \"updated_at\": \"2026-01-02T03:04:05Z\"}]}"
+}

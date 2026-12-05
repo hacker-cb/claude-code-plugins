@@ -1,0 +1,5 @@
+{
+  "want_host": "forge.example",
+  "want_q": "is:issue is:open label:\"epic\" repo:team/tool",
+  "search": "{\"total_count\": 3, \"incomplete_results\": false, \"items\": [{\"number\": 5, \"title\": \"Epic: one\", \"html_url\": \"https://forge.example/team/tool/issues/5\", \"repository_url\": \"https://forge.example/api/v3/repos/team/tool\", \"updated_at\": \"2026-01-02T03:04:05Z\"}, {\"number\": 8, \"title\": \"Epic: two\", \"html_url\": \"https://forge.example/team/tool/issues/8\", \"repository_url\": \"https://forge.example/api/v3/repos/team/tool\", \"updated_at\": \"2026-01-02T03:04:05Z\"}]}"
+}

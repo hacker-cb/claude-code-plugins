@@ -9,6 +9,10 @@
 // issue the account can SEE, public projects of strangers included), and whether the list that
 // came back is the whole set.
 //
+// With `--repo <path>` alone it lists that one repository's issues carrying the label instead,
+// whoever opened them — the epics a master of that project runs, or with `--label master` the
+// issue its record lives on (`references/master-record.md`).
+//
 // With `--epic <n>` it lists that epic's waves instead: the issues under it carrying the wave label,
 // open and closed — GitHub's sub-issues, GitLab's related links — in this checkout's repository,
 // or the one `--repo` names.
@@ -18,7 +22,7 @@
 import { coord, dirOk, hostOk, parsePages, projectPathOk, refOk, repoOk, runner, text, writeAll } from './lib/forge.mjs';
 
 const usage = 'usage: node epics.mjs [--forge gh|glab] [--host <host>] [--label <name>]'
-  + ' [--owner <owner>]... [--epic <n> [--repo <path>]] [--repo-dir <path>]';
+  + ' [--owner <owner>... | --repo <path>] [--epic <n>] [--repo-dir <path>]';
 
 const die = (msg) => { writeAll(2, `epics: ${msg}\n${usage}\n`); process.exit(2); };
 
@@ -43,7 +47,7 @@ if (opts.host !== null && !hostOk(opts.host)) die('--host takes a forge host');
 // A GraphQL Int is 32-bit: one past it fails the request rather than naming an issue.
 if (opts.epic !== null && !(/^[1-9][0-9]{0,9}$/.test(opts.epic) && Number(opts.epic) <= 2147483647)) die('--epic takes an issue number');
 if (opts.epic !== null && opts.owners.length) die('--epic lists one epic of this repository, never an owner\'s');
-if (opts.repo !== null && opts.epic === null) die('--repo names the repository an --epic lives in');
+if (opts.repo !== null && opts.owners.length) die('--repo lists one repository, never an owner\'s');
 const repoSegments = opts.repo === null ? [] : opts.repo.split('/');
 if (opts.repo !== null && !projectPathOk(opts.repo)) die(`--repo '${opts.repo}' is not a repository path`);
 // The label listed by: the epic's, or with --epic the wave's.
@@ -67,6 +71,7 @@ const answer = {
   host: null,
   label: opts.label,
   owners: opts.owners,
+  repo: opts.repo,
   epic: opts.epic === null ? null : Number(opts.epic),
   epics: [],
   waves: opts.epic === null ? null : [],
@@ -129,6 +134,7 @@ if (!hostOk(host)) refuse('the repository answered without a host this run can n
 answer.forge = forge;
 answer.host = host;
 const cli = runner(opts.dir, forge);
+if (opts.repo !== null && forge === 'gh' && !repoOk(opts.repo)) refuse(`'${opts.repo}' is no GitHub repository: it takes <owner>/<name>`);
 
 // One epic reached twice — two owners that overlap, a page that shifted under a paginated walk —
 // is listed once. Each query keeps its own tally of what it reached, repeats counted once and a
@@ -175,7 +181,6 @@ const child = ({ key, own, labelled, number, title, url, state, reason, children
 };
 
 if (opts.epic !== null && forge === 'gh') {
-  if (opts.repo !== null && !repoOk(opts.repo)) refuse(`'${opts.repo}' is no GitHub repository: it takes <owner>/<name>`);
   // A repository named travels raw (`-f`): typed, a value opening with `@` would be read as a file,
   // and a name of digits would stop being a string. Only this checkout's placeholders go typed.
   const where = opts.repo === null ? ['-F', 'owner={owner}', '-F', 'name={repo}']
@@ -274,11 +279,12 @@ if (opts.epic !== null && forge === 'gh') {
   // GitLab counts none of it, and shows only the links this token may see.
   answer.complete = null;
 } else if (forge === 'gh') {
-  // One query per owner, each an organisation or a user by its own qualifier; without owners,
-  // `author:@me` — the account's own epics, wherever they stand — is one query over every owner.
-  // A single owner reads alike in the default search and the advanced one, where several joined
-  // in one query do not (`references/forge-behaviour.md`).
-  const scopes = [];
+  // One query per owner, each an organisation or a user by its own qualifier; a repository named,
+  // one query over it, any author; without either, `author:@me` — the account's own epics,
+  // wherever they stand — is one query over every owner. A single owner reads alike in the default
+  // search and the advanced one, where several joined in one query do not
+  // (`references/forge-behaviour.md`).
+  const scopes = opts.repo === null ? [] : [`repo:${opts.repo}`];
   for (const o of opts.owners) {
     if (o.includes('/')) refuse(`owner '${o}' is a path, and a GitHub owner is one account`);
     const who = cli(['api', '--hostname', host, `users/${encodeURIComponent(o)}`], 60000);
@@ -330,13 +336,17 @@ if (opts.epic !== null && forge === 'gh') {
 } else {
   // GitLab's own words for "none" and "any" are no label to list by.
   if (/^(none|any|no label)$/i.test(opts.label)) refuse(`'${opts.label}' is GitLab's own word, not a label to list by`);
-  // Without owners, what the account created — never `all`, which on a public instance is every
-  // issue the account can see. An owner is a group, read through the group's own listing.
-  // Archived projects included: an epic open there is still open.
-  const params = `labels=${encodeURIComponent(opts.label)}&state=opened&non_archived=false&per_page=100`;
-  const lists = opts.owners.length
-    ? opts.owners.map((o) => ({ path: `groups/${encodeURIComponent(o)}/issues?${params}`, what: `group '${o}'`, group: true }))
-    : [{ path: `issues?${params}&scope=created_by_me`, what: 'the listing', group: false }];
+  // Without owners or a project, what the account created — never `all`, which on a public
+  // instance is every issue the account can see. An owner is a group, read through the group's own
+  // listing; a project named, through its own, any author. Archived projects included: an epic
+  // open there is still open.
+  const labelled = `labels=${encodeURIComponent(opts.label)}&state=opened`;
+  const params = `${labelled}&non_archived=false&per_page=100`;
+  const lists = opts.repo !== null
+    ? [{ path: `projects/${encodeURIComponent(opts.repo)}/issues?${labelled}&per_page=100`, what: `project '${opts.repo}'`, owned: 'project' }]
+    : opts.owners.length
+      ? opts.owners.map((o) => ({ path: `groups/${encodeURIComponent(o)}/issues?${params}`, what: `group '${o}'`, owned: 'group' }))
+      : [{ path: `issues?${params}&scope=created_by_me`, what: 'the listing', owned: null }];
   for (const list of lists) {
     // Walked a page at a time with its headers: each page carries the count and where the next
     // one is, and one page's rows are all a buffer ever holds. GitLab leaves the count out past
@@ -348,8 +358,8 @@ if (opts.epic !== null && forge === 'gh') {
       if (walked >= 100) refuse(`${list.what} ran past 100 pages`);
       const r = cli(['api', '--hostname', host, '-i', `${list.path}&page=${page}`], 120000);
       if (!r.ok) {
-        refuse(list.group && /\(HTTP 404\)/.test(r.err)
-          ? `${list.what} is not a group this account can read: ${why(r)}`
+        refuse(list.owned !== null && /\(HTTP 404\)/.test(r.err)
+          ? `${list.what} is not a ${list.owned} this account can read: ${why(r)}`
           : `${list.what} could not be read: ${why(r)}`);
       }
       const split = /\r?\n\r?\n/.exec(r.out);
