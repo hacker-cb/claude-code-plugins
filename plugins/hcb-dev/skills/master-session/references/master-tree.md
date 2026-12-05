@@ -5,12 +5,19 @@ runs anything off it.
 
 ## Where it stands
 
-**Detached on the base, carrying nothing of its own**: on the ref the ledger's pins name
-([`../../../references/wave-ledger.md`](../../../references/wave-ledger.md)), or on the local
-parent where the epic completes in `local` mode
+**Detached on the project's default base, carrying nothing of its own**: on its remote-tracking
+ref, or on the local parent where the project's work completes in `local` mode
 ([`../../../references/slice-completion.md`](../../../references/slice-completion.md)). No
 edit, no commit, no branch checked out — the switch to a newer tip is the only write it takes.
 The branch the first switch leaves behind stays standing: nothing here deletes it.
+
+**One tree, every base.** An epic landing on another base is read through that base's ref
+(below), never by moving the tree onto it. The master's record keeps a landings line per base the
+project's work lands on ([`../../../references/master-record.md`](../../../references/master-record.md)) —
+two for a base taking both local merges and change requests, `<branch>@` and `<remote>/<branch>@`:
+each event runs the block below once per line — `--move` only for the tree's own base, the others
+measured with it dropped — and a landing it names is taken into the ledger of every epic whose
+batch it carried or whose ground it touched, and into the record's `orders` where an order's.
 
 Only this session's own linked worktree moves, and only while no other session stands in it
 ([`../../../references/claude-worktrees.md`](../../../references/claude-worktrees.md)): nothing
@@ -21,22 +28,24 @@ its first report.
 ## Moving it
 
 First in every event of the master's loop, before anything in it is read — a report of a landing
-among them — and on assuming the role, and first after a restart or a compaction. Where the base has not moved, the answer is `already`.
+among them — and on taking the role, and first after a restart or a compaction. Where the base has not moved, the answer is `already`.
 
 ```bash
 BASE="$(cat <<'NAME'
-<the branch the ledger's pins name — before any pin, the base the assignment named, else the default branch>
+<the branch of the record's landings line this run reads — the project's default branch for the tree's own>
 NAME
 )"
-LOCAL='<yes where the epic completes in local mode, no otherwise>'
-SINCE='<the commit the epic ledger's header says landings are taken up to — else its pin's sha; empty before either>'
+LOCAL='<yes for a landings line of the form <branch>@ (local merges), no for <remote>/<branch>@>'
+MOVE='<yes for the base the tree stands on, no for every other line>'
+SINCE='<the commit that landings line names — else the oldest pin of an open wave on this base; empty before either>'
 S="<plugin root>/skills/master-session/scripts/master-tree.mjs"; A=(); [ -n "$SINCE" ] && A=(--since "$SINCE")
 R="$(node "<plugin root>/scripts/resolve-base.mjs" --base "$BASE")"; printf '%s' "$R" | jq '{base, reason}'
 REF="$(printf '%s' "$R" | jq -r 'if .base.current and .base.sharesHistory then .base.ref else "" end')"
 NAME="$(printf '%s' "$R" | jq -r .base.name)"
 if [ -z "$REF" ]; then echo "no current base: the resolver's answer above says why"
-elif [ "$LOCAL" = yes ]; then node "$S" --ref "refs/heads/$NAME" --contains "$REF" "${A[@]}" --move
-else node "$S" --ref "$REF" --landings-base "$NAME" "${A[@]}" --move; fi
+else [ "$MOVE" = yes ] && A+=(--move)
+  if [ "$LOCAL" = yes ]; then node "$S" --ref "refs/heads/$NAME" --contains "$REF" "${A[@]}"
+  else node "$S" --ref "$REF" --landings-base "$NAME" "${A[@]}"; fi; fi
 ```
 
 The resolver's outcomes are
@@ -49,6 +58,7 @@ answer means here:
 | `silent`, with `base.remote` null and several remotes named in `base.reason` | which remote carries the base is the user's to name: ask |
 | `gone` | nobody carries the base's name: stop, and settle the base with the user before the ledger records another |
 | `base.sharesHistory` false, or null | refused, or unknown: stop, saying which |
+| `base.remote` other than the remote the landings line names | not that line's base: nothing is read for it, and which remote carries it goes to the user |
 | `read: false` | nothing was measured: `reason` goes to the user, and nothing moves |
 | `linked: false` | the main checkout: move nothing, read through refs only |
 | `movable: false` | what stands — another session in the tree (`others`), the `dirty` entries, the `ownWork` commits, an operation `inProgress`, a local parent that lags — goes to the user, recommendation first, and not again while it stands unchanged; clearing it is theirs, and until then the tree is read through refs only |
@@ -56,9 +66,9 @@ answer means here:
 | `move: "dirty"`, `"refused"` or `"unread"` | `moveError` goes to the user, with where `head` stands and what `dirty` lists; nothing else is tried |
 | the tree did not move | what this event reads, it reads through `ref.sha` — the tip just refreshed — never through `head`; through `contains.sha` where `contains.held` is false |
 | `since.to`, with `landedCount` 0 | nothing landed since the mark |
-| `since.to`, with landings | `landings` sorts them, oldest first — by the change request this checkout's forge names for each commit, a commit to a landing in `local` mode. Each landing the ledger does not record is one the master's loop takes, reported or not — a `request` by its `number`, a `push` or a `commit` read at its `tip`. What it could not settle — an `unsure` landing and its `requests`, an `unread` one with `forge.reason`, a range read no further than its count (`commits`, with `reason`), the whole range where `landings.read` is false — goes to the user as an expectation, recommendation first. Once every landing is in the ledger or in that expectation, the header's mark moves to `since.to`. A reported landing neither the ledger records nor this answer names is answered as not on the base yet where `complete` is true — and joins that expectation where it is not |
-| `since` null | run with no mark: the header's mark is set to the tip this event reads |
-| `since.held` false | the base no longer holds the mark — rewritten past it: to the user, and the mark moves only on their word |
+| `since.to`, with landings | `landings` sorts them, oldest first — by the change request this checkout's forge names for each commit, a commit to a landing in `local` mode. Each landing the ledger does not record is one the master's loop takes, reported or not — a `request` by its `number`, a `push` or a `commit` read at its `tip`. What it could not settle — an `unsure` landing and its `requests`, an `unread` one with `forge.reason`, a range read no further than its count (`commits`, with `reason`), the whole range where `landings.read` is false — goes to the user as an expectation, recommendation first. Once every landing is in a ledger or in that expectation, that base's landings line moves to `since.to`. A reported landing neither the ledger records nor this answer names is answered as not on the base yet where `complete` is true — and joins that expectation where it is not |
+| `since` null | run with no mark: that base's landings line is set to the tip this event reads |
+| `since.held` false | the base no longer holds the mark — rewritten past it: to the user, and the line moves only on their word |
 | `since.reason`, `held` not false | this event's landings are untold: said so; the mark stays, and the next event asks from it |
 
 ## Reading

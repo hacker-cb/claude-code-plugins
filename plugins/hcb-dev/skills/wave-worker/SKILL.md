@@ -42,8 +42,7 @@ holds, and what it stops is named in the return as the gap it is.
    composed there already. Set exactly that string, and take the step without first
    establishing what this session wears: re-setting a title already worn changes
    nothing, and what a channel answers is evidence about the address, never about
-   the title (`session-comms.md`). Where the order carries a `Session group:` and the host offers sidebar groups, file
-   this session into that group — itself, never another.
+   the title (`session-comms.md`).
 2. **Stand where the order says.** Verify this session is in a worktree of its
    own, not the shared main checkout — and where it is not, have Claude Code make
    one for this session and stand in it, unless the order says the host made it

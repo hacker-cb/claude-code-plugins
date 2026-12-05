@@ -42,8 +42,7 @@ and the calls the host makes for it [`../../references/host.md`](../../reference
   tip its predecessor's landing left.
 - **Read this session's own name** as the channels show it, never assumed from
   what this session set, before it goes into the `Master:` slot
-  (`session-comms.md`); the `Session group:` slot takes the group the epic's
-  ledger header records, and the order names three coordinates — the epic's
+  (`session-comms.md`); the order names three coordinates — the epic's
   ledger, this wave's ledger, and the wave's issue its returns go to
   ([`../../references/epic-structure.md`](../../references/epic-structure.md)),
   all three standing before any batch goes out — save the wave an epic still in
@@ -74,11 +73,14 @@ and the calls the host makes for it [`../../references/host.md`](../../reference
   are the steps below settling it, named in that report. A correction that moves an
   issue between batches, or changes which batches the wave holds, goes back to the
   user as an ask that **holds the wave**.
-- **Settle each batch's merge authority** from the epic's policy
+- **Settle each batch's merge authority** from the project's in the master's record, as the
+  epic's line there narrows it — or carries it, where a migration marked it so
+  ([`../../references/epic-migration.md`](../../references/epic-migration.md)) —
+  and as the wave's queue narrows it for that batch, a re-issue included
   ([`../../references/slice-completion.md`](../../references/slice-completion.md);
   *An authority narrows on the way down and never widens*). Narrowing to `queued`
   is **required** wherever the plan fixes a landing order: a seam shared with
-  another batch, a batch standing on another's merge. An epic already at `ask` is
+  another batch, a batch standing on another's merge. An authority already at `ask` is
   **stricter** than `queued` and stays as it is — the landing order is then held by
   the order this session puts its questions in, never by trading a person's answer
   for the queue's.

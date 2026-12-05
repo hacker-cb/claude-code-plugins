@@ -35,7 +35,7 @@ under a coordinating session it is that session. **Absent** reads as `ask` in `r
 the default-branch stop below guards the one merge that consent does not cover. That fallback is
 addressed to the user, which is why an order or a caller handing work on names its addressee
 outright: fall back there and a batch's question reaches its own user instead of the session
-running the epic.
+mastering the project.
 
 Completion is **not** handed a `coverage` signal — it runs only after the gate has passed, so it
 carries the gaps it completed past — every gap the gate reported without stopping on it, and any

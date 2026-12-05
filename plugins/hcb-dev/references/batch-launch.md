@@ -19,14 +19,14 @@ First that answers, in this order — each a capability of `host.md`'s:
 | chip | the host can **offer** a start | the user's click |
 | paste | always | the user, by hand |
 
-The user's word overrides the way — for the epic, for one wave, or for one batch, the narrowest
+The user's word overrides the way — for the project, an epic, a wave or a batch, the narrowest
 standing; each lands in the ledger it belongs to ([`wave-ledger.md`](wave-ledger.md)). A way the
 word names that does not answer here is not swapped for another: it goes to the user.
 
 **Model, effort and profile.** A launched batch runs on the model and effort this session runs on,
 under the profile the host picks — the one with the most of its limits left among those this
-session may hand work to. The user's word names another model, effort or profile, for the epic, a
-wave or a batch, and it is named at the start. For a chip, a model or effort the word names is set
+session may hand work to. The user's word names another model, effort or profile, for the project,
+an epic, a wave or a batch, and it is named at the start. For a chip, a model or effort the word names is set
 on the batch's session once its start report names it, where the host can **run at** one after the
 start. The start report says what the batch actually runs at either way, and a difference from the
 record goes to the user in a line.
@@ -69,8 +69,8 @@ batch's title in backticks, that its session was restored, the name of the maste
 and to go on from where it stopped — reading the ledgers and its own transcript, its order among it,
 before it acts. One whose folder is gone cannot run until it is back, which goes to the user.
 A launch record an earlier version wrote — one carrying a host's id, or naming an agterm
-session — is handled as `host.md` says. An epic's header that
-recorded no word on closing keeps its batches' sessions until the user gives one.
+session — is handled as `host.md` says. A master's record whose launch defaults hold no word on
+closing keeps the batches' sessions until the user gives one.
 
 ## Archiving it
 

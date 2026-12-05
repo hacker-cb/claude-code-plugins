@@ -239,9 +239,9 @@ work is **done** — not how the ask is worded.
   the same value, closed ones included.
   Once the hygiene you approved has run, it reads back what actually changed and
   hands the layout on: to the session holding the wave ledger where one stands
-  over the slice, else to one master session over the cut you take — with the
-  epic that master hangs on, and the themes it leaves named as the epics that
-  follow rather than masters to run beside it. A layout of one batch nothing
+  over the slice, else to the project's master as an epic it opens over the cut
+  you take — the themes it leaves named as further epics that master may run
+  beside it, never as masters of their own. A layout of one batch nothing
   holds goes to `implementation-workflow` instead, and carries no epic.
   Titles the session by the slice it surveys, per
   `references/session-naming.md`. Scales by fanning readers out as subagents,
@@ -256,16 +256,28 @@ wave is the set of batches its gate releases — together, or one at a time wher
 the plan stages them.
 
 - **`master-session`** — `/hcb-dev:master-session`
-  The coordinating role itself: assume it on assignment (title the session per
-  `references/session-naming.md`, file the umbrella where none exists, hang the
-  epic's own issues under it so the forge counts what is done, label it `epic`
-  and file its sessions into one sidebar group per `references/epic-structure.md`,
-  open the epic's ledger on it), put every fork the plan will stand on to you first,
+  The master of a project: one session per project, titled `[master] <PROJECT>`
+  once and never renamed by a skill, running any number of epics — none, one or
+  several at once — and standalone orders beside them. Its project-level state —
+  the authorities you give it, the launch defaults, the landings it has taken per
+  base, the epics and orders it runs — lives in the master's record per
+  `references/master-record.md`; an epic or an order only narrows those
+  authorities. Taking the role, opening an epic and closing one are separate
+  procedures in
+  [`skills/master-session/references/project-role.md`](skills/master-session/references/project-role.md):
+  taking it settles the title, the record and the tree and checks that the
+  project has no other master; opening an epic files its umbrella where none
+  exists, hangs the epic's own issues under it so the forge counts what is done,
+  labels it `epic` per `references/epic-structure.md`, opens its ledger and gives
+  it a line in the record; closing one returns the role to whatever else it runs,
+  never ends it. A master still keeping its state in its epics' headers takes a
+  record per `references/epic-migration.md`. Inside an epic it puts every fork the
+  plan will stand on to you first,
   write each answer into the issues it changes, then draw the split per
   `references/wave-planning.md` on those bodies and
-  get the user's word on the table — the epic's merge authority, the way its
-  batches go out and whether it closes the sessions it accepted settled with
-  it, and each wave's own issue filed on it, labelled `wave`, with a ledger of its own
+  get the user's word on the table — the project's merge authority and the way its
+  batches go out settled with it where the record holds none yet, and each wave's
+  own issue filed on it, labelled `wave`, with a ledger of its own
   and the wave's issues hung under it per `references/wave-issue.md` — launch
   through `wave-dispatch`, then run the
   loop — answering batch questions only after re-verifying them through a pinned revision,
@@ -273,20 +285,20 @@ the plan stages them.
   an executed tracker edit moved in the slice, keeping the epic's own wave table
   level with every redraw, and opening each wave as its gate clears. Never takes
   a merge itself — that is the batch's, and a landing that arrived some other way
-  reaches the batch before anything else is sent. Closes the epic with a final
-  comment and offers its session group for deletion; an epic it finds without its
-  label gets it on the spot.
+  reaches the batch before anything else is sent. Closes an epic with a final
+  comment; an epic it finds without its label gets it on the spot.
   Reports as `references/report-format.md` and `references/report-blocks.md` fix
   them: a wave report when a wave moves, an ask that blocks work appears,
   something departs from what you approved, a batch is withdrawn or fails, the
   session recovers from a restart — and the final report at the end — each ending in the block that carries everything waiting on
   you, where anything does, while an event that changes nothing for you gets a
   line instead of a report.
-  Recovers after a restart from the ledger before the live registry, resuming a
+  Recovers after a restart from the record and the ledgers before the live registry, resuming a
   batch it launched whose session is gone. It does not
   build batches itself, and hands a change you ask of it to a session that does.
-  Its own tree stands detached on the base and moves onto the newest tip first in
-  every event, which is how it learns of a landing nobody reported; it
+  Its own tree stands detached on the project's default base and moves onto the newest tip
+  first in every event, every other base the record carries measured beside it, which is how
+  it learns of a landing nobody reported; it
   reads through a pinned revision, and runs anything — tests, a build, a probe — in
   an isolated subagent:
   [`skills/master-session/references/master-tree.md`](skills/master-session/references/master-tree.md).
@@ -294,7 +306,7 @@ the plan stages them.
   [`skills/master-session/scripts/master-tree.mjs`](skills/master-session/scripts/master-tree.mjs):
   the main checkout is never moved, and another session in the tree, an uncommitted change,
   a commit no remote holds or an operation left half done stops the move rather than being
-  stashed, reset or stranded. What landed since the mark its ledger keeps is sorted into
+  stashed, reset or stranded. What landed since the mark its record keeps per base is sorted into
   landings by
   [`skills/master-session/scripts/landings.mjs`](skills/master-session/scripts/landings.mjs):
   the forge names the change request each commit belongs to, so a rebase-merge's commits are
@@ -585,12 +597,13 @@ the run to ask the user.
   whatever starts, reaches, reads or archives another session, or puts an ask
   before its person.
 - [`references/session-naming.md`](references/session-naming.md) — the names
-  sessions are found by. Read by whatever titles a session or coins a batch id.
+  sessions are found by — a master's `[master] <PROJECT>`, set once, among them. Read by
+  whatever titles a session or coins a batch id.
 - [`references/wave-planning.md`](references/wave-planning.md) — splitting an epic
   into batches and waves. Read by whatever partitions work into parallel sessions.
 - [`references/wave-ledger.md`](references/wave-ledger.md) — the master's durable
-  state: the epic's ledger and each wave's. Read on every event they record, and first
-  after any restart.
+  state: how every ledger is kept — the master's record, an epic's and a wave's — and what
+  an epic's and a wave's hold. Read on every event they record, and first after any restart.
 - [`references/master-record.md`](references/master-record.md) — the master's record:
   a project's coordinating state on one issue labelled `master` — its authorities, the epics
   it runs, the standalone orders it has out, and what no epic owns — and how it is found and
@@ -604,10 +617,11 @@ the run to ask the user.
   word that approves its plan, the work hung under it, counted, closed. Read whenever a wave
   opens, takes an issue or closes.
 - [`references/epic-migration.md`](references/epic-migration.md) — an epic whose ledger is
-  still in format 1, rebuilt once a wave closes and none runs. Read by a master holding one.
+  still in format 1, rebuilt once a wave closes and none runs; and a master still keeping its
+  state in its epics' headers, which takes a record at once. Read by a master holding either.
 - [`references/epic-structure.md`](references/epic-structure.md) — an epic's shape:
-  the plugin's own `epic` and `wave` labels, the umbrella's title and body, how it
-  closes, and the sidebar group its sessions share. Read by whatever files, labels,
+  the plugin's own `epic`, `wave` and `master` labels, the umbrella's title and body, and how it
+  closes. Read by whatever files, labels,
   closes or lists an epic.
 - [`references/report-format.md`](references/report-format.md) — how everything
   reported to you looks: a line or a report, the bold first line counting what
@@ -618,7 +632,7 @@ the run to ask the user.
   of that block. Read wherever work is reported to you.
 - [`references/report-blocks.md`](references/report-blocks.md) — the blocks a
   report is built from, in the order they stand, what each holds, and which ones
-  each occasion carries: a wave report while an epic runs, the final report once a
+  each occasion carries: a wave report from a master, the final report once a
   run is done. Read beside `report-format.md`.
 - [`references/issue-currency.md`](references/issue-currency.md) — whether an
   issue is still true of the tree, and the four verdicts that say so. Read

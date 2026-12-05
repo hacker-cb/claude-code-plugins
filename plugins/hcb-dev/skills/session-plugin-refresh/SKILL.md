@@ -166,11 +166,12 @@ nothing diverges" are different answers, and neither is written as the other.
 Write the version this run **reconciled against** — the one at `read_root`, which
 is not always the one the session is still running — into whatever durable record
 this session keeps, so the next refresh has a floor rather than a guess and hands
-it back as `--floor`: for a coordinating session
-that is the ledger header
-([`../../references/wave-ledger.md`](../../references/wave-ledger.md)), for a
-session driving a plan it is the plan document, and for one keeping neither the
-report is the record.
+it back as `--floor`: for a master that is its record's header
+([`../../references/master-record.md`](../../references/master-record.md)) —
+one still keeping its state in its epics' headers takes a record first
+([`../../references/epic-migration.md`](../../references/epic-migration.md)) —
+for a session driving a plan it is the plan document, and for one keeping
+neither the report is the record.
 
 ## Reference files
 
@@ -178,4 +179,5 @@ report is the record.
 - [`../../references/report-format.md`](../../references/report-format.md)
 - [`../../references/report-blocks.md`](../../references/report-blocks.md)
 - [`../../references/session-comms.md`](../../references/session-comms.md)
-- [`../../references/wave-ledger.md`](../../references/wave-ledger.md)
+- [`../../references/master-record.md`](../../references/master-record.md)
+- [`../../references/epic-migration.md`](../../references/epic-migration.md)

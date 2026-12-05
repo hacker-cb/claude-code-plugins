@@ -1,20 +1,20 @@
-# An epic's shape — its labels, its title and body, how it closes, and its session group
+# An epic's shape — its labels, its title and body, and how it closes
 
-Read by whatever files, labels, titles, closes or lists the epic a coordinating session runs.
-It owns the shape that epic takes on the tracker and on the host — the two labels the plugin
-brings, how the umbrella issue is titled and written, how it closes, and the group its
-sessions share — so every epic is found the same way whichever session ran it. What its ledgers
-hold is [`wave-ledger.md`](wave-ledger.md)'s, and each wave's issue — filed, hung, closed —
-[`wave-issue.md`](wave-issue.md)'s.
+Read by whatever files, labels, titles, closes or lists an epic a master runs, or labels its record.
+It owns the shape that epic takes on the tracker — the labels the plugin brings, how the umbrella
+issue is titled and written, and how it closes — so every epic is found the same way whichever
+session ran it. What its ledgers hold is [`wave-ledger.md`](wave-ledger.md)'s, and each wave's
+issue — filed, hung, closed — [`wave-issue.md`](wave-issue.md)'s.
 
 ## The labels
 
-Two labels belong to the plugin's own process, spelled the same in every repository:
+Three labels belong to the plugin's own process, spelled the same in every repository:
 
 | label | colour | description | on |
 |---|---|---|---|
 | `epic` | `d93f0b` | An epic run by a coordinating session: the issue its wave ledger hangs on | the umbrella issue — only one a ledger hangs on |
 | `wave` | `f9d0c4` | One wave of an epic: its plan, its ledger and its batches' returns | each wave issue |
+| `master` | `5319e7` | The master's record of this repository: the project's coordinating state | the one issue the record hangs on ([`master-record.md`](master-record.md)) |
 
 They are **not classification roles** ([`classification.md`](classification.md)): they say where
 an issue stands in the coordination, never its kind of work, component or priority, and a reading
@@ -22,11 +22,12 @@ of a slice's roles, cardinality or tiers reads past them — **unless the reposi
 already gives the name a role**. Then that label is read as the set reads it, and applying it is
 a classification edit like any other, which goes to the user. The epic is classified as the
 parent it is — its kind of work and queue labels, as the user gives them; a wave issue carries
-`wave` alone.
+`wave` alone, and the record's issue `master` alone.
 
 **The role assignment authorizes them**, as it authorizes filing the umbrella: the master
-creates either label where the repository lacks it and applies `epic` to its own epic and
-`wave` to its own waves — nothing wider. Renaming or deleting one stays the user's.
+creates any of them where the repository lacks it and applies `epic` to its own epics, `wave` to
+their waves and `master` to its record's issue — nothing wider, and none whose name the
+repository's own set already gives a role, as above. Renaming or deleting one stays the user's.
 
 **Read the name, create it, then apply it** — never apply a name first
 ([`forge-behaviour.md`](forge-behaviour.md)). A label of that name already in the set — on GitLab
@@ -34,7 +35,7 @@ one the group passes down counts — is the label, whatever colour it has.
 
 ```bash
 # From a checkout of the epic's own repository, as every command here.
-LABEL="<epic | wave>"; COLOUR="<its colour>"; DESC="<its description>"; N="<the issue>"
+LABEL="<epic | wave | master>"; COLOUR="<its colour>"; DESC="<its description>"; N="<the issue>"
 F="$(mktemp)"; printf '["%s"]' "$LABEL" > "$F"; W="<plugin root>/scripts/label-write.mjs"
 # GitHub — created only where the read answers 404; any other failure is unread, never absent
 HOST="$(gh repo view --json url --jq '.url | split("/")[2]')"   # this checkout's, not gh's default
@@ -51,8 +52,8 @@ fi && node "$W" --number "$N" --kind issue --forge glab --add "$F" | jq -e '., .
 
 ## The title and the body
 
-The umbrella is titled `Epic: <topic>`, the word `Epic` written in the tracker's language — the
-topic is the master's own ([`session-naming.md`](session-naming.md)). Its body is written for
+The umbrella is titled `Epic: <topic>`, the word `Epic` written in the tracker's language and the
+topic shaped as [`session-naming.md`](session-naming.md)'s `<topic>`. Its body is written for
 people and kept current by the master at every wave's opening and closing:
 
 ```text
@@ -74,7 +75,7 @@ index of archives (`wave-ledger.md`).
 
 | marker | opens |
 |---|---|
-| `<!-- wave-ledger -->` | a ledger, the epic's or a wave's; inside it, `<!-- wave-ledger-format: <n> -->` and each `<!-- wave-section: <name> -->` |
+| `<!-- wave-ledger -->` | a ledger — the master's record, an epic's or a wave's; inside it, `<!-- wave-ledger-format: <n> -->` and each `<!-- wave-section: <name> -->` |
 | `<!-- wave-journal-<n> -->` | an archive of the ledger; `<!-- wave-journal-kind: journal -->` its second line where `ledger.mjs` opened it |
 | `<!-- wave-slice -->` | the graph of the slice's links a refresh leaves, rewritten whole each time |
 | `<!-- wave-return <epic>/<id> -->` | a batch's return on its wave's issue, one per batch, a later word to it edited into it |
@@ -102,25 +103,10 @@ gh issue close "$N" --reason "$REASON"
 glab issue close "$N"
 ```
 
-## The session group
-
-Where the host offers sidebar groups — the desktop app's Code tab — an epic's sessions share one,
-named `<owner>/<repository> #<epic> — <topic>`, and the ledger header
-records that name — or `none` where the host offers no groups, and nothing is looked for:
-
-- **The master** lists the groups, takes the one of exactly that name where it stands, creates
-  it where it does not, and files itself into it (`list_groups`, `create_group`,
-  `move_sessions` with `self`).
-- **A batch** files itself into the group its order names (`list_groups`, `move_sessions` with
-  `self`) — never another session, and never a group of its own making.
-- **At the epic's close** the master offers the user to delete the group or keep it; it is
-  deleted only on their word.
-
 ## An epic in an older shape
 
-A master holding an epic without the `epic` label, or whose ledger header records no session
-group, not even `none` — on assuming the role, after a restart, or once the plugin moved under it — brings it up
-there and then: the labels as above, and the group, its name going into the header. A ledger in
+A master holding an epic without the `epic` label — on assuming the role, after a restart, or once
+the plugin moved under it — brings it up there and then: the labels as above. A ledger in
 format 1 is rebuilt later, at the point [`epic-migration.md`](epic-migration.md) names.
 
 ## Listing the open epics
