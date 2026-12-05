@@ -23,10 +23,10 @@ Separator ` — ` throughout, em dash. `[master]` stands first, ahead of the
 identifier, in that spelling and those brackets whatever language the rest is in;
 a master's title carries no epic and no topic. A batch needs no marker — the `/` is one.
 
-The standalone shape titles a session belonging to no epic: an investigation
-dispatched on its own, one someone will come back to by message, one simply running
-its own work. Where an order expects its answer over the wire, the order says which
-title to answer ([`order-anatomy.md`](order-anatomy.md)).
+The standalone shape titles a session belonging to no epic: a master's standalone order, an
+investigation dispatched on its own, one someone will come back to by message, one simply running
+its own work. Where an order expects its answer over the wire, the order says which title to
+answer ([`order-anatomy.md`](order-anatomy.md)).
 
 Examples: `[master] Claude Code Plugins`,
 `841/P — DX odds and ends (#896, #881, #877, #870)`, `514 — OCC acceptance`,
@@ -134,17 +134,17 @@ stands there stays.
   it under that title. Later messages match on it until the receiver's start report says what
   it answers to — the two part company where a host hands back a variant (`session-comms.md`).
 - **A worktree a session names for itself, or its launcher names for it, leads with its title's id** —
-  `<epic>-<id>` for a batch, `<repository>-master` for a master, named for the repository rather
-  than for a `<PROJECT>` in free words. A hyphen where the title has a slash, and
-  one for each comma between numbers, the space after it going into the same hyphen
-  — a ref is a path, and a prefix match reads two spellings as one name. The role
-  marker's brackets stay out of a ref, being shell glob characters. One the host
-  generated is left alone.
+  `<epic>-<id>` for a batch, `<tasks | nickname>` for a standalone order, `<repository>-master` for
+  a master, named for the repository rather than for a `<PROJECT>` in free words. A hyphen where
+  the title has a slash, and one for each comma between numbers, the space after it going into the
+  same hyphen — a ref is a path, and a prefix match reads two spellings as one name. The role
+  marker's brackets stay out of a ref, being shell glob characters. One the host generated is left alone.
 - **A plan-doc a session keeps for itself is named for its repository and its title's
   identifier**, in that same ref form, under `$HOME/.claude/plans` — literally, so a session
   resumed under another configuration finds it — where the identifier alone would collide. Its first line names the checkout it was written for, and a
   writer finding another checkout's there adds its own to the name rather than overwriting it.
-- **In a wave, the order's tag is `<epic>/<id>`** — no separate tag is coined
+- **A master's order is tagged by its title's id** — `<epic>/<id>` in a wave, `<tasks | nickname>` for
+  a standalone order, unique among the orders its record lists — and no separate tag is coined
   (`order-anatomy.md`).
 - **A branch takes none of this.** It is named for the change it carries
   ([`branch-naming.md`](branch-naming.md)) and outlives the epic that scheduled it.

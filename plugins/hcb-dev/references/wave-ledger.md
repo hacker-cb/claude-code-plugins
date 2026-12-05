@@ -9,7 +9,7 @@ restart recovery independent of its context window — the "session's own record
 Each is one comment, opened with its issue and edited in place, carrying `<!-- wave-ledger -->`
 ([`epic-structure.md`](epic-structure.md)): **the master's record** on the project's `master` issue
 ([`master-record.md`](master-record.md)), **the epic's** on the umbrella, and **a wave's** on that
-wave's issue ([`wave-issue.md`](wave-issue.md)). A wave order names the epic's and the wave's, so a
+wave's issue ([`wave-issue.md`](wave-issue.md)). Orders name the ledgers they stand under, so a
 batch reads the standing constraints and its own row itself. The issues' *bodies* stay human; the
 ledgers are the working state, never copies of them.
 

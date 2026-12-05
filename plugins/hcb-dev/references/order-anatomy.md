@@ -47,7 +47,8 @@ a receiver told only what is known treats the rest as known.
   form the receiver can check itself against. Code is one kind; recorded
   tracker state (issues rewritten, a decision written into a body) and a
   verdict with its evidence are deliverables too — a verdict naming the
-  revision its evidence was read at, in the base pin's form.
+  revision its evidence was read at, in the base pin's form; a recommendation
+  on a fork is such a verdict, landing nothing.
 - **The completion mode**, in the vocabulary of
   [`slice-completion.md`](slice-completion.md). Settling it here is what stops
   the receiver's planning gate asking for it; an order that lands nothing in
@@ -66,7 +67,10 @@ a receiver told only what is known treats the rest as known.
   workflow the order names owns it, and a fact a batch reported about a base
   goes in as that fact
   ([`invariants.md`](invariants.md), *Configuration predicts nothing; read the
-  result*).
+  result*). Where the writer keeps standing constraints in a ledger — a master's
+  record ([`master-record.md`](master-record.md)), an epic's — the order names
+  each one's coordinate rather than copying it, so what holds for the project
+  reaches every order.
 - **The closing act** — never empty: the return of
   [`order-return.md`](order-return.md), or a named end state with nothing coming
   back. A return travelling by message also carries the address to answer — the
@@ -81,10 +85,11 @@ a receiver told only what is known treats the rest as known.
 ## The tag
 
 Coin one naming the subject, unique among the orders this session has out — except
-in a wave, where the tag is the batch's own `<epic>/<id>`
-([`session-naming.md`](session-naming.md)) and none is coined. It goes in the first
-line beside the ask, and into the writing session's own record together with the
-ask and the deliverable expected back.
+for a master's order, tagged by its title's identifier — `<epic>/<id>` in a wave, the
+standalone `<tasks | nickname>` beside it ([`session-naming.md`](session-naming.md)) —
+where none is coined. It goes in the first line beside the ask, and into the writing
+session's own record together with the ask and the deliverable expected back — a
+master's, its record's `orders` row or its wave's batch row.
 
 ## More than one order
 

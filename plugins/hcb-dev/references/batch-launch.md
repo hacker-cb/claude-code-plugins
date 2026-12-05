@@ -1,7 +1,9 @@
-# How a master session starts its batches
+# How a master session starts its batches and standalone orders
 
-Read by the session coordinating an epic, wherever a batch goes out, comes back after a
-restart, or ends. It owns the launch: the way a batch goes out, what it runs at and under,
+Read by the session mastering a project, wherever a batch of a wave or a standalone order goes
+out, comes back after a restart, or ends — "a batch" below is either, and "its row" the wave's
+ledger row or the master's record's `orders` row ([`master-record.md`](master-record.md)). It
+owns the launch: the way a batch goes out, what it runs at and under,
 what its launch records, and when it is read, woken and archived. What the order says differs by
 the way it went out, and that is
 [`../skills/wave-dispatch/references/wave-order.md`](../skills/wave-dispatch/references/wave-order.md)'s.
@@ -40,8 +42,9 @@ read there holds a launch back.
 ## Launching
 
 One start per batch, its prompt the wave order whole, its title the string in backticks on the
-order's first line, its worktree made on a branch `<epic>-<id>` and cut from a base of its own
-rather than the wave's pin — which is why the order has the batch cut its own branch.
+order's first line, its worktree made on a branch `<epic>-<id>` — a standalone order's tag in ref
+form ([`session-naming.md`](session-naming.md)) — and cut from a base of its own rather than the
+order's pin — which is why the order has the batch cut its own branch.
 
 A batch is never launched twice: one whose row already holds a launch record, or whose branch or
 title already stands among this session's children, is read rather than launched — a launch cancelled before it started being none — and a start cut off
@@ -52,7 +55,7 @@ record**, and goes into its row before anything else is sent; a start report arr
 for that write, the answer being already in hand. **The record carries no session id**: the master
 finds the batch by the worktree and branch it records whenever it calls the host about it
 (`host.md`). A refusal starts
-nothing and names its reason. A branch `<epic>-<id>` that already stands is a batch launched before,
+nothing and names its reason. A launch branch that already stands is a batch launched before,
 or what one left: read, never launched over. A bound on the children standing is met by archiving
 the accepted batches first (below); any other refusal goes to the user as it came.
 
@@ -64,7 +67,7 @@ concluded about it.
 
 A host that carries its sessions across its own restart never has a batch launched again for
 having been out of sight. One that stopped short of `accepted` runs again on a message
-([`session-comms.md`](session-comms.md)): one paragraph in the epic's language, carrying the
+([`session-comms.md`](session-comms.md)): one paragraph in the language of the tracker, else of the order, carrying the
 batch's title in backticks, that its session was restored, the name of the master it reports to,
 and to go on from where it stopped — reading the ledgers and its own transcript, its order among it,
 before it acts. One whose folder is gone cannot run until it is back, which goes to the user.

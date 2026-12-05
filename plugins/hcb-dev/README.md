@@ -209,7 +209,8 @@ work is **done** — not how the ask is worded.
   it did *not* check is named beside them. Settles every slot of
   [`references/order-anatomy.md`](references/order-anatomy.md) and ends in a
   closing act that is never empty. A question is not dispatched at all: that is a
-  subagent or a workflow in the session that has it.
+  subagent or a workflow in the session that has it. A master session's own
+  orders go out through `wave-dispatch` instead.
 - **`session-handoff`** — `/hcb-dev:session-handoff`
   What this session **finished**, in whatever form the result took — code on a
   branch or in a change request, an investigation that changed no files, issues
@@ -286,7 +287,11 @@ the plan stages them.
   level with every redraw, and opening each wave as its gate clears. Never takes
   a merge itself — that is the batch's, and a landing that arrived some other way
   reaches the batch before anything else is sent. Closes an epic with a final
-  comment; an epic it finds without its label gets it on the spot.
+  comment; an epic it finds without its label gets it on the spot. Work belonging
+  to no epic — an issue, an ad-hoc task, or an investigation that outgrew a
+  subagent and answers with a recommendation — goes out as a standalone order
+  through `wave-dispatch`, a row in the record's `orders`, launched, accepted and
+  ruled like a batch, its ground counted with every epic's.
   Reports as `references/report-format.md` and `references/report-blocks.md` fix
   them: a wave report when a wave moves, an ask that blocks work appears,
   something departs from what you approved, a batch is withdrawn or fails, the
@@ -314,8 +319,8 @@ the plan stages them.
 - **`wave-refresh`** — `/hcb-dev:wave-refresh`
   What can start right now, recomputed rather than recalled: pin and refresh the
   base and read every fact through that ref rather than through a working tree,
-  measure the ground that is occupied from three sources at once (the ledger's
-  rows, the live registry, the files every open change request touches, each
+  measure the ground that is occupied from three sources at once (the rows of
+  every epic's waves and of the record's standalone orders, the live registry, the files every open change request touches, each
   list checked against its own count) and read a zone they disagree about the
   safer way, take the delta in both its halves — what landed since the last pin,
   and what the tracker did since the moment that reading read it, links included:
@@ -335,7 +340,8 @@ the plan stages them.
   graph lives between passes, is
   [`skills/wave-refresh/references/delta.md`](skills/wave-refresh/references/delta.md).
 - **`wave-dispatch`** — `/hcb-dev:wave-dispatch`
-  Sends each batch out the way this session can: started by the master itself
+  Sends each batch — and each standalone order of the master, work belonging to no
+  epic, tagged by its standalone title — out the way this session can: started by the master itself
   as a session under it where the host can start one — on the master's model and
   effort, under the profile the host picks by the limits it has left, unless you
   name others (`references/batch-launch.md`) — as a chip where the host offers
@@ -344,7 +350,8 @@ the plan stages them.
   session is asked to wear it; what later messages match on is what its start
   report says it answers to), the
   wave order as the prompt: the slots of `references/order-anatomy.md` plus this
-  batch's boundaries, fork routing, the master's own coordinates, the start
+  batch's boundaries, fork routing, the master's own coordinates — the record
+  first, so the project's constraints reach every order — the start
   report that precedes the build, the status milestones and the return
   protocol. Pins one base for the batches sent out together and again at each step
   of a staged wave, reports held
@@ -353,7 +360,7 @@ the plan stages them.
   many batches go out at once is the plan's launch order. The launch reaches you as a wave report, led by whatever the preflight
   had to correct in the layout you approved.
 - **`wave-worker`** — `/hcb-dev:wave-worker`
-  The receiving side, governing the engagement around the build: wear the title
+  The receiving side of a batch or a standalone order, governing the engagement around the build: wear the title
   the order's first line carries, re-verify the order's premises before anything
   rests on them, report the scope it found — and the model, effort and
   configuration it runs at — to the master before the first write,
@@ -614,7 +621,7 @@ the run to ask the user.
   it runs, the standalone orders it has out, and what no epic owns — and how it is found and
   filed. Read by whatever masters a project, or finds or writes its record.
 - [`references/batch-launch.md`](references/batch-launch.md) — how a master session
-  starts its batches: the way a batch goes out — a session it starts itself, a chip, a
+  starts its batches and standalone orders: the way a batch goes out — a session it starts itself, a chip, a
   pasted order — the model, effort and profile it runs at, the launch record (no session
   id), and when a batch's session is read, woken and archived. Read
   wherever a batch goes out, comes back after a restart, or ends.

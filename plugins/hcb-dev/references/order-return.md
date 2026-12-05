@@ -52,4 +52,7 @@ to the reviewers as the explicit base. Run it here, on a tree standing on that
 work, or, where this session runs no review of its own, have the returning
 session run it; where that session has
 ended, the review goes out as an order of its own, and this one stays open until
-it returns. Then close that order, or reopen it naming what is still missing.
+it returns. Then close that order, or reopen it naming what is still missing. A
+recommendation closed this way meets the expectation naming its tag, and the fork it
+informs goes on to its addressee
+([`architecture-decisions.md`](architecture-decisions.md)) — the order decides nothing.

@@ -78,7 +78,7 @@ index of archives (`wave-ledger.md`).
 | `<!-- wave-ledger -->` | a ledger — the master's record, an epic's or a wave's; inside it, `<!-- wave-ledger-format: <n> -->` and each `<!-- wave-section: <name> -->` |
 | `<!-- wave-journal-<n> -->` | an archive of the ledger; `<!-- wave-journal-kind: journal -->` its second line where `ledger.mjs` opened it |
 | `<!-- wave-slice -->` | the graph of the slice's links a refresh leaves, rewritten whole each time |
-| `<!-- wave-return <epic>/<id> -->` | a batch's return on its wave's issue, one per batch, a later word to it edited into it |
+| `<!-- wave-return <tag> -->` | a batch's return on its wave's issue, `<epic>/<id>` its tag, or a standalone order's on its own issue, else the master's record's (`master-record.md`); one per order, a later word to it edited into it |
 | `<!-- wave-close -->` | the closing comment of a wave or of the epic |
 
 ## What the epic learns

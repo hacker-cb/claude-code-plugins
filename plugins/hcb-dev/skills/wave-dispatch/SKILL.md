@@ -1,18 +1,18 @@
 ---
 name: wave-dispatch
 description: >-
-  Turn a planned batch of work into launched parallel sessions — each started by
-  this session as a session under it where the host can start one, as a chip
-  where the host offers one, or as a fenced block to paste where neither does; the
-  wave order inside. Use when a coordinating (master) session is told
-  to launch the waves or hang chips ("запусти волны/батчи", "повесь чипы",
-  "раздай работу по сессиям"), and when a batch that went out goes stale and
-  needs re-issuing or withdrawing. Preflight pins the base and checks
-  what holds each batch — an environment blocker, an issue body a survey ruled
-  `needs rewrite`; a held batch is reported with the condition that releases it,
-  never sent out. The coordinating role around it is `hcb-dev:master-session`;
-  the receiving side of every order it writes is `hcb-dev:wave-worker`. For one
-  ad-hoc order pasted by hand use `hcb-dev:session-dispatch`; for work already
+  Turn planned work of a master session into launched sessions — a batch of a
+  wave, or a standalone order for an issue or an ad-hoc task belonging to no
+  epic — each started under this session where the host can start one, as a
+  chip where it offers one, or as a fenced block to paste; the order inside.
+  Use when the master is told to launch the waves or hang chips ("запусти
+  волны/батчи", "повесь чипы", "раздай работу по сессиям"), to send work out
+  beside the epics ("отдельным заказом", "вне эпика"); and when a batch or
+  order that went out goes stale and needs re-issuing or withdrawing. Preflight holds a batch or order whose blocker or `needs
+  rewrite` body stands, reporting what releases it. The role around it is
+  `hcb-dev:master-session`; the receiving side of every order it writes is
+  `hcb-dev:wave-worker`. For an order from a session with no master over the
+  receiver, pasted by hand, use `hcb-dev:session-dispatch`; for work already
   finished that another session receives, `hcb-dev:session-handoff`.
 ---
 
@@ -35,18 +35,19 @@ and the calls the host makes for it [`../../references/host.md`](../../reference
 ## Preflight — before any batch goes out
 
 - **Pin the base**: resolve it per
-  [`../../references/base-resolution.md`](../../references/base-resolution.md),
-  refresh it, and write the pin as `<remote>/<branch>@<sha>` — in `local` mode the
-  local parent holding its remote copy, as `<branch>@<sha>` — one pin, shared
-  by every batch sent out together. A staged wave pins again at each step, on the
-  tip its predecessor's landing left.
+  [`../../references/base-resolution.md`](../../references/base-resolution.md), refresh it, and
+  write the pin as `<remote>/<branch>@<sha>` — in `local` mode the local parent holding its remote
+  copy, as `<branch>@<sha>` — one pin, shared by every batch sent out together. A staged wave pins
+  again at each step, on the tip its predecessor's landing left; an order whose facts are the
+  tracker's alone carries none.
 - **Read this session's own name** as the channels show it, never assumed from
   what this session set, before it goes into the `Master:` slot
-  (`session-comms.md`); the order names three coordinates — the epic's
+  (`session-comms.md`); the order names four coordinates — the master's record
+  ([`../../references/master-record.md`](../../references/master-record.md)), the epic's
   ledger, this wave's ledger, and the wave's issue its returns go to
   ([`../../references/epic-structure.md`](../../references/epic-structure.md)),
-  all three standing before any batch goes out — save the wave an epic still in
-  format 1 is finishing, which runs on its one ledger
+  all four standing before any batch goes out — save the wave an epic still in
+  format 1 is finishing, which names the record and its one ledger
   ([`../../references/epic-migration.md`](../../references/epic-migration.md)).
 - **Check each batch's environment blockers** — an SDK that must be installed,
   a service that must answer. A batch whose blocker stands **does not go out**: it
@@ -112,9 +113,33 @@ One way per batch, as the preflight settled it:
 - **By hand**, where neither answers: the same order as a fenced block, one per
   batch, the delivery form of `session-prompts.md` — its row `chipped`, as a chip's is.
 
+## A standalone order
+
+The master's order for work belonging to no epic goes out as a batch does, in the order's
+standalone kind (`references/wave-order.md`), its launch a line in the master's report rather than
+a wave report. What differs:
+
+- **Its tag** is the identifier of its title's standalone shape
+  ([`../../references/session-naming.md`](../../references/session-naming.md)), kept through a
+  re-issue and never worn twice: one an order of the record already wore — a row, or an ended one's
+  journal line — or whose ref already stands as a branch takes a nickname instead. **Its row** is
+  the record's `orders` row (`master-record.md`).
+- **The preflight** runs whole save the wave's gate, round and coordinates: its zone measured
+  against the ground every running batch and order holds, in every epic; one standing on another's
+  landing going out once that landing is cleared, as a staged wave's next step does; its authority
+  the project's as its row narrows it — to `queued` where it shares a seam with work holding a head,
+  an `ask` staying as it is.
+- **Its coordinates**: the record — its comment's link, or the file `ledger.mjs --local` answers
+  where the project has no tracker; the answers to it and its return — its issue where the record's
+  repository carries one, else the record's issue, each a comment naming its tag; with no tracker,
+  the message whole, which this session archives beside the record (`ledger.mjs --append-archive`).
+- **An investigation order** lands nothing — completion and merge authority none, its deliverable a
+  recommendation with its evidence at the base pin — and the expectation it answers, in the ledger
+  whose scope the fork is, names its tag.
+
 ## The wave order
 
-One per batch, and its text is
+One per batch or standalone order, and its text is
 [`references/wave-order.md`](references/wave-order.md) — the receiver carries this
 plugin, but the order is what it reads before any of it, so that file is written to
 be read whole rather than to point.
@@ -153,15 +178,14 @@ itself carried.
 ## Afterwards
 
 The launch goes to the user as a wave report
-([`../../references/report-blocks.md`](../../references/report-blocks.md)), after the
-correction the preflight already owed them: the batches stand in its `## Where it stands`
-rows, each naming its topic, the way it went out, and the boundaries it shares and with whom — naming the plan's launch order and, for a staged wave,
-which step this is and what has to land before the next batch goes out. Record each
-batch beside its tag in the coordinating session's own record, per
-`order-anatomy.md`. A preflight that held every batch sends none out, and that
-report still goes out — each held batch carrying the condition that releases it.
-When the plan changes, withdraw the chips and the launches still waiting to start
-that it obsoleted (`host.md`), and say so.
+([`../../references/report-blocks.md`](../../references/report-blocks.md)), after the correction the
+preflight already owed them: the batches stand in its `## Where it stands` rows, each naming its
+topic, the way it went out, and the boundaries it shares and with whom — naming the plan's launch
+order and, for a staged wave, which step this is and what has to land before the next batch goes
+out. Record each batch beside its tag in the coordinating session's own record, per
+`order-anatomy.md`. A preflight that held every batch sends none out, and that report still goes out
+— each held batch carrying the condition that releases it. When the plan changes, withdraw the chips
+and the launches still waiting to start that it obsoleted (`host.md`), and say so.
 
 ## Reference files
 
@@ -173,5 +197,6 @@ that it obsoleted (`host.md`), and say so.
 - [`../../references/order-return.md`](../../references/order-return.md)
 - [`../../references/session-comms.md`](../../references/session-comms.md)
 - [`../../references/session-naming.md`](../../references/session-naming.md)
+- [`../../references/master-record.md`](../../references/master-record.md)
 - [`../../references/base-resolution.md`](../../references/base-resolution.md)
 - [`../../references/report-blocks.md`](../../references/report-blocks.md)
