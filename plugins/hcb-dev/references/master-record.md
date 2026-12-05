@@ -22,7 +22,9 @@ from any checkout or worktree of the repository and answers its path as `file.re
 checks and writes the file exactly as it does the comment — the shape, the budget, `--was` — and
 moves the journal into the file beside it ending `-journal.md`, `file.journal`, once the record
 passes its budget. It is never written any other way, and a file standing there without the ledger
-marker is a fault the script will not write over:
+marker is a fault the script will not write over — as is a journal file not opening with
+`<!-- wave-journal-1 -->` and `<!-- wave-journal-kind: journal -->`, which those two lines and
+`- archives: <!-- wave-journal-1 -->` first in the record's journal repair:
 
 ```bash
 # From any checkout or worktree of the project's repository.

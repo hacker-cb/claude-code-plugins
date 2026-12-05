@@ -176,3 +176,8 @@ master-unopened-glab	--issue 42 --forge glab --repo team/app --write --body-file
 no-ledger	--issue 42 --forge gh --write --body-file tests/suites/ledger/bodies/fmt2-small.txt	0	"labelled": null	a wave's ledger is written without reading labels: the stub answers no issue read, and a run reading one would fail
 -	--issue 42 --local	2	--issue is a forge's	a file is read without a forge, and nothing naming one is taken beside it
 -	--local --file x.md	2	name the file two ways	one file a run
+no-ledger-labelled	--issue 42 --forge gh --write --body-file tests/suites/ledger/bodies/fmt2-small.txt	0	"wrote": true|"labelled": null	a wave's ledger is written without reading labels, on an issue whose labels would answer if asked
+master-request	--issue 42 --forge gh --write --body-file tests/suites/ledger/bodies/master-small.txt	0	is a pull request|"wrote": false|NOT:create ledger	GitHub answers a pull request on the issue path, and the master's record never goes onto one whatever its labels
+master-record-unlabelled	--issue 42 --forge gh --append-archive tests/suites/ledger/bodies/account.txt	0	does not carry the master label|"wrote": false|NOT:create archive	an account rewrites the record's index, so a record on an issue without the label takes none either
+master-record	--issue 42 --forge gh --append-archive tests/suites/ledger/bodies/account.txt	0	"wrote": true|create archive 1|"labelled": true	an account goes into the master's record's archive on an issue carrying the label
+master-record	--issue 42 --forge gh --write --was 0000000000000000 --body-file tests/suites/ledger/bodies/master-small.txt	0	the ledger changed since it was read|"labelled": null	a refusal the read already settles asks the forge nothing more

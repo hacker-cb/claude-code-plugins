@@ -19,10 +19,11 @@
 // the repository's main checkout, `--file` names it, and the same reading, checks and writes run
 // over the record and the `-journal.md` file beside it — the journal file being archive 1.
 
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { coord, dirOk, hostOk, parsePages, projectPathOk, repoOk, runner, sameLabel, text, writeAll } from './lib/forge.mjs';
 import { BUDGETS, FORMAT, LEDGER_LINE, MARKER, bytes, formatOf, indexLine, journalOf, kindOf, kindsOf, lint, withIndex } from './lib/ledger-body.mjs';
 
@@ -196,30 +197,45 @@ if (opts.append !== null) {
 
 // Where the record of the repository `--repo-dir` stands in is kept without a tracker: under
 // `$HOME/.claude/plans` — pinned there, since a later session under another configuration must find
-// it — named after the main checkout, the directory holding the common git directory, so every
-// worktree of it finds one file and no other repository does. The hash is git's blob id of that
-// path, the one `git hash-object --stdin` prints for it.
+// it — named after the repository, so every worktree of it finds one file and no other repository
+// does. The repository is its main checkout, the directory holding the common `.git`; a bare
+// repository or a submodule has none, and is its common directory itself — the parent of that is
+// shared by its neighbours. The hash is the one `git hash-object --stdin` prints for that path.
 const localPath = () => {
+  const unread = (why) => { answer.reason = text(`the repository's main checkout could not be read: ${why}`); out(); };
   const r = runner(opts.dir, 'git')(['rev-parse', '--path-format=absolute', '--git-common-dir'], 60000);
-  if (!r.ok || r.out === '') { answer.reason = text(`the repository's main checkout could not be read: ${r.line()}`); out(); }
-  const root = dirname(r.out);
-  const id = createHash('sha1').update(`blob ${Buffer.byteLength(root)}\0${root}`).digest('hex').slice(0, 12);
-  return join(process.env.HOME || homedir(), '.claude', 'plans', `master-${basename(root)}-${id}.md`);
+  // One absolute path: a git too old for --path-format prints the flag back as a line of its own.
+  if (!r.ok) unread(r.line());
+  if (!isAbsolute(r.out) || /[\r\n]/.test(r.out)) unread('git answered no absolute path — it needs --path-format (git 2.31)');
+  const root = basename(r.out) === '.git' ? dirname(r.out) : r.out;
+  // A path the answer could not carry whole would send the caller to a file this run never read.
+  if (/[\u0000-\u001f\u007f]/.test(root)) unread('its path carries control characters');
+  const h = spawnSync('git', ['hash-object', '--stdin'], { cwd: opts.dir, input: root, encoding: 'utf8', timeout: 60000 });
+  const id = (h.stdout || '').trim();
+  if (h.status !== 0 || !/^[0-9a-f]{40,64}$/.test(id)) unread('git hash-object did not answer');
+  return join(process.env.HOME || homedir(), '.claude', 'plans', `master-${basename(root)}-${id.slice(0, 12)}.md`);
 };
-const JOURNAL_FIRST = /^\s*<!--\s*wave-journal-\d{1,6}\s*-->\s*$/;
+// The journal file is archive 1, and the only one: a file has no cap to make a second.
+const JOURNAL_FIRST = /^\s*<!--\s*wave-journal-1\s*-->\s*$/;
+// Through a link to where the file stands: a rename over the link would leave its target stale.
+const real = (p) => { try { return realpathSync(p); } catch { return p; } };
 // The record and its journal file, read as the comments of an issue would be: whatever stands is a
 // row, and what is absent is no row. A file standing in the shape of neither is a fault — writing
 // over it would destroy what somebody kept there by hand.
 let paths = null;
 const readFiles = () => {
-  const record = resolve(opts.local ? localPath() : opts.file);
-  const journal = record.endsWith('.md') ? `${record.slice(0, -3)}-journal.md` : `${record}-journal.md`;
-  paths = { record, journal };
-  answer.file = { record: coord(record), journal: coord(journal) };
+  const named = resolve(opts.local ? localPath() : opts.file);
+  const journal = named.endsWith('.md') ? `${named.slice(0, -3)}-journal.md` : `${named}-journal.md`;
+  paths = { record: real(named), journal: real(journal) };
+  answer.file = { record: coord(paths.record), journal: coord(paths.journal) };
   const found = [];
   for (const [id, path] of Object.entries(paths)) {
     let t = null;
-    try { t = readFileSync(path, 'utf8'); } catch (e) {
+    try {
+      // A regular file alone: a pipe would hold the read open with nobody writing into it.
+      if (!statSync(path).isFile()) { answer.reason = text(`${path} is not a regular file`); out(); }
+      t = readFileSync(path, 'utf8');
+    } catch (e) {
       if (e.code !== 'ENOENT') { answer.reason = text(`${path} could not be read: ${e.code || 'error'}`); out(); }
     }
     if (t === null) continue;
@@ -228,7 +244,7 @@ const readFiles = () => {
       answer.faults.push({ fault: 'the record file stands and carries no ledger marker', path: coord(path) });
     }
     if (id === 'journal' && !(JOURNAL_FIRST.test(first) && KIND_LINE.test(second ?? ''))) {
-      answer.faults.push({ fault: 'the journal file stands and does not open with an archive marker and its kind line', path: coord(path) });
+      answer.faults.push({ fault: 'the journal file stands and does not open with archive 1\'s marker and its kind line', path: coord(path) });
     }
     found.push({ id, body: t, url: path });
   }
@@ -523,6 +539,9 @@ const stored = answer.ledger.found ? ledgers[0].body : null;
 if (stored !== null) Object.assign(answer.format, { found: formatOf(stored), kind: kindOf(stored) });
 if (opts.dump !== null) {
   if (stored === null) { answer.reason = 'no ledger to dump'; out(); }
+  if (fileMode && [paths.record, paths.journal].includes(real(resolve(opts.dump)))) {
+    answer.reason = '--dump names the record or its journal file — dump to a file of its own'; out();
+  }
   try { writeFileSync(opts.dump, stored); }
   catch (e) { answer.reason = text(`--dump could not be written: ${e.code || 'error'}`); out(); }
 }
@@ -554,15 +573,31 @@ const host = opts.host ? ['--hostname', opts.host] : [];
 const json = (r) => { if (!r.ok) return null; try { return JSON.parse(r.out); } catch { return null; } };
 // The master's record is found by its `master` label (`references/master-record.md`): one written
 // on an issue without it is missed by the next listing, and a second record gets filed. Read where
-// the text written or checked is the record; `null` where the issue's labels did not read whole.
-const subject = body ?? stored;
-if (!fileMode && (opts.write || opts.check) && subject !== null && kindOf(subject) === 'master') {
-  const labels = json(cli(['api', ...host, issuePath], 60000))?.labels;
+// the text written, extended or checked is the record; `null` where the issue's labels did not read
+// whole. GitHub answers a pull request on the same path, and its labels are no issue's.
+const isRecord = (t) => t !== null && kindsOf(t).length === 1 && kindsOf(t)[0] === 'master';
+let aRequest = false;
+const readLabels = () => {
+  if (fileMode || answer.labelled !== null) return;
+  const issue = json(cli(['api', ...host, issuePath], 60000));
+  if (issue !== null && typeof issue === 'object' && issue.pull_request) { aRequest = true; answer.labelled = false; return; }
+  const labels = issue?.labels;
   const names = Array.isArray(labels) ? labels.map((l) => (typeof l === 'string' ? l : l?.name)) : null;
   answer.labelled = names === null || names.some((n) => typeof n !== 'string')
     ? null : names.some((n) => sameLabel(forge)(n, 'master'));
+};
+const labelled = () => {
+  readLabels();
+  if (answer.labelled === true) return;
+  refuse(aRequest ? `#${opts.issue} is a pull request — the master's record lives on an issue`
+    : (answer.labelled === false
+      ? 'the issue does not carry the master label — the record is found by it, so label the issue before writing the record there'
+      : 'whether the issue carries the master label could not be read — read it again before writing'));
+};
+if (!acting) {
+  if (opts.check && isRecord(body ?? stored)) readLabels();
+  finish();
 }
-if (!acting) finish();
 
 // Every fault holds a write save two the write itself settles: an archive of ours the ledger does
 // not list yet — an interrupted write, a closed wave moved by hand — which it indexes, and an
@@ -602,6 +637,7 @@ const place = (entry) => {
   if (current === null || !fits(current.size, size)) {
     const n = top + 1;
     if (n > 999999) return 'no archive number is left';
+    if (fileMode && n !== 1) return `the record lists archive ${top}, and the journal file holds archive 1 alone`;
     top = n;
     numbers.push(n);
     current = { n, id: null, text: fresh(n), size: bytes(fresh(n)) };
@@ -649,15 +685,13 @@ if (opts.write) {
     refuse(`the body is ${whose(kindOf(next))}, and ${fileMode ? 'the file' : 'the issue'} holds ${was.map(whose).join(' or ')}`);
   }
   if (fileMode && kindOf(next) !== 'master') refuse(`the body is ${whose(kindOf(next)) ?? 'of no one kind'}, and a file holds the master's record alone`);
-  if (!fileMode && kindOf(next) === 'master' && answer.labelled !== true) {
-    refuse(answer.labelled === false
-      ? 'the issue does not carry the master label — the record is found by it, so label the issue before writing the record there'
-      : 'whether the issue carries the master label could not be read — read it again before writing');
-  }
+  if (!fileMode && kindOf(next) === 'master') labelled();
 } else {
   if (stored === null) refuse('no ledger to index the archive');
   if (!older && !shaped(stored)) refuse(`the ledger is not format ${FORMAT}, of one kind, with a journal section to index the archive`);
   if (account.trim() === '') refuse('the account is empty');
+  if (fileMode && !isRecord(stored)) refuse('a file holds the master\'s record alone');
+  if (!fileMode && isRecord(stored)) labelled();
   // Already in an archive of ours, whole lines and all — a run that did not settle, sent again:
   // its link, not a copy.
   const whole = (t) => `\n${t.trimEnd()}\n`.includes(`\n${account.trimEnd()}\n`);
@@ -733,8 +767,9 @@ const linkOf = (c) => {
 };
 if (already) answer.write.account = { n: already.n, url: coord(linkOf({ id: already.id, html_url: archOf.get(already.n).link })) };
 if (plan.length === 0 && next === stored) { answer.write.wrote = true; finish(); }
-const scratch = mkdtempSync(join(tmpdir(), 'ledger-'));
-const done = () => rmSync(scratch, { recursive: true, force: true });
+// Made on the first forge write: a file is written beside itself.
+let scratch = null;
+const done = () => { if (scratch) rmSync(scratch, { recursive: true, force: true }); };
 // One body on the issue: a new comment, or an edit of `id` holding `before`. Every write is read
 // back from the comment itself, never from the write's own answer. A create is sent once — one that
 // answered nothing readable may stand under an id this run never saw; an edit is sent again once,
@@ -742,18 +777,34 @@ const done = () => rmSync(scratch, { recursive: true, force: true });
 // A refusal by size is the forge's answer, not transport.
 const holds = (c, t) => c?.body?.trimEnd() === t.trimEnd();
 // A file is written whole and renamed into place, a create only where no file stands and an edit
-// only over the text that was read, then read back like a comment.
+// only over the text that was read, then read back like a comment — all of it under a lock file, so
+// two runs never both pass the check and the later rename silently drops the earlier write.
 const putFile = (id, textBody, what, before) => {
   const path = what === 'ledger' ? paths.record : paths.journal;
+  const lock = `${path}.lock`;
+  try { mkdirSync(dirname(path), { recursive: true }); writeFileSync(lock, `${process.pid}\n`, { flag: 'wx' }); } catch (e) {
+    return { why: e.code === 'EEXIST' ? `${lock} holds the file — another write runs, or one stopped: remove it once none runs`
+      : `${what} could not be locked: ${e.code || 'error'}`, unsent: true };
+  }
+  try { return putLocked(path, id, textBody, what, before); } finally { try { rmSync(lock, { force: true }); } catch { /* left for the next run to name */ } }
+};
+const putLocked = (path, id, textBody, what, before) => {
   const readNow = () => { try { return readFileSync(path, 'utf8'); } catch (e) { return e.code === 'ENOENT' ? null : undefined; } };
   const now = readNow();
   if (now === undefined) return { why: `${what} could not be read before writing it`, unsent: true };
   if (id ? now === null || now.trimEnd() !== before.trimEnd() : now !== null) {
     return { why: `${what} changed since it was read — read it again`, unsent: true };
   }
-  const tmp = `${path}.${process.pid}.tmp`;
-  try { mkdirSync(dirname(path), { recursive: true }); writeFileSync(tmp, textBody); renameSync(tmp, path); } catch (e) {
-    rmSync(tmp, { force: true });
+  // A name nobody can hold in advance, created exclusively — never through a link standing there —
+  // and the mode of the file it replaces.
+  const tmp = `${path}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
+  try {
+    const mode = now === null ? 0o600 : statSync(path).mode & 0o7777;
+    writeFileSync(tmp, textBody, { flag: 'wx', mode });
+    chmodSync(tmp, mode);
+    renameSync(tmp, path);
+  } catch (e) {
+    try { rmSync(tmp, { force: true }); } catch { /* nothing of ours stands there to remove */ }
     return { why: `${what} could not be written: ${e.code || 'error'}`, unsent: true };
   }
   answer.write.ran.push(`${id ? 'edit' : 'create'} ${what}`);
@@ -765,8 +816,8 @@ const putFile = (id, textBody, what, before) => {
 };
 const put = (id, textBody, what, before) => {
   if (fileMode) return putFile(id, textBody, what, before);
-  const file = join(scratch, `${answer.write.ran.length}.md`);
-  try { writeFileSync(file, textBody); } catch (e) { return { why: `the body could not be staged: ${e.code || 'error'}`, unsent: true }; }
+  let file;
+  try { scratch ??= mkdtempSync(join(tmpdir(), 'ledger-')); file = join(scratch, `${answer.write.ran.length}.md`); writeFileSync(file, textBody); } catch (e) { return { why: `the body could not be staged: ${e.code || 'error'}`, unsent: true }; }
   for (let attempt = 0; ; attempt += 1) {
     const r = cli(['api', ...host, '--method', id ? (forge === 'gh' ? 'PATCH' : 'PUT') : 'POST',
       id ? commentPath(id) : (forge === 'gh' ? `${issuePath}/comments` : `${issuePath}/notes`),
