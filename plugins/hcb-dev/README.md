@@ -770,10 +770,10 @@ Per skill, on top of those:
   for the tracker's delta and the open change requests' files, and the live
   registry for who is still running. It sends nothing out itself; `wave-dispatch`
   does that.
-- **`master-session`**, **`wave-dispatch`** and **`wave-worker`**: Claude
-  Code's own cross-session tools — the chip tool for launching
-  (`spawn_task`/`dismiss_task`, the desktop app's) and, for coordination, the
-  live registry plus whichever message channel the host offers, addressed by
+- **`master-session`**, **`wave-dispatch`** and **`wave-worker`**: the host's
+  cross-session capabilities — starting a session, or offering a chip where the
+  desktop app does, for launching, and, for coordination, Claude Code's live
+  registry plus whichever message channel the host offers, addressed by
   name; each degrades along its own ladder where a tool is absent
   (fenced orders instead of chips, a line to the user instead of messages) —
   while a decision stands at its coordinate on the forge whichever of them

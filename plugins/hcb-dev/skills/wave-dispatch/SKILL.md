@@ -104,10 +104,9 @@ One way per batch, as the preflight settled it:
 
 - **As a session under this one**, started per `batch-launch.md`. Its launch record
   goes into the batch's row before anything else is sent.
-- **As a chip**, offered as `host.md` gives it: titled in the batch shape of
-  [`../../references/session-naming.md`](../../references/session-naming.md), the
-  order's first line carrying the same string, the wave order its prompt. The
-  click is the user's, and its timing with it — say so in the launch report.
+- **As a chip**, offered as `host.md` gives it, carrying the batch's title and
+  the wave order. The click is the user's, and its timing with it — say so in the
+  launch report.
 - **By hand**, where neither answers: the same order as a fenced block, one per
   batch, the delivery form of `session-prompts.md` — its row `chipped`, as a chip's is.
 
@@ -159,7 +158,8 @@ which step this is and what has to land before the next batch goes out. Record e
 batch beside its tag in the coordinating session's own record, per
 `order-anatomy.md`. A preflight that held every batch sends none out, and that
 report still goes out — each held batch carrying the condition that releases it.
-When the plan changes, withdraw the chips it obsoleted and say so.
+When the plan changes, withdraw the chips and the launches still waiting to start
+that it obsoleted (`host.md`), and say so.
 
 ## Reference files
 

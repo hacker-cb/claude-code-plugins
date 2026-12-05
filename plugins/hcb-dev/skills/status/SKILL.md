@@ -99,7 +99,7 @@ than by matching its marker again, read whole, as prose
 ([`../../references/wave-ledger.md`](../../references/wave-ledger.md)): from the epic's, its waves,
 its launch line and the expectations the user owes; from each wave's read, its batch rows, the merge
 queue and the gates. A master reads its launched batches through its host too, where that line records them —
-its children, one by its title where the listing does not hold it
+its children, one the listing does not hold found by its worktree
 ([`../../references/batch-launch.md`](../../references/batch-launch.md)): a batch still engaged
 that the tree does not show, or shows stopped or with its folder gone, stands in `## The picture`. Which waves an epic has —
 `LISTED` filled from the header and the block run again where the answer is not `complete` or has no

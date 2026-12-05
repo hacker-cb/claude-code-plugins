@@ -12,10 +12,13 @@ session asking its person stand on the same capabilities.
 each capability is taken from the first column below that answers, left to right.
 
 **No session id is written down.** An id a host's call needs is read from the host at the moment of
-the call — the parent from this session's own record, a child from the listing of this session's
-children, matched by its title — and never stands in an order, a ledger, a return or a report. What
-is recorded is what survives: the title and the worktree ([`session-comms.md`](session-comms.md)).
-The one id a report carries is the transcript's, as diagnostics, where the host gives one.
+the call — the parent from this session's own record, any other session from a listing, matched by
+its worktree or branch and, where those do not settle it, by its title, which a session or a person
+may change — and never stands in an order, a ledger, a return or a report. What is recorded is what
+survives: the title and the worktree ([`session-comms.md`](session-comms.md)). The one id a report
+carries is the transcript's, as diagnostics, where the host gives one. A launch record an earlier
+version wrote with a host's id in it is read for its title and worktree, the id at most a hint the
+listing confirms.
 
 ## The capabilities
 
@@ -28,7 +31,7 @@ The one id a report carries is the transcript's, as diagnostics, where the host 
 | **read** a session's state | `session_status`, `session_list` | — | — | ask the session itself |
 | **wake** on a counterpart | its message starts a turn here; `session_wait` | — | a wait armed for the purpose — a background run, a monitor | a person nudges it |
 | **title** itself | `session_rename` | the app's titling tool | — | the name set, said to be unconfirmed (`session-comms.md`) |
-| **run at** a model, effort, profile | named at the start | `set_session_model`, `set_session_effort`, once the start report names the session | — | the user, starting it |
+| **run at** a model, effort, profile | named at the start; read back with `whoami` | `set_session_model`, `set_session_effort`, once the start report names the session | — | the user, starting it |
 | **worktree** made for it | at the start; `session_move` for a session standing in none | the chip's session starts in one of its own | the session has Claude Code make one | — |
 | **archive** a session, and bring it back | `session_archive`, `session_unarchive` | `archive_session` | — | an ask in the report |
 | **keep asks** before the person | `needs_put`, `needs_remove`, read back with `needs` | — | — | the report's ask block ([`report-format.md`](report-format.md)) |
@@ -57,12 +60,12 @@ read-only, both into the launch report; nothing read here holds a launch back:
 
 The answer comes once the session runs — its worktree, profile and title — or at once as
 `waiting`, its `waitingFor` saying why: such a session starts by itself later, and nothing is
-called again. A profile that does not offer the model starts it on its own default. A call cut off
+called again — a launch still waiting that the plan withdrew is cancelled with `session_close`. A profile that does not offer the model starts it on its own default. A call cut off
 as interrupted is not made again before `session_list` says whether the batch's session stands. A
 refusal naming the bound on children out of the archive is the bound [`batch-launch.md`](batch-launch.md) meets.
 
 **Sending.** `session_send`, to the id read when sending — a parent's is `whoami`'s
-`parentSessionId`, which a person may move. A running counterpart gets it between two tool calls or
+`parentSessionId`, which a person may move, and its title `session_status` reads on that id. A running counterpart gets it between two tool calls or
 as a turn of its own; one not running is started by it. `waiting` is on its way and never resent,
 save where its reason says it cannot arrive, which goes to the user. A refusal delivered nothing,
 and the code ending it routes it:
@@ -75,19 +78,22 @@ and the code ending it routes it:
 | `[message.empty]` | a send to fix |
 | any other | the live registry instead, opening with the challenge line (`session-comms.md`) |
 
-A call cut off as interrupted is no refusal: it is made again.
+A call cut off as interrupted is no refusal: it is made again — the same words sent again to the
+same session go once.
 
 **Reading and waking.** `session_status` reads one session — its `status`, whether it is `busy`,
 its `stopReason`, its `messagesWaiting`, whether it is `archived`, its folder gone (`cwdGone`) or
 writable (`canWrite`); `session_list` reads every child at once, with whether `session_archive`
-would take each (`canArchive`). `session_wait` returns once a session is idle, finished, waiting on
+would take each (`canArchive`), and its `query` matches a title, folder or branch — `scope: "all"`
+finds a session no longer among this one's children. `session_wait` returns once a session is idle, finished, waiting on
 an answer or failed — or once a message reaches this one. Helmhouse carries its sessions across its
 own restart: a session out of sight is read, never started again. One whose `cwdGone` is `true`
 cannot run until its folder is back, which goes to the user.
 
 **Reparenting.** A session is reached by `session_send` only within its tree. Batches a replaced
-master started stay out of the new one's reach until they are put under it: `session_reparent`
-puts each before the person as a card, an ask the report names first.
+master started stay out of the new one's reach until they are put under it: each found with
+`session_list`, `scope: "all"`, by the worktree its launch record names, then `session_reparent`
+puts it before the person as a card, an ask the report names first.
 
 **Archiving.** `session_archive` waits, up to `timeoutSeconds`, for nothing to run in that
 session's tree, and is refused while anything there is not done; the worktree goes only where
@@ -95,8 +101,9 @@ nothing would be lost, the branch only where it was merged, and `session_unarchi
 session back whole. A refusal goes to the user with its reason, and the session stays.
 
 **Asks.** `needs_put` keeps an ask before the person until they answer; the answer arrives as their
-message naming the item, and `needs_remove` takes it off once settled. The rules that govern such a
-host's asks are `report-format.md`'s.
+message naming the item, and `needs_remove` takes it off once settled. Where an ask goes, how it is
+put, what a message may say of an open one and how it leaves are the tool's own description, read
+whole before the first ask; how those rules meet a report is `report-format.md`'s.
 
 **A launch record naming an agterm session** came from a version of this plugin that started
 batches in agterm, and nothing here reads, wakes or archives it: the batch is reached through the
@@ -116,6 +123,7 @@ withdraws a chip not yet clicked.
 ## Claude Code itself
 
 **The live registry** is `ListAgents`, then `SendMessage` to a name it lists — resolved fresh
-before every send, as `session-comms.md` has it; a session another program holds answers there by
+before every send, as `session-comms.md` has it, matched by the title or by a name the registry
+derived from the session's working directory; a session another program holds answers there by
 the name its host's listing gives. A session not standing in a worktree of its own, where no host
 makes one, has Claude Code make one — `EnterWorktree` — and stands in it before its first write.

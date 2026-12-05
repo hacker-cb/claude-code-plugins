@@ -121,7 +121,8 @@ message may say of an open one, and how one leaves. They win over this file and 
 reference that sends an ask to `## Needs your word`, a record printed there included. So the ask
 block carries no ask the host keeps — neither this session's nor one a session under it keeps
 there — the first line counts none of them, and one the host closed leaves through the host. The
-first line keeps its circle all the same: a blocking ask the host keeps still makes it 🔴. The asks
+first line keeps its circle all the same — a blocking ask the host keeps still makes it 🔴 — and,
+while one stands, ends `· asks: with the host` rather than `nothing waits on you`. The asks
 this session records (`wave-ledger.md`) are recorded as before. Where the host cannot keep asks,
 this file as written.
 

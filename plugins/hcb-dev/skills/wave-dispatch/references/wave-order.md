@@ -81,10 +81,12 @@ Don't <what would duplicate or undo another batch's work, and the tracks that
 are not yours>
 
 Master: <its name>. Send it everything this order sends the master <By way — launched: to your
-parent — the one your host names when you send, which a person may move under a new master; where
-your host knows none, >by that name through the live registry, opening with "if you are not <its
-name>, say so and I stop". How your host sends, and where each refusal it answers goes, is
-hcb-dev's host reference, which hcb-dev:wave-worker takes you to. The epic's ledger — the standing constraints and the
+parent — the one your host names when you send, which a person may move under a new master, a
+parent titled other than that name being said in your first line to it; where your host knows
+none, >by that name through the live registry, opening with "if you are not <its name>, say so and
+I stop". A refusal naming a limit goes to your user, never around it; how your host sends, and
+where each other refusal goes, is hcb-dev's host reference, which hcb-dev:wave-worker takes you
+to. The epic's ledger — the standing constraints and the
 decisions — is <its coordinate>; this wave's ledger — your batch's row, and the
 answers the master writes you — is <its coordinate>. Both carry that name too,
 should this order's go stale.
@@ -98,7 +100,7 @@ the work turned out to be. The name you answer to, the scope you now read as
 yours — the files and the issues it touches, and what taking it involves — the
 order you will take it in, and everything that came back different from this
 order: a boundary wrong from where you stand, a premise that fell, a fork nobody
-foresaw; and what this session runs at — the worktree it stands in, model and effort, the
+foresaw; and what this session runs at — the worktree and branch it stands on, model and effort, the
 plugin version it loaded, the configuration directory it runs under, the profile where the host
 names one, and the session's id as diagnostics where the host gives one. Then build: you do not wait for an answer to the report itself, and
 nothing of yours rests on a divergence in it until the master answers that.

@@ -62,11 +62,12 @@ holds, and what it stops is named in the return as the gap it is.
    from what a neighbour's looks like; what the work turned out to be — the files
    and issues it touches, what taking it involves, the order it will be taken in;
    and everything that came back different from the order — a boundary wrong from
-   here, a premise that fell, a fork nobody foresaw; and what it runs at — its worktree, model,
+   here, a premise that fell, a fork nobody foresaw; and what it runs at — its worktree and branch, model,
    effort `${CLAUDE_EFFORT}`, the version `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`
    carries, the directory `${CLAUDE_CONFIG_DIR:-$HOME/.claude}` expands to in its shell, the
    profile where the host names one, and session `${CLAUDE_SESSION_ID}` as diagnostics, never as
-   an address. Where the master's address had to be guessed, open with the challenge line (`session-comms.md`). Building starts
+   an address. A parent the host names whose title is not the order's `Master:` name is said there.
+   Where the master's address had to be guessed, open with the challenge line (`session-comms.md`). Building starts
    once that report is **sent**, no answer awaited; only what a reported divergence
    touches waits for one.
 

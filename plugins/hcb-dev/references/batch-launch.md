@@ -43,14 +43,15 @@ One start per batch, its prompt the wave order whole, its title the string in ba
 order's first line, its worktree made on a branch `<epic>-<id>` and cut from a base of its own
 rather than the wave's pin — which is why the order has the batch cut its own branch.
 
-A batch is never launched twice: one whose row already holds a launch record, or whose title
-already stands among this session's children, is read rather than launched, and a start cut off
+A batch is never launched twice: one whose row already holds a launch record, or whose branch or
+title already stands among this session's children, is read rather than launched, and a start cut off
 before it answered is not made again before the children are read. What the start answers — the
 title, the profile, the worktree and its branch, wherever they stand rather than where they were
 expected — with the model and effort the batch should run at and the moment, is its **launch
 record**, and goes into its row before anything else is sent; a start report arriving first waits
 for that write, the answer being already in hand. **The record carries no session id**: the master
-finds the batch among its children by title whenever it calls the host about it. A refusal starts
+finds the batch by the worktree and branch it records whenever it calls the host about it
+(`host.md`). A refusal starts
 nothing and names its reason. A branch `<epic>-<id>` that already stands is a batch launched before,
 or what one left: read, never launched over. A bound on the children standing is met by archiving
 the accepted batches first (below); any other refusal goes to the user as it came.
@@ -67,7 +68,8 @@ having been out of sight. One that stopped short of `accepted` runs again on a m
 batch's title in backticks, that its session was restored, the name of the master it reports to,
 and to go on from where it stopped — reading the ledgers and its own transcript, its order among it,
 before it acts. One whose folder is gone cannot run until it is back, which goes to the user.
-A launch record `host.md` names as an older plugin's is handled as it says. An epic's header that
+A launch record an earlier version wrote — one carrying a host's id, or naming an agterm
+session — is handled as `host.md` says. An epic's header that
 recorded no word on closing keeps its batches' sessions until the user gives one.
 
 ## Archiving it

@@ -45,7 +45,7 @@ answerable, an empty one reads as an oversight.
 
 1. **Parentage, where the host knows it.** To its parent or a session under it, the host's own
    send (`host.md`) — the parent the host names at the moment of sending, which a person may move;
-   a child found among this session's children by its title. The host settles the counterpart, so
+   a child found among this session's children by its worktree, branch or title. The host settles the counterpart, so
    neither a fresh resolution nor a challenge line is owed. A running counterpart gets it between
    two tool calls or as a turn of its own, a stopped one when the send starts it or it next runs.
    What the send answers, and where each refusal routes, is `host.md`'s; a refusal it sends on
