@@ -1,7 +1,7 @@
 # The wave order — the text a batch session is started with
 
-Written by `hcb-dev:wave-dispatch`, one per batch, and carried as the first prompt of a Helmhouse
-session the master launched, as a chip's prompt, or as a fenced block the user pastes
+Written by `hcb-dev:wave-dispatch`, one per batch, and carried as the first prompt of a session
+the master launched, as a chip's prompt, or as a fenced block the user pastes
 ([`../../../references/session-prompts.md`](../../../references/session-prompts.md)). The
 slots marked *by way* differ with the carrier; every other slot is the same in all three.
 
@@ -14,7 +14,9 @@ master as the addressee of the merge authority.
 order naming its skills by identifier, but this text is what it reads before any of
 them. That is why the closing steps spell themselves out instead of pointing, and why
 rules stated elsewhere in this plugin are restated here in full: the duplication is
-the delivery mechanism, not drift.
+the delivery mechanism, not drift. The host's specifics are the one exception: the order names
+what to do, and `hcb-dev:wave-worker` takes the receiver to
+[`../../../references/host.md`](../../../references/host.md) for how its host does it.
 
 ```text
 Batch `<epic>/<id> — <topic> (<issues>)`, wave <n>, dispatched from its master
@@ -35,7 +37,7 @@ Start: <now | after <gate> — do not begin before it; it holds the reading
 below as much as the building>. Once it is open, the start report described at
 the end of this order goes out first, and building starts once it has.
 Where to work: your own worktree, and only it — the main checkout is shared
-with other sessions. <By way — launched: Helmhouse made it as this session
+with other sessions. <By way — launched: your host made it as this session
 started — the directory you started in; verify you stand in it before the first
 write, and make no other. Chip or paste: verify you are in a worktree of your own before the first
 write; where you are not, have Claude Code make one for this session and stand in
@@ -78,16 +80,11 @@ Done means: <the terminal deliverable>
 Don't <what would duplicate or undo another batch's work, and the tracks that
 are not yours>
 
-Master: <its name><By way — launched: , Helmhouse id `<its id>` — your parent: send it
-everything this order sends the master with `session_send` to the `parentSessionId` `whoami`
-answers when you send, which a person may move under a new master. A refusal ending in
-`[peer.hops]` or `[peer.rate]` is a limit of Helmhouse's and goes to your user, never around it, as
-does one ending in no code whose words name a limit; `[peer.pending]` waits until the master has
-taken what is queued, then goes again; `[message.long]` goes again as a pointer, what it carried
-written at the coordinate it is about — a change request, an issue; `[message.empty]` is a send to
-fix; any other reaches the master through the live registry instead — `ListAgents`, then
-`SendMessage` to its name, opening with "if you are not <its name>, say so and I stop". A call cut
-off as interrupted is no refusal: make it again>. The epic's ledger — the standing constraints and the
+Master: <its name>. Send it everything this order sends the master <By way — launched: to your
+parent — the one your host names when you send, which a person may move under a new master; where
+your host knows none, >by that name through the live registry, opening with "if you are not <its
+name>, say so and I stop". How your host sends, and where each refusal it answers goes, is
+hcb-dev's host reference, which hcb-dev:wave-worker takes you to. The epic's ledger — the standing constraints and the
 decisions — is <its coordinate>; this wave's ledger — your batch's row, and the
 answers the master writes you — is <its coordinate>. Both carry that name too,
 should this order's go stale.
@@ -101,9 +98,9 @@ the work turned out to be. The name you answer to, the scope you now read as
 yours — the files and the issues it touches, and what taking it involves — the
 order you will take it in, and everything that came back different from this
 order: a boundary wrong from where you stand, a premise that fell, a fork nobody
-foresaw; and what this session runs at — the worktree it stands in, its session id,
-model and effort, the plugin version it loaded and the configuration directory it runs under<By
-way — launched: , and its Helmhouse id and profile as `whoami` answers them>. Then build: you do not wait for an answer to the report itself, and
+foresaw; and what this session runs at — the worktree it stands in, model and effort, the
+plugin version it loaded, the configuration directory it runs under, the profile where the host
+names one, and the session's id as diagnostics where the host gives one. Then build: you do not wait for an answer to the report itself, and
 nothing of yours rests on a divergence in it until the master answers that.
 Report status when <the milestones — in request mode a change request opens;
 under a queued authority, the readiness report above; the scope moving off your

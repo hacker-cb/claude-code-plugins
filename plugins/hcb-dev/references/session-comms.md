@@ -23,8 +23,9 @@ session wears is answered by the host's own record of it. About another session 
 may show its title instead, which is how one is read from outside.
 
 **Across a restart, three things survive**: the name a session set for itself, its
-worktree path, and anything written to the forge — under Helmhouse, its id too. A suffix
-a listing adds beside a name is re-dealt at every launch. Address by what survives;
+worktree path, and anything written to the forge. A suffix a listing adds beside a name
+is re-dealt at every launch, and a host's own id for a session is read from the host when
+a call needs it, never recorded ([`host.md`](host.md)). Address by what survives;
 resolve what does not at the moment of sending.
 
 ## Be findable: name yourself first
@@ -42,20 +43,13 @@ answerable, an empty one reads as an oversight.
 
 ## The ladder — send by the highest rung that answers
 
-1. **The host's tree, by id.** To its parent or a session under it in one Helmhouse tree,
-   `session_send` to the counterpart's id — kept through `/clear` and the host's restarts, and
-   handed over by the order, so neither a fresh resolution nor a challenge line is owed; a parent's
-   is the `parentSessionId` `whoami` answers when sending, which a person may move. A running
-   counterpart gets it between two tool calls or as a turn of its own, a stopped one when it next
-   runs; to a session under this one the send carries `wake`, which runs it now. `waiting` is on its
-   way and never resent, save where its reason says it cannot arrive (not woken, or a CLI taking no
-   session's messages), which goes to the user. A refusal delivered nothing, and the code ending it
-   routes it: `[peer.hops]` or `[peer.rate]` is the host's limit — to the user, never around it;
-   `[peer.pending]` waits for the counterpart to take what is queued, then goes again;
-   `[message.long]` goes again shorter, what it carried written at its coordinate (below), or split
-   where the work has none; `[message.empty]` is a send to fix; no code, its words — a limit they
-   name goes to the user; anything else, the rung below. A call cut off as interrupted is no
-   refusal: it is made again.
+1. **Parentage, where the host knows it.** To its parent or a session under it, the host's own
+   send (`host.md`) — the parent the host names at the moment of sending, which a person may move;
+   a child found among this session's children by its title. The host settles the counterpart, so
+   neither a fresh resolution nor a challenge line is owed. A running counterpart gets it between
+   two tool calls or as a turn of its own, a stopped one when the send starts it or it next runs.
+   What the send answers, and where each refusal routes, is `host.md`'s; a refusal it sends on
+   goes to the rung below.
 2. **The live registry, resolved fresh.** List the live sessions and match the name. Resolve before
    *every* send — not a cached name, not an endpoint, not yesterday's listing. One worktree can hold
    several live sessions, so a name taken from a working directory fits more than one; what settles
@@ -105,8 +99,8 @@ and on some channels no sooner than the end of the turn. Plan for the later:
   milestone of its own rather than only when the work runs out, drains a backlog
   by ending as many as it takes, and reads at its coordinate what it is waiting on.
 - **A turn is ended only with something that will wake this session again** — a message already
-  queued, work running in the background, a wait armed for the purpose, or a Helmhouse counterpart
-  whose message starts a turn here. With none of them, the session stops until a person nudges it.
+  queued, work running in the background, a wait armed for the purpose, or a counterpart whose
+  message starts a turn here, where the host can **wake** on one. With none of them, the session stops until a person nudges it.
 - **Waiting is parking, not blocking.** Say in one line what is outstanding, then end the turn under
   the rule above. Holding the turn open — polling the counterpart, or putting the question to a
   person in a form that stops everything — is the state the counterpart's answer may be unable to

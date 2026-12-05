@@ -324,10 +324,10 @@ the plan stages them.
   [`skills/wave-refresh/references/delta.md`](skills/wave-refresh/references/delta.md).
 - **`wave-dispatch`** — `/hcb-dev:wave-dispatch`
   Sends each batch out the way this session can: started by the master itself
-  as a Helmhouse session under it — on the master's model and effort, under the
-  profile Helmhouse picks by the limits it has left, unless you name others
-  (`references/batch-launch.md`) — as a chip where the host offers one, or as a
-  pasteable fenced order. Title per
+  as a session under it where the host can start one — on the master's model and
+  effort, under the profile the host picks by the limits it has left, unless you
+  name others (`references/batch-launch.md`) — as a chip where the host offers
+  one, or as a pasteable fenced order. Title per
   `references/session-naming.md` (the launched
   session is asked to wear it; what later messages match on is what its start
   report says it answers to), the
@@ -574,6 +574,13 @@ the run to ask the user.
 - [`references/session-comms.md`](references/session-comms.md) — how one session
   reaches another, reads what reaches it, and stays reachable itself. Read by
   whatever contacts another session or expects to be contacted.
+- [`references/host.md`](references/host.md) — the host: the capabilities the
+  process stands on — start, offer, parentage, send, read, wake, title, run at,
+  worktree, archive, keep asks, reparent — how Helmhouse, the desktop app and
+  Claude Code itself give each, and what stands in where none does. The one file
+  that names a host's tools; no session id is written down anywhere. Read by
+  whatever starts, reaches, reads or archives another session, or puts an ask
+  before its person.
 - [`references/session-naming.md`](references/session-naming.md) — the names
   sessions are found by. Read by whatever titles a session or coins a batch id.
 - [`references/wave-planning.md`](references/wave-planning.md) — splitting an epic
@@ -586,9 +593,9 @@ the run to ask the user.
   it runs, the standalone orders it has out, and what no epic owns — and how it is found and
   filed. Read by whatever masters a project, or finds or writes its record.
 - [`references/batch-launch.md`](references/batch-launch.md) — how a master session
-  starts its batches: the way a batch goes out — a Helmhouse session it starts itself, a
-  chip, a pasted order — the model, effort and profile it runs at, and the calls that
-  start, read, wake and archive a batch's session. Read
+  starts its batches: the way a batch goes out — a session it starts itself, a chip, a
+  pasted order — the model, effort and profile it runs at, the launch record (no session
+  id), and when a batch's session is read, woken and archived. Read
   wherever a batch goes out, comes back after a restart, or ends.
 - [`references/wave-issue.md`](references/wave-issue.md) — a wave's issue: filed on the
   word that approves its plan, the work hung under it, counted, closed. Read whenever a wave
@@ -603,8 +610,9 @@ the run to ask the user.
   reported to you looks: a line or a report, the bold first line counting what
   waits on you, one `##` heading per block, five status circles — 🟢 fine,
   🔵 running by itself, 🟡 your move, 🔴 stopped, ⚪ out of play — and the ask
-  block last, each ask with its recommendation first. Read wherever work is
-  reported to you.
+  block last, each ask with its recommendation first — except under a host that
+  keeps a session's asks before you itself, whose rules then govern them in place
+  of that block. Read wherever work is reported to you.
 - [`references/report-blocks.md`](references/report-blocks.md) — the blocks a
   report is built from, in the order they stand, what each holds, and which ones
   each occasion carries: a wave report while an epic runs, the final report once a
@@ -664,10 +672,10 @@ request-mode completion on GitLab uses the mirrored `glab` fallback in
 
 ## Configuration
 
-The plugin has no settings. A batch the master starts in Helmhouse runs on the
-master's own model and effort, under the profile Helmhouse picks by the limits it
+The plugin has no settings. A batch the master starts itself runs on the
+master's own model and effort, under the profile the host picks by the limits it
 has left; your word in the conversation names others — for the epic, a wave or
-one batch. How many batches run at once is not the plugin's to bound: Helmhouse's
+one batch. How many batches run at once is not the plugin's to bound: the host's
 own limits on the sessions it starts are.
 
 Inside one session Claude Code bounds subagents itself —
@@ -769,10 +777,10 @@ Per skill, on top of those:
   name; each degrades along its own ladder where a tool is absent
   (fenced orders instead of chips, a line to the user instead of messages) —
   while a decision stands at its coordinate on the forge whichever of them
-  carries the pointer to it. A master that starts its batches itself runs inside
-  Helmhouse, through its `helmhouse` MCP tools — `session_create`, `session_list`,
-  `session_status`, `session_wait`, `session_send`, `session_archive`, `session_unarchive`,
-  `whoami`, `profile_list`. The master additionally uses
+  carries the pointer to it. A master starts its batches itself where its host
+  can start a session under it — Helmhouse, through its `helmhouse` MCP tools;
+  which capability each host gives, and by which tool, is
+  `references/host.md`. The master additionally uses
   whatever edits an issue comment on the repository's forge — the wave ledger
   lives in one, and a repository without a tracker cannot hold the role at all.
   All sides need this plugin installed — the orders name `wave-worker` and

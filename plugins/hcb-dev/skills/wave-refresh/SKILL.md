@@ -65,8 +65,8 @@ disagreement is itself a finding:
   ([`../../references/wave-ledger.md`](../../references/wave-ledger.md)) — the
   file zone of each batch from `chipped` or `launched` until its landing is cleared against
   its checks, as the queue records, or until its end where it lands nothing;
-- **the live registry, and this session's Helmhouse tree** (`session_list`,
-  [`../../references/session-comms.md`](../../references/session-comms.md)) — who is running now,
+- **the live registry, and this session's children where its host knows them**
+  ([`../../references/session-comms.md`](../../references/session-comms.md)) — who is running now,
   since a row outlives the session it describes; a session whose batch any ledger's row records is
   read through that row, a closed wave's included, and an archived one adds nothing;
 - **the files every open change request touches**, read per
