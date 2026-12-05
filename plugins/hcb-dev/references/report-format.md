@@ -123,8 +123,8 @@ block carries no ask the host keeps — neither this session's nor one a session
 there — the first line counts none of them, and one the host closed leaves through the host. The
 first line keeps its circle all the same — a blocking ask the host keeps still makes it 🔴 — and,
 while one stands, ends `· asks: with the host` rather than `nothing waits on you`. The asks
-this session records (`wave-ledger.md`) are recorded as before. Where the host cannot keep asks,
-this file as written.
+this session records (`wave-ledger.md`) are recorded as before. Where the host cannot keep asks, or
+the skill reporting writes nothing, this file as written.
 
 ## What a report is not
 

@@ -44,7 +44,7 @@ order's first line, its worktree made on a branch `<epic>-<id>` and cut from a b
 rather than the wave's pin — which is why the order has the batch cut its own branch.
 
 A batch is never launched twice: one whose row already holds a launch record, or whose branch or
-title already stands among this session's children, is read rather than launched, and a start cut off
+title already stands among this session's children, is read rather than launched — a launch cancelled before it started being none — and a start cut off
 before it answered is not made again before the children are read. What the start answers — the
 title, the profile, the worktree and its branch, wherever they stand rather than where they were
 expected — with the model and effort the batch should run at and the moment, is its **launch

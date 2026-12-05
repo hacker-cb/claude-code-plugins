@@ -14,11 +14,12 @@ each capability is taken from the first column below that answers, left to right
 **No session id is written down.** An id a host's call needs is read from the host at the moment of
 the call — the parent from this session's own record, any other session from a listing, matched by
 its worktree or branch and, where those do not settle it, by its title, which a session or a person
-may change — and never stands in an order, a ledger, a return or a report. What is recorded is what
+may change; a match still short of one session is read before anything is sent, archived or moved —
+and never stands in an order, a ledger, a return or a report. What is recorded is what
 survives: the title and the worktree ([`session-comms.md`](session-comms.md)). The one id a report
 carries is the transcript's, as diagnostics, where the host gives one. A launch record an earlier
 version wrote with a host's id in it is read for its title and worktree, the id at most a hint the
-listing confirms.
+listing confirms, and a way it records as `Helmhouse` is a launch.
 
 ## The capabilities
 

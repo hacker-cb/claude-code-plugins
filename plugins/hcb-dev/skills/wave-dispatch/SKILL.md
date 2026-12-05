@@ -130,8 +130,8 @@ be read whole rather than to point.
   whose predecessor reached a terminal state without landing waits for nothing:
   the wave is replanned from there. A staged wave whose next step never
   goes out is a stall, not a finished launch.
-- **A chip the base has moved past is withdrawn before it is read** —
-  withdrawn first, since a chip left hanging is clickable while the delta
+- **A chip, or a launch still waiting to start, the base has moved past is withdrawn
+  before it is read** — withdrawn first (`host.md`), since a chip left hanging is clickable while the delta
   from its pin is still being verified; then re-issue on a fresh pin, and the row
   carrying it names that pin.
 - **A batch whose start report never arrives is unreached**, whatever its chip

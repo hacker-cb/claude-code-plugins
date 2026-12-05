@@ -84,7 +84,8 @@ Master: <its name>. Send it everything this order sends the master <By way — l
 parent — the one your host names when you send, which a person may move under a new master, a
 parent titled other than that name being said in your first line to it; where your host knows
 none, >by that name through the live registry, opening with "if you are not <its name>, say so and
-I stop". A refusal naming a limit goes to your user, never around it; how your host sends, and
+I stop". A refusal naming a limit on how often or how far you may send goes to your user, never
+around it; how your host sends, and
 where each other refusal goes, is hcb-dev's host reference, which hcb-dev:wave-worker takes you
 to. The epic's ledger — the standing constraints and the
 decisions — is <its coordinate>; this wave's ledger — your batch's row, and the
