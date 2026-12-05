@@ -17,18 +17,21 @@ through `ledger.mjs` as every ledger is (`wave-ledger.md`).
 
 **Where the project has no tracker** — no forge, or issues switched off — the record is a file of
 the same shape under `$HOME/.claude/plans`, named after the repository's main checkout so every
-worktree of it finds the same file and no other repository does:
+worktree of it finds the same file and no other repository does. `ledger.mjs --local` finds it
+from any checkout or worktree of the repository and answers its path as `file.record`; it reads,
+checks and writes the file exactly as it does the comment — the shape, the budget, `--was` — and
+moves the journal into the file beside it ending `-journal.md`, `file.journal`, once the record
+passes its budget. It is never written any other way, and a file standing there without the ledger
+marker is a fault the script will not write over:
 
 ```bash
 # From any checkout or worktree of the project's repository.
-ROOT="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
-printf '%s\n' "$HOME/.claude/plans/master-$(basename "$ROOT")-$(printf '%s' "$ROOT" | git hash-object --stdin | cut -c1-12).md"
+S="<plugin root>/scripts"
+node "$S/ledger.mjs" --local | jq -c '{read, found: .ledger.found, kind: .format.kind, digest: .ledger.digest, file, faults: (.faults | length)}'
 ```
 
 Its header names that main checkout's path, and a file whose header names another is not this
-project's. It is written with the `Edit` and `Write` tools, never by a shell redirect, and
-`ledger.mjs` does not reach it: its shape is kept by hand, and its journal leaves into the file of
-the same name ending `-journal.md` once the record passes its budget.
+project's.
 
 ## Finding it
 
@@ -61,6 +64,10 @@ carries is the repository's own use of it, never the record.
 | more than one open record, a ledger `ambiguous`, or one of `kind: "master"` that is not `mine` | **no** coordinate: nothing there is read as the project's state, and the case goes to the user |
 | a closed record and no open one | the user closed it: reopening it is theirs to decide, and nothing is filed over it |
 
+**Where the project has no tracker**, the `--local` read above is the finding: `found`,
+`kind: "master"` and no fault is the record; `read: true` with nothing found is a record not opened
+yet, written like a filed one's below; a fault is the user's to repair.
+
 The listing without `--label` and `--state` gives the repository's open epics, whoever opened
 them — what the record's `epics` section is checked against on every resumption.
 
@@ -88,7 +95,10 @@ glab issue create --repo "https://$HOST/$REPO" --title "$TITLE" --description "$
 ```
 
 Then its ledger: the body composed with every section below, read with `--check`, and written
-with `--write`. Renaming or deleting the label, and closing the record, stay the user's.
+with `--write` — which refuses a record on an issue without the label, `labelled: false` in its
+answer, as `--check` of the record answers it too; where no tracker holds the project, the same two
+runs take `--local` in place of the issue. Renaming or deleting the label, and closing the record,
+stay the user's.
 
 ## What it holds
 

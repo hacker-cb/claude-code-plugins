@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# A run over a file never asks a forge: reaching this is the failure.
+[ -n "${STUB_MARKER_FILE:-}" ] && : > "$STUB_MARKER_FILE"
+echo "a file run called $(basename "$0"): $*" >&2
+exit 1

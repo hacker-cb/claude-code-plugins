@@ -463,7 +463,9 @@ name stands for.
   naming them agree — and, asked, **another that acts**: writes a ledger the session
   composed, moving the journal's oldest entries into its own archive first where the body is over
   its budget, every write read back; what else may leave stays the session's judgement. `--check`
-  reads the text against the ledger's shape.
+  reads the text against the ledger's shape. A master's record goes only onto an issue carrying the
+  `master` label, and where the project has no tracker `--local` keeps it as a file under
+  `$HOME/.claude/plans`, its journal moving into the `-journal.md` file beside it.
 - [`scripts/label-write.mjs`](scripts/label-write.mjs) — **the third that acts**: puts labels
   on one issue or change request and takes them off, the names arriving in a JSON file and leaving
   in a JSON body — never on a command line, never through a CLI flag that splits them on commas.
