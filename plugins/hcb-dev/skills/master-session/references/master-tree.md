@@ -58,6 +58,7 @@ answer means here:
 | `silent`, with `base.remote` null and several remotes named in `base.reason` | which remote carries the base is the user's to name: ask |
 | `gone` | nobody carries the base's name: stop, and settle the base with the user before the ledger records another |
 | `base.sharesHistory` false, or null | refused, or unknown: stop, saying which |
+| `base.remote` other than the remote the landings line names | not that line's base: nothing is read for it, and which remote carries it goes to the user |
 | `read: false` | nothing was measured: `reason` goes to the user, and nothing moves |
 | `linked: false` | the main checkout: move nothing, read through refs only |
 | `movable: false` | what stands — another session in the tree (`others`), the `dirty` entries, the `ownWork` commits, an operation `inProgress`, a local parent that lags — goes to the user, recommendation first, and not again while it stands unchanged; clearing it is theirs, and until then the tree is read through refs only |

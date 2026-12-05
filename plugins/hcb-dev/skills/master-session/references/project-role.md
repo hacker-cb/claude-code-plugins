@@ -39,7 +39,9 @@ last:
    [`../../../references/epic-migration.md`](../../../references/epic-migration.md), "A master
    without a record", has it — its epics' `master` fields rewritten and their batches told.
 5. **The record, written** — filed and written where step 2 answered whole with none; a master
-   still keeping its state in its epics' headers takes it per `epic-migration.md`.
+   still keeping its state in its epics' headers takes it per `epic-migration.md`. A record filed
+   here is followed by the listing taken again: a second open record beside it is the case
+   `master-record.md` sends to the user, and the role goes no further until they settle it.
 6. **The tree** — on the project's default base, per [`master-tree.md`](master-tree.md).
 7. **The plugin version** — the record's header holds the one this role reconciled against, which
    starts as the one it is running, resolved rather than recalled
