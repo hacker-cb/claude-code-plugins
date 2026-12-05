@@ -12,7 +12,10 @@
 // With `--repo <path>` alone it lists that one repository's issues carrying the label instead,
 // whoever opened them, read through the repository's own list rather than the search — the epics
 // a master of that project runs, or with `--label master` the issue its record lives on
-// (`references/master-record.md`); `--state all` takes closed ones too.
+// (`references/master-record.md`); `--state all` takes closed ones too. Listed by one of the
+// plugin's own labels, it reads the repository's label set as well and names, under `relabelled`,
+// each label carrying that one's description under another name: the label renamed, which a
+// rename takes every issue along with, out of a listing by the old name.
 //
 // With `--epic <n>` it lists that epic's waves instead: the issues under it carrying the wave label,
 // open and closed — GitHub's sub-issues, GitLab's related links — in this checkout's repository,
@@ -20,7 +23,7 @@
 //
 // It READS and lists; what an epic's ledger says is `ledger.mjs`'s.
 
-import { coord, dirOk, hostOk, parsePages, projectPathOk, refOk, repoOk, runner, text, writeAll } from './lib/forge.mjs';
+import { coord, dirOk, hostOk, parsePages, projectPathOk, refOk, repoOk, runner, sameLabel, text, writeAll } from './lib/forge.mjs';
 
 const usage = 'usage: node epics.mjs [--forge gh|glab] [--host <host>] [--label <name>]'
   + ' [--owner <owner>... | --repo <path> [--state open|all]] [--epic <n>] [--repo-dir <path>]';
@@ -54,6 +57,13 @@ const repoSegments = opts.repo === null ? [] : opts.repo.split('/');
 if (opts.repo !== null && !projectPathOk(opts.repo)) die(`--repo '${opts.repo}' is not a repository path`);
 // The label listed by: the epic's, or with --epic the wave's.
 opts.label ??= opts.epic === null ? 'epic' : 'wave';
+// The plugin's own labels and the description each is created with (`references/epic-structure.md`,
+// "The labels") — the one place a script holds them.
+const PLUGIN_LABELS = {
+  epic: 'An epic run by a coordinating session: the issue its wave ledger hangs on',
+  wave: "One wave of an epic: its plan, its ledger and its batches' returns",
+  master: "The master's record of this repository: the project's coordinating state",
+};
 // Closed ones too only where one repository is listed on its own: an owner's search is of what is
 // open, and an epic's waves are read open and closed already.
 if (opts.state !== null && !['open', 'all'].includes(opts.state)) die('--state takes open or all');
@@ -89,6 +99,9 @@ const answer = {
   hierarchy: opts.epic === null ? null : true,
   count: null,
   complete: null,
+  // With --repo and one of the plugin's labels: the labels carrying its description under another
+  // name. Its own `read` and `complete`: a set not read whole cannot say no rename happened.
+  relabelled: null,
   reason: null,
 };
 const out = () => { writeAll(1, `${JSON.stringify(answer, null, 2)}\n`); process.exit(0); };
@@ -452,6 +465,60 @@ if (opts.epic !== null && forge === 'gh') {
     }
     q.settle(total);
   }
+}
+
+// The label set, where a repository was listed by one of the plugin's labels. A name is compared
+// as the forge keys it (`sameLabel`): case-folded on GitHub, where `Master` is the label `master`;
+// exactly on GitLab, where it is another label and the listing by `master` misses it.
+const same = sameLabel(forge);
+const plugin = Object.keys(PLUGIN_LABELS).find((k) => same(k, opts.label)) ?? null;
+if (opts.repo !== null && opts.epic === null && plugin !== null) {
+  const rel = { read: false, complete: null, names: [], reason: null };
+  answer.relabelled = rel;
+  const names = new Set();
+  // Each label once, by its id where it carries one: a page that shifted repeats a row, and a
+  // repeat counted twice would reach the forge's total over a set still short.
+  const keys = new Set();
+  const take = (rows) => {
+    for (const l of rows) {
+      keys.add(l?.id ?? l?.name);
+      if (typeof l?.name !== 'string' || l?.description !== PLUGIN_LABELS[plugin]) continue;
+      if (same(l.name, plugin)) continue;
+      names.add(l.name);
+    }
+  };
+  const what = `the labels of ${opts.repo}`;
+  if (forge === 'gh') {
+    // `--paginate` walks every page or fails: what comes back from a call that succeeded is whole.
+    const r = cli(['api', '--hostname', host, '--paginate', `repos/${repoSegments.map(encodeURIComponent).join('/')}/labels?per_page=100`], 120000);
+    const pages = r.ok ? parsePages(r.out) : null;
+    if (!r.ok) rel.reason = text(`${what} could not be read: ${why(r)}`);
+    else if (pages === null || !pages.every(Array.isArray)) rel.reason = `${what} answered with something that is not a list`;
+    else { pages.forEach(take); rel.complete = true; }
+  } else {
+    // A group's labels count in a project too: one renamed there is as renamed.
+    let total = null;
+    let page = '1';
+    for (let walked = 0; page !== ''; walked += 1) {
+      if (walked >= 100) { rel.reason = `${what} ran past 100 pages`; break; }
+      const r = cli(['api', '--hostname', host, '-i',
+        `projects/${encodeURIComponent(opts.repo)}/labels?include_ancestor_groups=true&per_page=100&page=${page}`], 120000);
+      if (!r.ok) { rel.reason = text(`${what} could not be read: ${why(r)}`); break; }
+      const split = /\r?\n\r?\n/.exec(r.out);
+      const head = split ? r.out.slice(0, split.index) : '';
+      let rows = null;
+      try { rows = JSON.parse(split ? r.out.slice(split.index + split[0].length) : r.out); } catch { /* below */ }
+      if (!Array.isArray(rows)) { rel.reason = `${what} answered with something that is not a list`; break; }
+      const t = /^x-total:\s*(\d+)\s*$/im.exec(head);
+      if (t) total = Math.max(total ?? 0, Number(t[1]));
+      page = (/^x-next-page:[ \t]*(\d*)[ \t]*$/im.exec(head)?.[1]) ?? '';
+      take(rows);
+    }
+    // GitLab leaves the count out past a size it will not count: unknown, never whole.
+    if (rel.reason === null) rel.complete = total === null ? null : keys.size >= total;
+  }
+  // Whole, never cut to a prose length: the name is what the user is asked to rename back.
+  if (rel.reason === null) { rel.read = true; rel.names = [...names].map(coord); }
 }
 
 answer.count = opts.epic === null ? answer.epics.length : answer.waves.length;

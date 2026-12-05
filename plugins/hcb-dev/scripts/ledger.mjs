@@ -33,6 +33,11 @@ const LEDGER = /<!--\s*wave-ledger\s*-->/;
 // `<n>` is the series; the pattern deliberately does not admit the ledger's own marker, so a
 // search for one never returns the other however the two are spelled.
 const ARCHIVE = /<!--\s*wave-journal-(\d{1,6})\s*-->/g;
+// A section marker on a line of its own, as a ledger writes it: a comment carrying one and neither
+// marker above is a ledger whose first line was lost — never an issue with no ledger on it.
+const SECTION = /^[ \t]*<!--\s*wave-section:\s*[a-z-]+\s*-->[ \t]*$/m;
+// An archive opens on its marker: a ledger's index names archives in the same markers further down.
+const ARCHIVE_FIRST = /^\s*<!--\s*wave-journal-\d{1,6}\s*-->/;
 
 // GitHub's cap in UTF-8 BYTES, measured on both sides of the boundary
 // (`references/forge-behaviour.md`). Its refusal says `maximum is 65536 characters`, which is
@@ -175,6 +180,9 @@ const answer = {
   // stored ledger. `null` where nothing was asked.
   lint: null,
   me: null,
+  // The comments carrying a section marker and no ledger or archive marker: where no ledger is
+  // found, a ledger that lost its marker rather than none — never written beside.
+  stray: { count: 0, ids: [] },
   faults: [],
   reason: null,
 };
@@ -423,6 +431,11 @@ for (const c of rows) {
   const rawAuthor = typeof wrote === 'string' ? wrote : null;
   const author = text(rawAuthor);
   const mine = mineness(rawAuthor);
+  if (!LEDGER.test(b) && !ARCHIVE_FIRST.test(b) && SECTION.test(b)) {
+    answer.stray.count += 1;
+    answer.stray.ids.push(text(String(id)));
+    continue;
+  }
   if (LEDGER.test(b)) {
     // The ledger's own INDEX is written in these same markers — a pointer standing where the
     // text used to be. A comment carrying the ledger marker is the ledger, and the archive
@@ -491,6 +504,10 @@ if (ledgers.length > 1) {
     authors: ledgers.map((l) => l.author),
     ours: ours.map((l) => l.id),
   });
+} else if (ledgers.length === 0 && answer.stray.count > 0) {
+  // Holds every write: one opened beside it would stand where the lost ledger's state still does.
+  answer.faults.push({ fault: 'a comment carries section markers and no ledger marker — a ledger that lost its first line',
+    ids: answer.stray.ids });
 } else if (ledgers.length === 1) {
   const l = ledgers[0];
   const m = measure(l.body);

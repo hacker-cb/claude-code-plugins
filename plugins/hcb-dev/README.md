@@ -376,19 +376,21 @@ the plan stages them.
   Where the work stands right now, read again rather than recalled, in whichever
   role the session holds: for a master, its project — the master's record first,
   then every epic the record lists with its open waves and batches, grouped by
-  epic, then the standalone orders it has out; one batch of a wave; or a run and
-  its slices on its own — and, given an epic number, that epic's state from any
+  epic, then the standalone orders it has out; one batch of a wave, or one
+  standalone order of a master — its row in the record and its return; or a run
+  and its slices on its own — and, given an epic number, that epic's state from any
   session at all, since the ledger lives on the epic; given none, the epics open
   across every owner you reach.
   The role is told by the `[master]` marker, or a title the user set that the
-  record names, confirmed against the record — never by a number in the title. Reads the record, the ledgers, the live registry,
+  record names, confirmed against the record — never by a number in the title;
+  a master's order by the order's first line, or a title its `orders` row names. Reads the record, the ledgers, the live registry,
   the change requests and the tree; writes nothing anywhere, and names a source
   it could not read — the record or an epic among them — as unread instead of
   printing it empty. The other roles route their "where do we stand" here, and
   a run on its own its first report after a restart, so the shape exists once.
   What it reads for a master is
   [`skills/status/references/project.md`](skills/status/references/project.md);
-  a run's slice merged or not,
+  for a standalone run — its plan-doc, its slices, whether each request merged —
   [`skills/status/references/run.md`](skills/status/references/run.md).
 
 ### Staying current with the plugin
@@ -487,7 +489,8 @@ name stands for.
   naming them agree — and, asked, **another that acts**: writes a ledger the session
   composed, moving the journal's oldest entries into its own archive first where the body is over
   its budget, every write read back; what else may leave stays the session's judgement. `--check`
-  reads the text against the ledger's shape. A master's record goes only onto an issue carrying the
+  reads the text against the ledger's shape, and a comment that lost its ledger marker is counted
+  as `stray` rather than read as no ledger. A master's record goes only onto an issue carrying the
   `master` label, and where the project has no tracker `--local` keeps it as a file under
   `$HOME/.claude/plans`, its journal moving into the `-journal.md` file beside it.
 - [`scripts/label-write.mjs`](scripts/label-write.mjs) — **the third that acts**: puts labels
@@ -499,7 +502,9 @@ name stands for.
   the `epic` label, across every owner the account reaches — its own by default, any
   author's under owners named, or any author's in the one repository `--repo` names, closed
   ones too on `--state all` (with `--label master`, the master's record) — on the host the checkout lives on rather than the
-  CLI's default, and whether the list is the whole set; with `--epic`, one epic's waves.
+  CLI's default, and whether the list is the whole set; with `--epic`, one epic's waves. Listing
+  a repository by one of the plugin's own labels, it names as `relabelled` any label carrying that
+  one's description under another name — the label renamed, its issues gone with it.
 - [`scripts/issue-slice.mjs`](scripts/issue-slice.mjs) — every issue of a slice with its
   links — parent, children, blockers, closing change requests — one call per page on either
   forge, and whether what came back is the whole slice: unread, short and whole are told
@@ -618,8 +623,9 @@ the run to ask the user.
   an epic's and a wave's hold. Read on every event they record, and first after any restart.
 - [`references/master-record.md`](references/master-record.md) — the master's record:
   a project's coordinating state on one issue labelled `master` — its authorities, the epics
-  it runs, the standalone orders it has out, and what no epic owns — and how it is found and
-  filed. Read by whatever masters a project, or finds or writes its record.
+  it runs, the standalone orders it has out, and what no epic owns — and how it is found,
+  told damaged or hidden by a renamed label, and filed. Read by whatever masters a project, or
+  finds or writes its record.
 - [`references/batch-launch.md`](references/batch-launch.md) — how a master session
   starts its batches and standalone orders: the way a batch goes out — a session it starts itself, a chip, a
   pasted order — the model, effort and profile it runs at, the launch record (no session

@@ -1,0 +1,10 @@
+{
+  "want_host": "forge.example",
+  "want_repo": "team/app",
+  "want_in_query": [
+    "labels: [\"bug\"]"
+  ],
+  "subpages": [
+    "{\"data\": {\"repository\": {\"issues\": {\"totalCount\": 0, \"pageInfo\": {\"hasNextPage\": false, \"endCursor\": null}, \"nodes\": []}}}}"
+  ]
+}
