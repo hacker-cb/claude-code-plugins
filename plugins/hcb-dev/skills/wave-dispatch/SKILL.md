@@ -42,8 +42,7 @@ and the calls the host makes for it [`../../references/host.md`](../../reference
   tip its predecessor's landing left.
 - **Read this session's own name** as the channels show it, never assumed from
   what this session set, before it goes into the `Master:` slot
-  (`session-comms.md`); the `Session group:` slot takes the group the epic's
-  ledger header records, and the order names three coordinates — the epic's
+  (`session-comms.md`); the order names three coordinates — the epic's
   ledger, this wave's ledger, and the wave's issue its returns go to
   ([`../../references/epic-structure.md`](../../references/epic-structure.md)),
   all three standing before any batch goes out — save the wave an epic still in

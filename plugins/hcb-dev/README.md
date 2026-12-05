@@ -259,8 +259,7 @@ the plan stages them.
   The coordinating role itself: assume it on assignment (title the session per
   `references/session-naming.md`, file the umbrella where none exists, hang the
   epic's own issues under it so the forge counts what is done, label it `epic`
-  and file its sessions into one sidebar group per `references/epic-structure.md`,
-  open the epic's ledger on it), put every fork the plan will stand on to you first,
+  per `references/epic-structure.md`, open the epic's ledger on it), put every fork the plan will stand on to you first,
   write each answer into the issues it changes, then draw the split per
   `references/wave-planning.md` on those bodies and
   get the user's word on the table — the epic's merge authority, the way its
@@ -274,7 +273,7 @@ the plan stages them.
   level with every redraw, and opening each wave as its gate clears. Never takes
   a merge itself — that is the batch's, and a landing that arrived some other way
   reaches the batch before anything else is sent. Closes the epic with a final
-  comment and offers its session group for deletion; an epic it finds without its
+  comment; an epic it finds without its
   label gets it on the spot.
   Reports as `references/report-format.md` and `references/report-blocks.md` fix
   them: a wave report when a wave moves, an ask that blocks work appears,
@@ -606,8 +605,8 @@ the run to ask the user.
 - [`references/epic-migration.md`](references/epic-migration.md) — an epic whose ledger is
   still in format 1, rebuilt once a wave closes and none runs. Read by a master holding one.
 - [`references/epic-structure.md`](references/epic-structure.md) — an epic's shape:
-  the plugin's own `epic` and `wave` labels, the umbrella's title and body, how it
-  closes, and the sidebar group its sessions share. Read by whatever files, labels,
+  the plugin's own `epic` and `wave` labels, the umbrella's title and body, and how it
+  closes. Read by whatever files, labels,
   closes or lists an epic.
 - [`references/report-format.md`](references/report-format.md) — how everything
   reported to you looks: a line or a report, the bold first line counting what

@@ -1,9 +1,9 @@
 # An epic in format 1 — bringing it to the current shape
 
 Read by the master holding an epic whose ledger `ledger.mjs` answers as `format.found: 1` — on
-assuming the role, after a restart, or once the plugin moved under it. The labels and the session
-group come at once ([`epic-structure.md`](epic-structure.md), *An epic in an older shape*); the
-rest waits for the point below, and nothing already closed is touched.
+assuming the role, after a restart, or once the plugin moved under it. The labels come at once
+([`epic-structure.md`](epic-structure.md), *An epic in an older shape*); the rest waits for the
+point below, and nothing already closed is touched.
 
 ## Until the transition point
 

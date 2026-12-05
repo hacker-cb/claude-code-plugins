@@ -1,9 +1,9 @@
-# An epic's shape — its labels, its title and body, how it closes, and its session group
+# An epic's shape — its labels, its title and body, and how it closes
 
 Read by whatever files, labels, titles, closes or lists the epic a coordinating session runs.
-It owns the shape that epic takes on the tracker and on the host — the two labels the plugin
-brings, how the umbrella issue is titled and written, how it closes, and the group its
-sessions share — so every epic is found the same way whichever session ran it. What its ledgers
+It owns the shape that epic takes on the tracker — the labels the plugin brings, how the umbrella
+issue is titled and written, and how it closes — so every epic is found the same way whichever
+session ran it. What its ledgers
 hold is [`wave-ledger.md`](wave-ledger.md)'s, and each wave's issue — filed, hung, closed —
 [`wave-issue.md`](wave-issue.md)'s.
 
@@ -102,25 +102,10 @@ gh issue close "$N" --reason "$REASON"
 glab issue close "$N"
 ```
 
-## The session group
-
-Where the host offers sidebar groups — the desktop app's Code tab — an epic's sessions share one,
-named `<owner>/<repository> #<epic> — <topic>`, and the ledger header
-records that name — or `none` where the host offers no groups, and nothing is looked for:
-
-- **The master** lists the groups, takes the one of exactly that name where it stands, creates
-  it where it does not, and files itself into it (`list_groups`, `create_group`,
-  `move_sessions` with `self`).
-- **A batch** files itself into the group its order names (`list_groups`, `move_sessions` with
-  `self`) — never another session, and never a group of its own making.
-- **At the epic's close** the master offers the user to delete the group or keep it; it is
-  deleted only on their word.
-
 ## An epic in an older shape
 
-A master holding an epic without the `epic` label, or whose ledger header records no session
-group, not even `none` — on assuming the role, after a restart, or once the plugin moved under it — brings it up
-there and then: the labels as above, and the group, its name going into the header. A ledger in
+A master holding an epic without the `epic` label — on assuming the role, after a restart, or once
+the plugin moved under it — brings it up there and then: the labels as above. A ledger in
 format 1 is rebuilt later, at the point [`epic-migration.md`](epic-migration.md) names.
 
 ## Listing the open epics

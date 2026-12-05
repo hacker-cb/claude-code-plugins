@@ -47,8 +47,7 @@ the base per [`references/master-tree.md`](references/master-tree.md).
    else is decided; from here on, every event lands in it before the conversation moves on. Its
    header carries the plugin version this role reconciled against, which starts as the one it is
    running, resolved rather than recalled (`hcb-dev:session-plugin-refresh`).
-4. **Its shape**: per [`../../references/epic-structure.md`](../../references/epic-structure.md),
-   the group's name going into the ledger header.
+4. **Its shape**: per [`../../references/epic-structure.md`](../../references/epic-structure.md).
 5. **Its tree**: on the base per `master-tree.md`, before the first code is read.
 
 ## Planning
@@ -179,8 +178,8 @@ the ledger now records for it; every deferred fork put back to the user; every m
 report to the user as the final report, the run here being the epic and the batch sessions it is
 done with among what that report leaves — every batch's worktree and every branch no merge took
 among it. Write the ledger's closing
-line, then close the epic per `epic-structure.md` — its closing comment, and the issue's close and
-the session group's deletion both put to the user.
+line, then close the epic per `epic-structure.md` — its closing comment, and the issue's close put
+to the user.
 
 ## Reference files
 

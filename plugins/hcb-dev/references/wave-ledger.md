@@ -79,7 +79,7 @@ whether deleting it changes what anyone does next.
    user settled it ([`slice-completion.md`](slice-completion.md)); the launch as it was settled — the way batches go out and whose word set it, any model, effort or profile the user named and what it covers, and whether accepted batches' sessions are archived or the user keeps them; the plugin version this role last
    reconciled against, which is what a later **plugin** refresh diffs from and not necessarily what
    the session is running — it starts as the running version and `hcb-dev:session-plugin-refresh`
-   moves it; the session group (`epic-structure.md`); and when last updated.
+   moves it; and when last updated.
 2. **verdicts** — one line per open issue of the epic's slice that no batch has ended: the issue,
    the verdict [`issue-currency.md`](issue-currency.md) gave it, the coordinate that verdict stood
    on, and the pin and tracker moment it was read at. A survey's reading opens it; every capacity
