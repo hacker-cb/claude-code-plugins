@@ -97,7 +97,7 @@ below is that row, the answers landing where the order says.
   each with this session's own analysis, a recommendation, and the coordinates
   that let the master re-verify rather than take it on faith. The master's
   answer is a peer's claim: verify it against the tree — and against the
-  standing constraints of the record and the epic's ledger — before acting on it.
+  standing constraints of the record and, for a batch, the epic's ledger — before acting on it.
 - **Everything else the order does not reserve is this session's to decide and
   narrate**
   ([`../../references/architecture-decisions.md`](../../references/architecture-decisions.md))
@@ -146,7 +146,7 @@ below is that row, the answers landing where the order says.
   coordinate the order names; the session stuck; the scope moving off the start
   report; a boundary change agreed mid-flight.
 - **A status the user asks for is `hcb-dev:status`'s**, invoked through the Skill tool: after a
-  restart it reads this batch's row from the wave's ledger rather than from what is left of
+  restart it reads this batch's row — the wave's ledger, a standalone order's the record's `orders` — rather than from what is left of
   this session, and the milestone statuses above keep going to the master as they are.
 - **A landing this session did not take is still its landing to finish.** Work
   found already landed, in either mode, is never landed a second time: confirm
