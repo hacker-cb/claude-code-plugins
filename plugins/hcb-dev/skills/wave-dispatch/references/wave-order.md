@@ -89,8 +89,9 @@ to. The master's record — the project's authorities and the constraints no wor
 violate — is <its coordinate>; <by kind — batch: the epic's ledger — its standing constraints
 and decisions — is <its coordinate>; this wave's ledger — your batch's row, and the answers the
 master writes you — is <its coordinate> | order: your row is that record's `orders` row, and
-the answers the master writes you land at <the order's issue | your change request once it
-opens | nowhere durable: they reach you whole in the message>>. Each ledger carries that name
+the answers the master writes you land as comments naming your tag on <the order's issue | the
+record's issue | nowhere durable, the project having no tracker: they reach you whole in the
+message>>. Each ledger carries that name
 too, should this order's go stale.
 Name it, and any comment of the epic's, by its link: never quote a `<!-- … -->`
 marker in anything you write to the tracker — a comment carrying one is read as

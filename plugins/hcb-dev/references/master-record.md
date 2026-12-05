@@ -126,7 +126,7 @@ read as one. In this order:
    parent branch — the wave running, and any authority the epic narrows. A line leaves when its epic
    closes, a journal line saying so.
 3. **orders** — one row per standalone order the master has out, beside every epic: a row of
-   exactly the shape of a wave's batch row (`wave-ledger.md`, "What they hold"), the order's coined
+   exactly the shape of a wave's batch row (`wave-ledger.md`, "What they hold"), the order's
    tag ([`order-anatomy.md`](order-anatomy.md)) in the id's place, so a return is matched and
    accepted per [`order-return.md`](order-return.md) as a batch's is. It runs through the same
    states and ends in the same three; a row that ended leaves, a journal line naming how.

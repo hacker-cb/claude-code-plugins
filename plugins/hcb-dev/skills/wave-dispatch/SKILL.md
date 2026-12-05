@@ -35,11 +35,11 @@ and the calls the host makes for it [`../../references/host.md`](../../reference
 ## Preflight — before any batch goes out
 
 - **Pin the base**: resolve it per
-  [`../../references/base-resolution.md`](../../references/base-resolution.md),
-  refresh it, and write the pin as `<remote>/<branch>@<sha>` — in `local` mode the
-  local parent holding its remote copy, as `<branch>@<sha>` — one pin, shared
-  by every batch sent out together. A staged wave pins again at each step, on the
-  tip its predecessor's landing left.
+  [`../../references/base-resolution.md`](../../references/base-resolution.md), refresh it, and
+  write the pin as `<remote>/<branch>@<sha>` — in `local` mode the local parent holding its remote
+  copy, as `<branch>@<sha>` — one pin, shared by every batch sent out together. A staged wave pins
+  again at each step, on the tip its predecessor's landing left; an order whose facts are the
+  tracker's alone carries none.
 - **Read this session's own name** as the channels show it, never assumed from
   what this session set, before it goes into the `Master:` slot
   (`session-comms.md`); the order names four coordinates — the master's record
@@ -47,7 +47,7 @@ and the calls the host makes for it [`../../references/host.md`](../../reference
   ledger, this wave's ledger, and the wave's issue its returns go to
   ([`../../references/epic-structure.md`](../../references/epic-structure.md)),
   all four standing before any batch goes out — save the wave an epic still in
-  format 1 is finishing, which runs on its one ledger
+  format 1 is finishing, which names the record and its one ledger
   ([`../../references/epic-migration.md`](../../references/epic-migration.md)).
 - **Check each batch's environment blockers** — an SDK that must be installed,
   a service that must answer. A batch whose blocker stands **does not go out**: it
@@ -116,23 +116,26 @@ One way per batch, as the preflight settled it:
 ## A standalone order
 
 The master's order for work belonging to no epic goes out as a batch does, in the order's
-standalone kind (`references/wave-order.md`). What differs:
+standalone kind (`references/wave-order.md`), its launch a line in the master's report rather than
+a wave report. What differs:
 
 - **Its tag** is the identifier of its title's standalone shape
-  ([`../../references/session-naming.md`](../../references/session-naming.md)), unique among the
-  orders the record lists and kept through a re-issue; **its row** is the master's record's
-  `orders` row (`master-record.md`), written as a batch's is in its wave's ledger.
-- **The preflight** runs whole save the wave's gate and round: its zone measured against the ground
-  every running batch and order holds, in every epic; its authority the project's as its row
-  narrows it — to `queued` where it shares a seam with work holding a head.
+  ([`../../references/session-naming.md`](../../references/session-naming.md)), kept through a
+  re-issue and never worn twice: one an order of the record already wore — a row, or an ended one's
+  journal line — or whose ref already stands as a branch takes a nickname instead. **Its row** is
+  the record's `orders` row (`master-record.md`).
+- **The preflight** runs whole save the wave's gate, round and coordinates: its zone measured
+  against the ground every running batch and order holds, in every epic; one standing on another's
+  landing going out once that landing is cleared, as a staged wave's next step does; its authority
+  the project's as its row narrows it — to `queued` where it shares a seam with work holding a head,
+  an `ask` staying as it is.
 - **Its coordinates**: the record — its comment's link, or the file `ledger.mjs --local` answers
-  where the project has no tracker; the answers to it — its issue, else its change request once
-  open, else the message whole; its return — its issue, else the record's, and with no tracker the
-  message whole, which this session archives beside the record (`ledger.mjs --append-archive`).
+  where the project has no tracker; the answers to it and its return — its issue where the record's
+  repository carries one, else the record's issue, each a comment naming its tag; with no tracker,
+  the message whole, which this session archives beside the record (`ledger.mjs --append-archive`).
 - **An investigation order** lands nothing — completion and merge authority none, its deliverable a
-  recommendation with its evidence at the base pin — and the expectation it answers, in the
-  ledger whose scope the fork is, names its tag.
-- **Its launch** is a line in the master's report rather than a wave report.
+  recommendation with its evidence at the base pin — and the expectation it answers, in the ledger
+  whose scope the fork is, names its tag.
 
 ## The wave order
 
@@ -175,15 +178,14 @@ itself carried.
 ## Afterwards
 
 The launch goes to the user as a wave report
-([`../../references/report-blocks.md`](../../references/report-blocks.md)), after the
-correction the preflight already owed them: the batches stand in its `## Where it stands`
-rows, each naming its topic, the way it went out, and the boundaries it shares and with whom — naming the plan's launch order and, for a staged wave,
-which step this is and what has to land before the next batch goes out. Record each
-batch beside its tag in the coordinating session's own record, per
-`order-anatomy.md`. A preflight that held every batch sends none out, and that
-report still goes out — each held batch carrying the condition that releases it.
-When the plan changes, withdraw the chips and the launches still waiting to start
-that it obsoleted (`host.md`), and say so.
+([`../../references/report-blocks.md`](../../references/report-blocks.md)), after the correction the
+preflight already owed them: the batches stand in its `## Where it stands` rows, each naming its
+topic, the way it went out, and the boundaries it shares and with whom — naming the plan's launch
+order and, for a staged wave, which step this is and what has to land before the next batch goes
+out. Record each batch beside its tag in the coordinating session's own record, per
+`order-anatomy.md`. A preflight that held every batch sends none out, and that report still goes out
+— each held batch carrying the condition that releases it. When the plan changes, withdraw the chips
+and the launches still waiting to start that it obsoleted (`host.md`), and say so.
 
 ## Reference files
 

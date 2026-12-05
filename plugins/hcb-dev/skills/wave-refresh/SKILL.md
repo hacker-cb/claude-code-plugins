@@ -35,9 +35,9 @@ this skill's name.
 ## What the ask carries
 
 The **capacity** — how many batches the user can start — and the **slice**:
-an epic, the milestone, everything open. Where the ask names neither, each epic
-the master's record lists is a slice of its own, and the capacity is what the
-report concludes rather than a number handed in.
+an epic, the milestone, everything open. Where the ask names neither, the slice
+is every epic the master's record lists, read together so their candidates meet
+on the axes, and the capacity is what the report concludes rather than a number handed in.
 
 ## The base
 

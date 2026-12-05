@@ -10,8 +10,8 @@ description: >-
   routing its "agree with the master" forks there, and staying engaged through
   the return until the master accepts. The building runs through whatever
   workflow the order names, usually `hcb-dev:implementation-workflow`. For
-  returning a hand-carried single order use `hcb-dev:session-handoff`; a
-  session with no master over it has no use for this skill.
+  returning an order from a session with no master over this one, use
+  `hcb-dev:session-handoff`; a session with no master over it has no use for this skill.
 ---
 
 # Wave worker

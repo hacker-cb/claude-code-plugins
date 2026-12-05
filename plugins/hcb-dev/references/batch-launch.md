@@ -67,7 +67,7 @@ concluded about it.
 
 A host that carries its sessions across its own restart never has a batch launched again for
 having been out of sight. One that stopped short of `accepted` runs again on a message
-([`session-comms.md`](session-comms.md)): one paragraph in the tracker's language, carrying the
+([`session-comms.md`](session-comms.md)): one paragraph in the language of the tracker, else of the order, carrying the
 batch's title in backticks, that its session was restored, the name of the master it reports to,
 and to go on from where it stopped — reading the ledgers and its own transcript, its order among it,
 before it acts. One whose folder is gone cannot run until it is back, which goes to the user.

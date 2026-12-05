@@ -32,7 +32,7 @@ empty has refuted nothing.
 |---|---|---|---|
 | a session working alone | once its work is done — past the last completion, before the report that closes it | the base where the work landed, the branch carrying it where it has not | its own, from this session's context |
 | a session handed findings | on the hand-over | the refreshed base — the revision each one names is read only to find a coordinate the base has since moved | the text handed over |
-| a master session | at a round's close — every return of the round accepted, every change request it lands merged; a standalone order's round is its own | the ref the round landed on, refreshed just before `init`: the base, or the local parent where it landed in `local` mode — never the master's working tree | the *candidates* of the wave's ledger, which `hcb-dev:master-session` keeps — a standalone order's, the findings table of its return |
+| a master session | at a round's close — every return of the round accepted, every change request it lands merged; a standalone order's round is its own | the ref the round landed on, refreshed just before `init`: the base, or the local parent where it landed in `local` mode — for an order that landed nothing, the base its return names — never the master's working tree | the *candidates* of the wave's ledger, which `hcb-dev:master-session` keeps — a standalone order's, the findings table of its return |
 
 A batch or order of a master never runs it: its candidates ride its return (`hcb-dev:wave-worker`). The
 base is resolved by the ladder in
