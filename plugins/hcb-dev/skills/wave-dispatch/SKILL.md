@@ -2,7 +2,7 @@
 name: wave-dispatch
 description: >-
   Turn a planned batch of work into launched parallel sessions — each started by
-  this session as a Helmhouse session under it where Helmhouse runs it, as a chip
+  this session as a session under it where the host can start one, as a chip
   where the host offers one, or as a fenced block to paste where neither does; the
   wave order inside. Use when a coordinating (master) session is told
   to launch the waves or hang chips ("запусти волны/батчи", "повесь чипы",
@@ -26,7 +26,8 @@ analysis — and launches them. The order it
 writes obeys [`../../references/session-prompts.md`](../../references/session-prompts.md),
 settles every slot of [`../../references/order-anatomy.md`](../../references/order-anatomy.md),
 and addresses its receiver per [`../../references/session-comms.md`](../../references/session-comms.md);
-how a batch goes out is [`../../references/batch-launch.md`](../../references/batch-launch.md)'s.
+how a batch goes out is [`../../references/batch-launch.md`](../../references/batch-launch.md)'s,
+and the calls the host makes for it [`../../references/host.md`](../../references/host.md)'s.
 **Paths**, substituted at invocation — use verbatim: `<plugin root>` is `${CLAUDE_PLUGIN_ROOT}`.
 
 **References** are read with the `Read` tool — never `sed`, `awk` or another shell command: they sit outside the workspace, where such a read is taken for a write and stops to ask.
@@ -83,11 +84,11 @@ how a batch goes out is [`../../references/batch-launch.md`](../../references/ba
   for the queue's.
 - **Settle the way each batch goes out**, and the model, effort and profile it
   runs at where the user's word names them (`batch-launch.md`). Before a wave's
-  first launch, what Helmhouse would start it under is read, its answer in the
+  first launch, what the host would start it under is read, its answer in the
   launch report.
 - **Check what is already out**: a chip still pending for the same batch is
-  withdrawn (`dismiss_task`) before a replacement goes up, a batch whose session
-  this session launched is read (`session_status`) rather than launched again, and a batch
+  withdrawn (`host.md`) before a replacement goes up, a batch whose session
+  this session launched is read rather than launched again, and a batch
   already running in a session is not sent out twice.
 - **Batches go out for the wave whose gate is clear, in the number its launch
   order allows.** A staged wave sends one, and the next only once the one before it
@@ -101,15 +102,11 @@ how a batch goes out is [`../../references/batch-launch.md`](../../references/ba
 
 One way per batch, as the preflight settled it:
 
-- **As a Helmhouse session under this one** — `session_create` per `batch-launch.md`. Its
-  launch record goes into the batch's row before anything else is sent.
-- **As a chip**, through the host's chip tool (`spawn_task`): **title** the batch
-  shape of [`../../references/session-naming.md`](../../references/session-naming.md)
-  under the titling tool's cap, the order's first line carrying the same string;
-  **tldr** why this batch exists, one sentence for the human deciding to click;
-  **cwd** the repository's main checkout — the host starts the session in a worktree
-  of its own, which the order has the receiver verify; **prompt** the wave order.
-  The click is the user's, and its timing with it — say so in the launch report.
+- **As a session under this one**, started per `batch-launch.md`. Its launch record
+  goes into the batch's row before anything else is sent.
+- **As a chip**, offered as `host.md` gives it, carrying the batch's title and
+  the wave order. The click is the user's, and its timing with it — say so in the
+  launch report.
 - **By hand**, where neither answers: the same order as a fenced block, one per
   batch, the delivery form of `session-prompts.md` — its row `chipped`, as a chip's is.
 
@@ -133,12 +130,12 @@ be read whole rather than to point.
   whose predecessor reached a terminal state without landing waits for nothing:
   the wave is replanned from there. A staged wave whose next step never
   goes out is a stall, not a finished launch.
-- **A chip the base has moved past is withdrawn before it is read** —
-  `dismiss_task` first, since a chip left hanging is clickable while the delta
+- **A chip, or a launch still waiting to start, the base has moved past is withdrawn
+  before it is read** — withdrawn first (`host.md`), since a chip left hanging is clickable while the delta
   from its pin is still being verified; then re-issue on a fresh pin, and the row
   carrying it names that pin.
 - **A batch whose start report never arrives is unreached**, whatever its chip
-  or its launch says — read a launched one (`session_status`), ask after a chip,
+  or its launch says — read a launched one (`host.md`), ask after a chip,
   rather than assuming the name made contact.
 
 ## When a return arrives
@@ -161,13 +158,14 @@ which step this is and what has to land before the next batch goes out. Record e
 batch beside its tag in the coordinating session's own record, per
 `order-anatomy.md`. A preflight that held every batch sends none out, and that
 report still goes out — each held batch carrying the condition that releases it.
-When the plan changes, withdraw the chips it obsoleted (`dismiss_task`) and say
-so.
+When the plan changes, withdraw the chips and the launches still waiting to start
+that it obsoleted (`host.md`), and say so.
 
 ## Reference files
 
 - [`../../references/wave-planning.md`](../../references/wave-planning.md)
 - [`../../references/batch-launch.md`](../../references/batch-launch.md)
+- [`../../references/host.md`](../../references/host.md)
 - [`../../references/session-prompts.md`](../../references/session-prompts.md)
 - [`../../references/order-anatomy.md`](../../references/order-anatomy.md)
 - [`../../references/order-return.md`](../../references/order-return.md)

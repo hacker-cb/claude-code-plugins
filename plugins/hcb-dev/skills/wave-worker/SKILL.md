@@ -18,7 +18,8 @@ description: >-
 The order this session started with is the contract: its slots are
 [`../../references/order-anatomy.md`](../../references/order-anatomy.md)'s, the
 master (the session running `hcb-dev:master-session`) is reached per
-[`../../references/session-comms.md`](../../references/session-comms.md), and
+[`../../references/session-comms.md`](../../references/session-comms.md), by the
+capabilities of [`../../references/host.md`](../../references/host.md), and
 the return takes the shape of
 [`../../references/order-return.md`](../../references/order-return.md). The
 workflow the order names runs with the order's settlements threaded in — the
@@ -45,7 +46,7 @@ holds, and what it stops is named in the return as the gap it is.
    this session into that group — itself, never another.
 2. **Stand where the order says.** Verify this session is in a worktree of its
    own, not the shared main checkout — and where it is not, have Claude Code make
-   one for this session and stand in it, unless the order says Helmhouse made it
+   one for this session and stand in it, unless the order says the host made it
    as this session started: then that one, and no other — before the first write;
    the order's `Start:` gate holds however this session was started.
 3. **Read the whole batch through before building any of it, and not before the
@@ -61,12 +62,11 @@ holds, and what it stops is named in the return as the gap it is.
    from what a neighbour's looks like; what the work turned out to be — the files
    and issues it touches, what taking it involves, the order it will be taken in;
    and everything that came back different from the order — a boundary wrong from
-   here, a premise that fell, a fork nobody foresaw; and what it runs at — its worktree, model,
-   effort `${CLAUDE_EFFORT}`, session `${CLAUDE_SESSION_ID}`, the version
-   `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` carries, and the directory
-   `${CLAUDE_CONFIG_DIR:-$HOME/.claude}` expands to in its shell — and under Helmhouse its id and
-   profile as `whoami` answers them. Where the order's `Master:` slot carries a Helmhouse id, a
-   `parentSessionId` other than it is said there, the parent `whoami` names being the one sent to.
+   here, a premise that fell, a fork nobody foresaw; and what it runs at — its worktree and branch, model,
+   effort `${CLAUDE_EFFORT}`, the version `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`
+   carries, the directory `${CLAUDE_CONFIG_DIR:-$HOME/.claude}` expands to in its shell, the
+   profile where the host names one, and session `${CLAUDE_SESSION_ID}` as diagnostics, never as
+   an address. A parent the host names whose title is not the order's `Master:` name is said there.
    Where the master's address had to be guessed, open with the challenge line (`session-comms.md`). Building starts
    once that report is **sent**, no answer awaited; only what a reported divergence
    touches waits for one.
