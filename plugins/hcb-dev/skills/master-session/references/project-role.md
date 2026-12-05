@@ -25,11 +25,11 @@ last:
    never inferred from how the work looks. Without one, the record is the file `master-record.md`
    gives, and no epic opens — its ledgers hang on issues: what was established goes to the user in
    those words, and the role holds on standalone work alone.
-2. **The record, found** per `master-record.md`, "Finding it" — read, not yet filed; a `master`
-   issue whose ledger reads with a fault is the record to repair as `wave-ledger.md` says, never
-   a reason to file another.
+2. **The record, found** per `master-record.md`, "Finding it" — read, not yet filed; one whose
+   ledger reads `kind: "master"` and `mine: true` with a fault is the record to repair as
+   `wave-ledger.md` says, never a reason to file another.
 3. **No second master** — another session wearing `[master] <PROJECT>`, or an older master's
-   `[master] <epic> — <topic>` over an epic of this project, where the host can list sessions
+   `[master] <epic> — <topic>` or `[master] <epic>` over an epic of this project, where the host can list sessions
    ([`../../../references/host.md`](../../../references/host.md): its listing, else the live
    registry), or a record naming another master, goes to the user before anything is written, this
    session's title included; nothing of that master's is taken over.
@@ -91,7 +91,8 @@ on the default base and its title untouched.
 The record first, before the live registry is even listed — it says who is expected to exist, the
 registry only who answers right now:
 
-1. **The record**, found per `master-record.md`, and its header's title worn before anything is
+1. **The record**, found — and repaired where it reads with a fault — as "Taking the role" step 2
+   says, and its header's title worn before anything is
    sent: the orders already out address that string. Where the host would not give it — it handed
    back a variant, or a new session took over the role — what answers wins: the record's header and
    every open epic's `master` field are corrected to it before anything else is sent, and the

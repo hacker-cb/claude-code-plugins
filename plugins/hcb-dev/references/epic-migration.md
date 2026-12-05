@@ -59,13 +59,15 @@ taken where it has not been yet, so one cut off by a restart is finished there:
    epic as written** — the one case an epic's line holds more than the header — so nothing given
    for one epic is widened to the project unasked, and nothing that epic runs on is lost.
 2. **One question to the user**, in the record's expectations and the next wave report: whether
-   what each epic was given stands for the project, the recommendation first. The answer is written
-   into the header, and an epic's line keeps only what then narrows it, its mark gone.
+   what each epic was given stands for the project, the recommendation first. What stands for the
+   project goes into the header, and the epic's line keeps only what then narrows it, its mark
+   gone; what stands for that epic alone stays on its line, marked.
 3. **The title**, where this session wears the old shape the skill gave it —
    `[master] <epic> — <topic>`, or `[master] <epic>` alone — renamed once to `[master] <PROJECT>`
-   ([`session-naming.md`](session-naming.md)), every open epic's `master` field rewritten to it and
-   every batch still engaged told as [`session-comms.md`](session-comms.md) has a rename announced.
-   A title in any other shape is the user's, and is kept.
+   ([`session-naming.md`](session-naming.md)); a title in any other shape is the user's, and is
+   kept. Every open epic whose `master` field names another title than the one now worn is
+   rewritten to it, and its batches still engaged told as [`session-comms.md`](session-comms.md)
+   has a rename announced.
 4. **The epics' headers** drop those fields at each one's next write, a journal line naming the
    record's link; a header still carrying them is read as it stands until then. A sidebar group one
    names, other than `none`, is reported to the user once, as theirs to delete.

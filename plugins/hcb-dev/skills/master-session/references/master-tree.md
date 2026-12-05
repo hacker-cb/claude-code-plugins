@@ -35,9 +35,9 @@ BASE="$(cat <<'NAME'
 <the branch of the record's landings line this run reads — the project's default branch for the tree's own>
 NAME
 )"
-LOCAL='<yes where the epic lines of the record on that base name local mode, no otherwise>'
+LOCAL='<yes for a landings line of the form <branch>@ (local merges), no for <remote>/<branch>@>'
 MOVE='<yes for the base the tree stands on, no for every other line>'
-SINCE='<the commit that landings line names — else the pin of an open wave on this base; empty before either>'
+SINCE='<the commit that landings line names — else the oldest pin of an open wave on this base; empty before either>'
 S="<plugin root>/skills/master-session/scripts/master-tree.mjs"; A=(); [ -n "$SINCE" ] && A=(--since "$SINCE")
 R="$(node "<plugin root>/scripts/resolve-base.mjs" --base "$BASE")"; printf '%s' "$R" | jq '{base, reason}'
 REF="$(printf '%s' "$R" | jq -r 'if .base.current and .base.sharesHistory then .base.ref else "" end')"

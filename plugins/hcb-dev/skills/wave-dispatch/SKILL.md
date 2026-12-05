@@ -75,7 +75,8 @@ and the calls the host makes for it [`../../references/host.md`](../../reference
   user as an ask that **holds the wave**.
 - **Settle each batch's merge authority** from the project's in the master's record, as the
   epic's line there narrows it — or carries it, where a migration marked it so
-  ([`../../references/epic-migration.md`](../../references/epic-migration.md))
+  ([`../../references/epic-migration.md`](../../references/epic-migration.md)) —
+  and as the wave's queue narrows it for that batch, a re-issue included
   ([`../../references/slice-completion.md`](../../references/slice-completion.md);
   *An authority narrows on the way down and never widens*). Narrowing to `queued`
   is **required** wherever the plan fixes a landing order: a seam shared with
