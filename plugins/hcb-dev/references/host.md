@@ -15,9 +15,10 @@ each capability is taken from the first column below that answers, left to right
 the call — the parent from this session's own record, any other session from a listing, matched by
 its worktree or branch and, where those do not settle it, by its title, which a session or a person
 may change; a match still short of one session is read before anything is sent, archived or moved —
-and never stands in an order, a ledger or a return. What is recorded is what
-survives: the title and the worktree ([`session-comms.md`](session-comms.md)). A start report
-carries the transcript's id as diagnostics, never as an address. A launch record an earlier
+and never stands in an order, a ledger or a return, save beside the master's title in its record
+as a hint only ([`master-record.md`](master-record.md)). What is recorded is what survives: the
+title and the worktree ([`session-comms.md`](session-comms.md)). A start report carries the
+transcript's id as diagnostics, never as an address. A launch record an earlier
 version wrote with a host's id in it is read for its title and worktree, the id at most a hint the
 listing confirms, and a way it records as `Helmhouse` is a launch.
 
