@@ -1,9 +1,8 @@
 # The wave ledgers — the master's durable state
 
 Read by the session mastering a project. The ledgers make acceptance, contradiction-checking and
-restart recovery independent of its context window: what the coordination must not forget lives
-here — the "session's own record" [`order-anatomy.md`](order-anatomy.md) and
-[`order-return.md`](order-return.md) match tags against.
+restart recovery independent of its context window — the "session's own record"
+[`order-anatomy.md`](order-anatomy.md) and [`order-return.md`](order-return.md) match tags against.
 
 ## Where they live
 
@@ -23,9 +22,10 @@ line is format 1 ([`epic-migration.md`](epic-migration.md)).
 write, and a ledger is written only through it — never by a hand-made edit:
 
 ```text
-node "<plugin root>/scripts/ledger.mjs" --issue <n> [--repo <owner/name>] [--forge gh|glab]
-  [--host <host>] [--body-file <path>] [--limit <bytes>] [--me <login>] [--check]
-  [--budget <bytes>] [--write | --append-archive <file>] [--was <digest>] [--dump <path>]
+node "<plugin root>/scripts/ledger.mjs" (--issue <n> [--repo <owner/name>] [--forge gh|glab]
+  [--host <host>] [--limit <bytes>] [--me <login>] | --local | --file <path>) [--repo-dir <path>]
+  [--body-file <path>] [--check] [--budget <bytes>] [--write | --append-archive <file>]
+  [--was <digest>] [--dump <path>]
 ```
 
 | field | what it settles |
@@ -35,7 +35,9 @@ node "<plugin root>/scripts/ledger.mjs" --issue <n> [--repo <owner/name>] [--for
 | `ledger.ambiguous` | **two comments carry the marker** — a coordinate resolving to two states resolves to neither, whoever wrote them |
 | `archives[]` | one row per `<!-- wave-journal-<n> -->` comment, with its own size |
 | `index.listed` / `.missing` / `.unlisted` | what the ledger says it archived, against what the issue carries |
-| `format` | the stored ledger's format against the one written now, and its `kind` — `epic`, `wave`, `master` (the master's record, [`master-record.md`](master-record.md)), or `null` where its sections make it no one of them |
+| `format` | the ledger's format against the one written now, and its `kind` — `epic`, `wave`, `master` (the master's record, [`master-record.md`](master-record.md)), or `null` where its sections make it no one of them; after a write, those of the text written |
+| `labelled` | where the text written, extended or checked is the master's record: whether its issue carries the `master` label — `true`, `false` (a pull request reads `false` too), `null` where the labels did not read; `--write` and `--append-archive` of the record refuse anything but `true` |
+| `file` | with `--local` or `--file`: `record` and `journal` — the master's record kept as a file and the `-journal.md` file its journal moves into — and with `--local` the `root` it is named after ([`master-record.md`](master-record.md)); no forge is asked, and `write.limit` is `null`, a file having no cap |
 | `lint[]` | with `--check`: what the text says is wrong with its shape — its first line, sections, budget, entries too long, struck or broken up by headings. Advisory: nothing in it holds a batch back |
 | `write.fits` / `.headroom` / `.budget` | whether the body handed in fits under the cap and by how many bytes, and the budget it is kept under — sizes in `bytes`, `chars` / `utf16` only beside them |
 | `write.wrote` / `.moved` / `.ran` / `.archived` / `.account` | with `--write` or `--append-archive`: `true` once every write read back as meant; `false` where the run refused before writing anything — a fault standing, a body not in the shape; `null` where a write did not read back — **unsettled**: read the issue before writing again, and a journal line standing in an archive and in the ledger both leaves the body; each act taken; each archive written; the archive holding the account |
@@ -69,8 +71,7 @@ standing on it: a ledger over the cap with its journal out stops and goes to the
 What is still acted on. How it came to be known belongs to the journal, and the test on a passage is
 whether deleting it changes what anyone does next.
 
-**The master's record** holds the project's state, as `master-record.md` gives it. **The epic's**,
-in this order:
+The record holds the project's state (`master-record.md`). **The epic's**, in this order:
 1. **header** — the epic; the master's name, rewritten whenever it changes — the address its batches
    report to; the waves, a line each — the wave, its issue, its state — one closed before waves had
    issues naming where its record stands; the pin of the last whole reading of the slice — a
@@ -94,8 +95,7 @@ in this order:
    each: the rule a batch acts on, what lifts it, and the link to how it came to be known. A lifted
    one leaves, a journal line saying so.
 5. **expectations** — what the user owes, a chip hung and not yet clicked among it: what a report's
-   ask block prints ([`report-format.md`](report-format.md)), so each carries that text or the
-   coordinate where it is written.
+   ask block prints ([`report-format.md`](report-format.md)), each that text or its coordinate.
 6. **journal**, below.
 
 **A wave's**, in this order:
