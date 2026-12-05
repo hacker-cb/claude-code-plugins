@@ -62,7 +62,7 @@ summary is input, not a verdict.
 ## Read against the code, not against the tracker
 
 Every issue in the slice carries a verdict — the slice read with the epic's structure left out:
-`--skip-label` for each of `epic` and `wave` the repository's own set gives no role, and the issues
+`--skip-label` for each of `epic`, `wave` and `master` the repository's own set gives no role, and the issues
 under a name it does give one left out by their numbers
 ([`../../references/epic-structure.md`](../../references/epic-structure.md)) — reached per `issue-currency.md` on
 its deep read, and carrying the coordinate it stands on together with the base pin
@@ -179,8 +179,9 @@ the layout launches on it.
     reading that session holds rather than from the backlog again
     (`hcb-dev:master-session`, reached through `hcb-dev:session-handoff` where
     that session is not this one);
-  - **to one master session over the cut the user takes** otherwise, carrying
-    the epic it hangs on; the themes it leaves are named as the epics that
-    follow it, never as masters to run beside it. A layout of one batch nothing
+  - **to the project's master** otherwise — the session its record names, else
+    one taking the role — as an epic it opens over the cut the user takes; the
+    themes it leaves are named as further epics that master may run beside it,
+    at once or later, never as masters of their own. A layout of one batch nothing
     holds goes to `hcb-dev:implementation-workflow` instead, and carries no
     epic.

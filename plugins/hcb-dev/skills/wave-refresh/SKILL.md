@@ -186,7 +186,7 @@ free, against how many were asked for — is what the first line says happened.
   `hcb-dev:issue-tracking`; a refresh does not edit bodies on its own.
 - **The layout is launched on the user's word, and only then** — the capacity in
   the ask is not that word. What they approve goes to `hcb-dev:wave-dispatch`,
-  each batch going out the way the epic's launch line records — a chip's click
+  each batch going out the way the master's record sets the launch, as the epic's line narrows it — a chip's click
   stays the user's second gate — and a batch held by a tracker edit is reported, never sent out.
 
 ## Reference files

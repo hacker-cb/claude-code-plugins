@@ -73,11 +73,12 @@ and the calls the host makes for it [`../../references/host.md`](../../reference
   are the steps below settling it, named in that report. A correction that moves an
   issue between batches, or changes which batches the wave holds, goes back to the
   user as an ask that **holds the wave**.
-- **Settle each batch's merge authority** from the epic's policy
+- **Settle each batch's merge authority** from the project's in the master's record, as the
+  epic's line there narrows it
   ([`../../references/slice-completion.md`](../../references/slice-completion.md);
   *An authority narrows on the way down and never widens*). Narrowing to `queued`
   is **required** wherever the plan fixes a landing order: a seam shared with
-  another batch, a batch standing on another's merge. An epic already at `ask` is
+  another batch, a batch standing on another's merge. An authority already at `ask` is
   **stricter** than `queued` and stays as it is — the landing order is then held by
   the order this session puts its questions in, never by trading a person's answer
   for the queue's.

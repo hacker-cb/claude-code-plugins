@@ -14,25 +14,32 @@ taken — is announced to whoever already holds the old one (`session-comms.md`)
 ## The shapes
 
 ```text
-master      [master] <epic> — <topic>
+master      [master] <PROJECT>
 batch       <epic>/<id> — <topic> (<issues>)
 standalone  <tasks | nickname> — <topic>
 ```
 
 Separator ` — ` throughout, em dash. `[master]` stands first, ahead of the
-identifier, in that spelling and those brackets whatever language the topic is in.
-What follows it is the name a session without one wears, so anything matching on
-`<epic>` matches a master exactly as it does a batch. A batch needs no marker —
-the `/` is one.
+identifier, in that spelling and those brackets whatever language the rest is in;
+a master's title carries no epic and no topic. A batch needs no marker — the `/` is one.
 
 The standalone shape titles a session belonging to no epic: an investigation
 dispatched on its own, one someone will come back to by message, one simply running
 its own work. Where an order expects its answer over the wire, the order says which
 title to answer ([`order-anatomy.md`](order-anatomy.md)).
 
-Examples: `[master] 841 — UI widgets`,
+Examples: `[master] Claude Code Plugins`,
 `841/P — DX odds and ends (#896, #881, #877, #870)`, `514 — OCC acceptance`,
 `95, 96, 97 — link hygiene in the skills`.
+
+## `<PROJECT>`
+
+The name the user gave the master, in the words they gave it; where they gave none, the
+repository's name as the forge shows it. **Set once, on taking the role, and never renamed by a
+skill**: a title the user set — when the role was given or later — is kept as it stands. A rename
+the user makes is written into the record's header ([`master-record.md`](master-record.md)), and
+every batch and order still engaged hears it as [`session-comms.md`](session-comms.md) has a rename
+announced.
 
 ## `<epic>`
 
@@ -78,12 +85,10 @@ fit is settled here, when the address is coined.
 
 ## `<topic>`
 
-A noun phrase of a few words saying what the work is about, in the language of the
-tracker it is written in — or, with neither tracker nor number, the language the
-task was given in. Not a sentence, and never a generic word standing alone: a
-stranger matching on "master" or "fixes" finds the wrong session. A master wears
-the epic's own topic; a batch's says what that batch does, never a restatement of
-the epic's.
+A noun phrase of a few words saying what the work is about, in the language of the tracker it is
+written in — or, with neither tracker nor number, the language the task was given in. Not a
+sentence, and never a generic word standing alone: a stranger matching on "fixes" finds the wrong
+session. A batch's says what that batch does, never a restatement of the epic's.
 
 ## The issue tail
 
@@ -106,20 +111,15 @@ would not fit is settled where it is coined, by `<tasks>`'s nickname, never by t
 
 ## When a session titles itself
 
-Twice, never a third time: once with whatever is in hand, once when what was missing arrives.
+**A master** titles itself once, **on taking the role**, before anything else — a session that
+was doing something else renames itself here, the assignment being the authorization, and renames
+only itself; one already wearing a title the user set keeps it. **After a restart** the record's
+header carries the title every order already out is addressing: wear it as recorded. Opening or
+closing an epic never touches it.
 
-**A master** titles itself **on assuming the role**, before anything else, with whatever
-identifier is in hand — the epic's number where the assignment named one, otherwise the
-nickname. Carrying no topic, the provisional title is `[master] <epic>`, and the topic arrives
-with the second step; a session that was doing something else renames itself here, the
-assignment being the authorization, and renames only itself. **When the ledger is in hand** —
-opened here, or read after a restart — it carries both halves, and where it already records a
-title, that string is the address every order already out is carrying: wear it as recorded. The
-final title stands **before the first batch, order or message leaves**.
-
-**A session running its own work** — a build, a completion, a survey — wears the standalone
-shape: **on intake**, with whatever is in hand (the task numbers, else the nickname, and the
-topic the work was asked for, provisional being enough); then **when the scope is settled**, a
+**A session running its own work** — a build, a completion, a survey — titles itself twice, never a
+third time, in the standalone shape: **on intake**, with whatever is in hand (the task numbers, else
+the nickname, and the topic the work was asked for, provisional being enough); then **when the scope is settled**, a
 plan approved or a slice named, rewritten to what that scope makes — unless it already stands in
 it **or has gone out as an address**, an order carrying it or a session answered on it, which is
 worn as sent while the scope reaches the report instead.
@@ -134,8 +134,8 @@ stands there stays.
   it under that title. Later messages match on it until the receiver's start report says what
   it answers to — the two part company where a host hands back a variant (`session-comms.md`).
 - **A worktree a session names for itself, or its launcher names for it, leads with its title's id** —
-  `<epic>-<id>` for a batch, `<epic>-master` for a master, whose bare number would
-  otherwise prefix every batch's name. A hyphen where the title has a slash, and
+  `<epic>-<id>` for a batch, `<project>-master` for a master, `<project>` its `<PROJECT>` in
+  lowercase kebab case. A hyphen where the title has a slash, and
   one for each comma between numbers, the space after it going into the same hyphen
   — a ref is a path, and a prefix match reads two spellings as one name. The role
   marker's brackets stay out of a ref, being shell glob characters. One the host

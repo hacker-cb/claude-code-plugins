@@ -1,17 +1,18 @@
 # The wave ledgers — the master's durable state
 
-Read by the session coordinating an epic's batches. The ledgers make acceptance,
-contradiction-checking and restart recovery independent of its context window: what the coordination
-must not forget lives here — for a master, the "session's own record"
-[`order-anatomy.md`](order-anatomy.md) and [`order-return.md`](order-return.md) match tags against.
+Read by the session mastering a project. The ledgers make acceptance, contradiction-checking and
+restart recovery independent of its context window: what the coordination must not forget lives
+here — the "session's own record" [`order-anatomy.md`](order-anatomy.md) and
+[`order-return.md`](order-return.md) match tags against.
 
 ## Where they live
 
 Each is one comment, opened with its issue and edited in place, carrying `<!-- wave-ledger -->`
-([`epic-structure.md`](epic-structure.md)): **the epic's** on the umbrella — what holds for the
-whole epic — and **a wave's** on that wave's issue ([`wave-issue.md`](wave-issue.md)) — what runs in
-it. Every order names both, so a batch reads the standing constraints and its own row itself. The
-issues' *bodies* stay human; the ledgers are the working state, never copies of them.
+([`epic-structure.md`](epic-structure.md)): **the master's record** on the project's `master` issue
+([`master-record.md`](master-record.md)), **the epic's** on the umbrella, and **a wave's** on that
+wave's issue ([`wave-issue.md`](wave-issue.md)). A wave order names the epic's and the wave's, so a
+batch reads the standing constraints and its own row itself. The issues' *bodies* stay human; the
+ledgers are the working state, never copies of them.
 
 **Their shape.** The marker first, `<!-- wave-ledger-format: 2 -->` second, and every section below
 opened with `<!-- wave-section: <name> -->`, the name the one in bold there, in English whatever the
@@ -68,18 +69,18 @@ standing on it: a ledger over the cap with its journal out stops and goes to the
 What is still acted on. How it came to be known belongs to the journal, and the test on a passage is
 whether deleting it changes what anyone does next.
 
-**The epic's**, in this order:
-1. **header** — the epic; the master's name, rewritten whenever it changes; the waves, a line each —
-   the wave, its issue, its state — one closed before waves had issues naming where its record
-   stands; the pin of the last whole reading of the slice — a capacity refresh's or a survey's —
-   with the moment it read the tracker at, the link to the graph a refresh leaves in a comment of
-   its own and that graph's digest (`hcb-dev:wave-refresh` owns both) and the ground it covered:
-   what the next refresh takes its delta from, since an issue closes without a commit and a link
-   moves without either; a lesser reading does not take the slot; the base commit the master has taken landings up to, read and moved as `hcb-dev:master-session` says; the epic's merge authority as the
-   user settled it ([`slice-completion.md`](slice-completion.md)); the launch as it was settled — the way batches go out and whose word set it, any model, effort or profile the user named and what it covers, and whether accepted batches' sessions are archived or the user keeps them; the plugin version this role last
-   reconciled against, which is what a later **plugin** refresh diffs from and not necessarily what
-   the session is running — it starts as the running version and `hcb-dev:session-plugin-refresh`
-   moves it; and when last updated.
+**The master's record** holds the project's state, as `master-record.md` gives it. **The epic's**,
+in this order:
+1. **header** — the epic; the master's name, rewritten whenever it changes — the address its batches
+   report to; the waves, a line each — the wave, its issue, its state — one closed before waves had
+   issues naming where its record stands; the pin of the last whole reading of the slice — a
+   capacity refresh's or a survey's — with the moment it read the tracker at, the link to the graph
+   a refresh leaves in a comment of its own and that graph's digest (`hcb-dev:wave-refresh` owns
+   both) and the ground it covered: what the next refresh takes its delta from, since an issue
+   closes without a commit and a link moves without either; a lesser reading does not take the slot;
+   and when last updated. An epic's narrowing of the project's authorities stands in its line of the
+   record; an older header's landings mark, authority, launch, plugin version or group is read as it
+   stands until its next write drops it ([`epic-migration.md`](epic-migration.md)).
 2. **verdicts** — one line per open issue of the epic's slice that no batch has ended: the issue,
    the verdict [`issue-currency.md`](issue-currency.md) gave it, the coordinate that verdict stood
    on, and the pin and tracker moment it was read at. A survey's reading opens it; every capacity
@@ -115,8 +116,7 @@ whether deleting it changes what anyone does next.
    question it actually needs: what landed is one question, what has nothing outstanding is
    another, and `released` alone is neither.
 3. **queue** — the merge queue and gates: the wave's launch order (at once, or staged with what each
-   step waits on), the merge order inside it, each batch whose authority the epic's policy was
-   narrowed for and why, which batch stands ready and waiting for its slot in either mode (written
+   step waits on), the merge order inside it, each batch whose authority was narrowed and why, which batch stands ready and waiting for its slot in either mode (written
    the moment the report arrives — a restart must not lose a batch holding on the queue); each
    landing with whoever took it, what its tail left standing, and what the checks on it showed —
    `covered`, nothing reporting over it and a base that runs no checks are all answers, and one
@@ -142,9 +142,9 @@ archive, in their markers, which `--write` keeps.
 ## Discipline
 
 - **Write on every event** — a batch sent out, a batch confirmed, a fork settled, a return accepted, a
-  constraint discovered — before the conversation moves on.
-- **Read them first after any restart or compaction** — the epic's, then each open wave's
-  (`wave-issue.md` says which) — before the live registry is even listed: the
-  ledgers say who is expected to exist, the registry only who answers right now.
+  constraint discovered — before the conversation moves on, in the ledger whose scope it is.
+- **Read them first after any restart or compaction** — the record, each epic it lists, each one's
+  open waves (`wave-issue.md` says which) — before the live registry is even listed: the ledgers say
+  who is expected to exist, the registry only who answers right now.
 - A batch's ending is written as such whichever of the three it is; a wave's closing line is its
   ledger's last edit, and the epic's closing line the epic's.

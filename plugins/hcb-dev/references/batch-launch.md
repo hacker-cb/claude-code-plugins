@@ -69,8 +69,8 @@ batch's title in backticks, that its session was restored, the name of the maste
 and to go on from where it stopped — reading the ledgers and its own transcript, its order among it,
 before it acts. One whose folder is gone cannot run until it is back, which goes to the user.
 A launch record an earlier version wrote — one carrying a host's id, or naming an agterm
-session — is handled as `host.md` says. An epic's header that
-recorded no word on closing keeps its batches' sessions until the user gives one.
+session — is handled as `host.md` says. A master's record whose launch defaults hold no word on
+closing — nor the epic's line narrowing them — keeps the batches' sessions until the user gives one.
 
 ## Archiving it
 
