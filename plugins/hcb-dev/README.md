@@ -257,9 +257,11 @@ wave is the set of batches its gate releases — together, or one at a time wher
 the plan stages them.
 
 - **`master-session`** — `/hcb-dev:master-session`
-  The master of a project: one session per project, titled `[master] <PROJECT>`
-  once and never renamed by a skill, running any number of epics — none, one or
-  several at once — and standalone orders beside them. Its project-level state —
+  The master of a project — one repository, holding its record, its epics and its
+  orders; work across several repositories is not a master's. One session per
+  project, titled `[master] <PROJECT>` once and never renamed by a skill, running
+  any number of epics — none, one or several at once — and standalone orders
+  beside them. Its project-level state —
   the authorities you give it, the launch defaults, the landings it has taken per
   base, the epics and orders it runs — lives in the master's record per
   `references/master-record.md`; an epic or an order only narrows those
@@ -622,10 +624,10 @@ the run to ask the user.
   state: how every ledger is kept — the master's record, an epic's and a wave's — and what
   an epic's and a wave's hold. Read on every event they record, and first after any restart.
 - [`references/master-record.md`](references/master-record.md) — the master's record:
-  a project's coordinating state on one issue labelled `master` — its authorities, the epics
-  it runs, the standalone orders it has out, and what no epic owns — and how it is found,
-  told damaged or hidden by a renamed label, and filed. Read by whatever masters a project, or
-  finds or writes its record.
+  a project's coordinating state — a project being one repository — on one issue labelled
+  `master`: its authorities, the epics it runs, the standalone orders it has out, and what
+  no epic owns — and how it is found, told damaged or hidden by a renamed label, and filed.
+  Read by whatever masters a project, or finds or writes its record.
 - [`references/batch-launch.md`](references/batch-launch.md) — how a master session
   starts its batches and standalone orders: the way a batch goes out — a session it starts itself, a chip, a
   pasted order — the model, effort and profile it runs at, the launch record (no session
@@ -817,6 +819,7 @@ Per skill, on top of those:
   tool, is
   `references/host.md`. The master additionally uses
   whatever edits an issue comment on the repository's forge — the wave ledger
-  lives in one, and a repository without a tracker cannot hold the role at all.
+  lives in one; without a tracker no epic opens, and the master holds standalone
+  orders alone, its record a local file (`references/master-record.md`).
   All sides need this plugin installed — the orders name `wave-worker` and
   `implementation-workflow` by identifier.
