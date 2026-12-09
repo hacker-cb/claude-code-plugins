@@ -56,8 +56,8 @@ user hands it — a body of work to run in waves (below), a standalone order, or
 
 As often as the user hands the master a body of work to run in waves, beside whatever runs already:
 
-1. **The umbrella**, in the project's own repository — one standing in another is that
-   repository's master's epic, and goes to the user rather than into this record
+1. **The umbrella**, in the project's own repository, its work landing there — an epic standing
+   in another, or one whose work lands in several, goes to the user rather than into this record
    (`master-record.md`). Where none exists it is filed now (`hcb-dev:issue-tracking`) — on the
    assignment's own authorization where the user named the epic, and on the user's word where they
    named only the work, which is the first thing asked rather than decided. A slice of the backlog
@@ -107,9 +107,11 @@ registry only who answers right now:
    epics' headers still hold the session fields, the record is taken or finished per
    `epic-migration.md`, "A master without a record", before step 2.
 2. **Its epics**, the `epics` section checked against the repository's open epics
-   (`master-record.md`, "Finding it"): a line whose epic closed with its ledger's closing line
-   written leaves with a journal line, and one closed without it is read on as running and goes to
-   the user; an open epic the record does not list is reported to the user, never adopted unasked. Each listed
+   (`master-record.md`, "Finding it"): a line naming another repository's epic goes to the user
+   (`master-record.md`, "Where it lives"), never read as this one's; a line whose epic closed with
+   its ledger's closing line written leaves with a journal line, and one closed without it is read
+   on as running and goes to the user; an open epic the record does not list is reported to the
+   user, never adopted unasked. Each listed
    epic's ledger is read, then its open waves' (`wave-issue.md`); an epic in an older shape takes
    its labels (`epic-structure.md`), a ledger in format 1 its rebuild at the point
    `epic-migration.md` names.

@@ -9,13 +9,13 @@ epic's own shape and its labels are [`epic-structure.md`](epic-structure.md)'s.
 
 ## Where it lives
 
-**A project is one repository**: its record, its epics and its orders all live in it. An epic or an
-order of another repository is that repository's master's; work coordinated across several
-repositories is a role above their masters, which this plugin does not define — such a case goes
-to the user. The record is an issue carrying the `master` label, titled with the master's own
-title — `[master] <PROJECT>` — its body a few lines for people saying what the record is. The
-record itself is one comment on that issue carrying `<!-- wave-ledger -->`, kind `master`, read
-and written only through `ledger.mjs` as every ledger is (`wave-ledger.md`).
+**A project is one repository**: its record, its epics and its orders all live in it, and the record
+is one per repository. An epic or an order of another repository is that repository's master's; work
+coordinated across several repositories is a role above their masters, which this plugin does not
+define — such a case goes to the user. The record is an issue carrying the `master` label, titled
+with the master's own title — `[master] <PROJECT>` — its body a few lines for people saying what the
+record is. The record itself is one comment on that issue carrying `<!-- wave-ledger -->`, kind
+`master`, read and written only through `ledger.mjs` as every ledger is (`wave-ledger.md`).
 
 **Where the project has no tracker** — no forge, or issues switched off — the record is a file of
 the same shape under `$HOME/.claude/plans`, named after the repository's main checkout, so every
