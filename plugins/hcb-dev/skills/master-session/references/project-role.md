@@ -9,7 +9,8 @@ closing one, and coming back after a restart. The record they write is
 ## The role and what it holds
 
 **One master per project**, holding any number of epics at once — none among them — and the
-standalone orders it has out beside them. Closing an epic ends that epic, never the role. What
+standalone orders it has out beside them, all in the project's one repository (`master-record.md`,
+"Where it lives"). Closing an epic ends that epic, never the role. What
 holds for the project — its authorities, its launch defaults, the landings taken per base, the
 plugin version, the epics and orders it runs — is the record's; what holds for one epic, that
 epic's ledgers. **Authorities are the project's**, in the record's header: an epic's line or an
@@ -55,7 +56,9 @@ user hands it — a body of work to run in waves (below), a standalone order, or
 
 As often as the user hands the master a body of work to run in waves, beside whatever runs already:
 
-1. **The umbrella.** Where none exists it is filed now (`hcb-dev:issue-tracking`) — on the
+1. **The umbrella**, in the project's own repository — one standing in another is that
+   repository's master's epic, and goes to the user rather than into this record
+   (`master-record.md`). Where none exists it is filed now (`hcb-dev:issue-tracking`) — on the
    assignment's own authorization where the user named the epic, and on the user's word where they
    named only the work, which is the first thing asked rather than decided. A slice of the backlog
    needs one exactly as a named epic does. **Every issue the epic runs on hangs under it** until a
