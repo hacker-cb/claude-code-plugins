@@ -87,7 +87,9 @@ same session go once.
 its `stopReason`, its `messagesWaiting`, whether it is `archived`, its folder gone (`cwdGone`) or
 writable (`canWrite`); `session_list` reads every child at once, with whether `session_archive`
 would take each (`canArchive`), and its `query` matches a title, folder or branch — `scope: "all"`
-finds a session no longer among this one's children. `session_wait` returns once a session is idle, finished, waiting on
+finds a session no longer among this one's children; with `scope: "running"` or `"all"` each row
+gives the folder the session works in, `cwd` — the only listing that gives a session's folder: the
+live registry names a session without one, and the desktop app lists none. `session_wait` returns once a session is idle, finished, waiting on
 an answer or failed — or once a message reaches this one. Helmhouse carries its sessions across its
 own restart: a session out of sight is read, never started again. One whose `cwdGone` is `true`
 cannot run until its folder is back, which goes to the user.

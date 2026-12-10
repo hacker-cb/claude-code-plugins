@@ -269,7 +269,8 @@ the plan stages them.
   procedures in
   [`skills/master-session/references/project-role.md`](skills/master-session/references/project-role.md):
   taking it settles the title, the record and the tree and checks that the
-  project has no other master; opening an epic files its umbrella where none
+  project has no other master — a session titled like one is left alone only where
+  its folder shows another repository, and goes to you otherwise; opening an epic files its umbrella where none
   exists, hangs the epic's own issues under it so the forge counts what is done,
   labels it `epic` per `references/epic-structure.md`, opens its ledger and gives
   it a line in the record; closing one returns the role to whatever else it runs,
@@ -610,7 +611,8 @@ the run to ask the user.
 - [`references/host.md`](references/host.md) — the host: the capabilities the
   process stands on — start, offer, parentage, send, read, wake, title, run at,
   worktree, archive, keep asks, reparent — how Helmhouse, the desktop app and
-  Claude Code itself give each, and what stands in where none does. The one file
+  Claude Code itself give each — which listing gives a session's folder among it —
+  and what stands in where none does. The one file
   that names a host's tools; no host's session id stands in an order, a ledger or
   a return. Read by
   whatever starts, reaches, reads or archives another session, or puts an ask

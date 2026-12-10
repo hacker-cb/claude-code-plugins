@@ -33,7 +33,16 @@ last:
    `[master] <epic> — <topic>` or `[master] <epic>` over an epic of this project, where the host can list sessions
    ([`../../../references/host.md`](../../../references/host.md): its listing, else the live
    registry), or a record naming another master, goes to the user before anything is written, this
-   session's title included; nothing of that master's is taken over.
+   session's title included; nothing of that master's is taken over. **A title is a candidate, its
+   folder the test** — the one the host's listing of every session gives (`host.md`), read from
+   here and never inside its tree ([`master-tree.md`](master-tree.md)). Its checkout's root is the
+   nearest directory at or above it holding a `.git`. A root that, both paths resolved (`realpath`),
+   `git worktree list --porcelain` lists here is this repository's: a second master, as above. A root
+   whose `.git/config`, read with the `Read` tool, names remotes, none of them this repository's
+   path on the forge in any URL form, and includes no other file, is another repository's: that
+   master is none of this project's and is left alone. Every other candidate — no folder given, no
+   remote, a remote naming this repository, an include, a `.git` that is no directory, a project
+   with no forge — goes to the user.
 4. **The title** — `[master] <PROJECT>`, set once, here
    ([`../../../references/session-naming.md`](../../../references/session-naming.md)). A session
    wearing the old shape with epics of its own renames as
@@ -43,7 +52,7 @@ last:
    still keeping its state in its epics' headers takes it per `epic-migration.md`. A record filed
    here is followed by the listing taken again: a second open record beside it is the case
    `master-record.md` sends to the user, and the role goes no further until they settle it.
-6. **The tree** — on the project's default base, per [`master-tree.md`](master-tree.md).
+6. **The tree** — on the project's default base, per `master-tree.md`.
 7. **The plugin version** — the record's header holds the one this role reconciled against, which
    starts as the one it is running, resolved rather than recalled
    (`hcb-dev:session-plugin-refresh`).
