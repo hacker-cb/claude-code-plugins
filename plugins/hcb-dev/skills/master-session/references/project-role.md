@@ -34,14 +34,13 @@ last:
    ([`../../../references/host.md`](../../../references/host.md): its listing, else the live
    registry), or a record naming another master, goes to the user before anything is written, this
    session's title included; nothing of that master's is taken over. **A title is a candidate, its
-   repository the test**, read without touching the candidate's tree ([`master-tree.md`](master-tree.md)):
-   the folder its host's listing gives is this repository's where `git worktree list --porcelain`,
-   run here, lists it. Outside that list it is a clone, and its `.git/config`, read with the `Read`
-   tool, settles it: every remote naming this repository's path on the forge, this repository's;
-   none naming it, another's; it and another named — a fork's checkout — unsettled. A record found
-   in step 2 naming the candidate settles it as this project's. One settled as another repository's
-   master is none of this project's and is left alone; one unsettled — no folder given, or one that
-   does not read from here — goes to the user as such.
+   folder the test** — the one the host's listing of every session gives (`host.md`), read from
+   here and never inside its tree ([`master-tree.md`](master-tree.md)). A folder that, both paths
+   resolved (`realpath`), is or sits under one `git worktree list --porcelain` lists here is this
+   repository's: a second master, as above. A folder whose `.git/config`, read with the `Read` tool, names remotes, none of them
+   this repository's path on the forge in any URL form, is another repository's: that master is none
+   of this project's and is left alone. Every other candidate — no folder given, no remote, a remote
+   naming this repository, a `.git` that is no directory, a project with no forge — goes to the user.
 4. **The title** — `[master] <PROJECT>`, set once, here
    ([`../../../references/session-naming.md`](../../../references/session-naming.md)). A session
    wearing the old shape with epics of its own renames as
