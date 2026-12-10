@@ -493,7 +493,7 @@ name stands for.
   composed, moving the journal's oldest entries into its own archive first where the body is over
   its budget, every write read back; what else may leave stays the session's judgement. `--check`
   reads the text against the ledger's shape, and a comment that lost its ledger marker is counted
-  as `stray` rather than read as no ledger. A master's record goes only onto an issue carrying the
+  as `stray` rather than read as no ledger — a section marker shown inside code is no such comment. A master's record goes only onto an issue carrying the
   `master` label, and where the project has no tracker `--local` keeps it as a file under
   `$HOME/.claude/plans`, its journal moving into the `-journal.md` file beside it.
 - [`scripts/label-write.mjs`](scripts/label-write.mjs) — **the third that acts**: puts labels
@@ -506,8 +506,8 @@ name stands for.
   author's under owners named, or any author's in the one repository `--repo` names, closed
   ones too on `--state all` (with `--label master`, the master's record) — on the host the checkout lives on rather than the
   CLI's default, and whether the list is the whole set; with `--epic`, one epic's waves. Listing
-  a repository by one of the plugin's own labels, it names as `relabelled` any label carrying that
-  one's description under another name — the label renamed, its issues gone with it.
+  a repository by one of the plugin's own labels, it names as `relabelled` any label of its own — on GitLab
+  the project's, not a group's it inherits — carrying that one's description under another name — the label renamed, its issues gone with it.
 - [`scripts/issue-slice.mjs`](scripts/issue-slice.mjs) — every issue of a slice with its
   links — parent, children, blockers, closing change requests — one call per page on either
   forge, and whether what came back is the whole slice: unread, short and whole are told

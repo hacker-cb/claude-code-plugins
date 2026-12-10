@@ -38,7 +38,7 @@ node "$S/ledger.mjs" --local --check | jq -c '{read, found: .ledger.found, kind:
 ## Finding it
 
 One block lists every issue carrying the label, open and closed — and, as `relabelled`, any label
-carrying its description under another name — and reads each one's ledger on the forge and host the
+of the repository's own carrying its description under another name — and reads each one's ledger on the forge and host the
 listing answered:
 
 ```bash

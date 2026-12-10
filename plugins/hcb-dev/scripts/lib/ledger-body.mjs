@@ -60,6 +60,43 @@ export const sectionsOf = (body) => {
   return { lines, sections: out };
 };
 
+// A code fence's opening line, its character run captured: three or more backticks or tildes, an
+// info string after them — one with no backtick, after backticks. Any indentation opens one here,
+// not only CommonMark's three spaces: a fence inside a list item stands further in, and an example
+// shown there is still an example.
+const FENCE = /^[ \t]*(`{3,}(?=[^`]*$)|~{3,})/;
+// Columns of leading whitespace, a tab reaching the next multiple of four.
+const indentOf = (line) => {
+  let col = 0;
+  for (const ch of line) {
+    if (ch === ' ') col += 1;
+    else if (ch === '\t') col += 4 - (col % 4);
+    else break;
+  }
+  return col;
+};
+
+// Whether a comment carries a section marker as a ledger writes one: on a line of its own, outside
+// code. A marker inside a fenced block — open to the end of the body where no fence closes it, as
+// CommonMark has it — or indented four columns or more is shown, not written: an example in a
+// comment, which counted would read as a ledger that lost its first line. The ledger's own reading
+// (`sectionsOf`) takes every marker line, its text being one this plugin wrote.
+export const sectionMarked = (body) => {
+  let fence = null;
+  for (const raw of body.split('\n')) {
+    const line = raw.replace(/\r$/, '');
+    if (fence !== null) {
+      const t = line.trim();
+      if (t.length >= fence.length && t === fence[0].repeat(t.length)) fence = null;
+      continue;
+    }
+    const f = FENCE.exec(line);
+    if (f) { fence = f[1]; continue; }
+    if (indentOf(line) < 4 && SECTION_LINE.test(line)) return true;
+  }
+  return false;
+};
+
 // Where a journal section's index stands: the lines of it, by the rule above.
 const indexOf = (lines, s) => {
   const at = new Set();

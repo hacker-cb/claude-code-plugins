@@ -14,8 +14,9 @@
 // a master of that project runs, or with `--label master` the issue its record lives on
 // (`references/master-record.md`); `--state all` takes closed ones too. Listed by one of the
 // plugin's own labels, it reads the repository's label set as well and names, under `relabelled`,
-// each label carrying that one's description under another name: the label renamed, which a
-// rename takes every issue along with, out of a listing by the old name.
+// each label of its own carrying that one's description under another name — on GitLab the
+// project's, never a group's it inherits: the label renamed, which a rename takes every issue
+// along with, out of a listing by the old name.
 //
 // With `--epic <n>` it lists that epic's waves instead: the issues under it carrying the wave label,
 // open and closed — GitHub's sub-issues, GitLab's related links — in this checkout's repository,
@@ -99,8 +100,8 @@ const answer = {
   hierarchy: opts.epic === null ? null : true,
   count: null,
   complete: null,
-  // With --repo and one of the plugin's labels: the labels carrying its description under another
-  // name. Its own `read` and `complete`: a set not read whole cannot say no rename happened.
+  // With --repo and one of the plugin's labels: the repository's own labels carrying its
+  // description under another name. Its own `read` and `complete`: a set not read whole cannot say no rename happened.
   relabelled: null,
   reason: null,
 };
@@ -483,6 +484,10 @@ if (opts.repo !== null && opts.epic === null && plugin !== null) {
     for (const l of rows) {
       keys.add(l?.id ?? l?.name);
       if (typeof l?.name !== 'string' || l?.description !== PLUGIN_LABELS[plugin]) continue;
+      // A group's label reaches the project's set without being the project's: renaming this
+      // repository's label leaves one of its own. Asked for the project's alone below, and one
+      // GitLab still marks as not the project's is left out should the ask go unheeded.
+      if (l?.is_project_label === false) continue;
       if (same(l.name, plugin)) continue;
       names.add(l.name);
     }
@@ -496,13 +501,14 @@ if (opts.repo !== null && opts.epic === null && plugin !== null) {
     else if (pages === null || !pages.every(Array.isArray)) rel.reason = `${what} answered with something that is not a list`;
     else { pages.forEach(take); rel.complete = true; }
   } else {
-    // A group's labels count in a project too: one renamed there is as renamed.
+    // The project's own labels: one a group lends it carries the description without being the
+    // label this repository renamed.
     let total = null;
     let page = '1';
     for (let walked = 0; page !== ''; walked += 1) {
       if (walked >= 100) { rel.reason = `${what} ran past 100 pages`; break; }
       const r = cli(['api', '--hostname', host, '-i',
-        `projects/${encodeURIComponent(opts.repo)}/labels?include_ancestor_groups=true&per_page=100&page=${page}`], 120000);
+        `projects/${encodeURIComponent(opts.repo)}/labels?include_ancestor_groups=false&per_page=100&page=${page}`], 120000);
       if (!r.ok) { rel.reason = text(`${what} could not be read: ${why(r)}`); break; }
       const split = /\r?\n\r?\n/.exec(r.out);
       const head = split ? r.out.slice(0, split.index) : '';
