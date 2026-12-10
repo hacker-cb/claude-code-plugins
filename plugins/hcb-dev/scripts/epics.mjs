@@ -480,7 +480,8 @@ if (opts.repo !== null && opts.epic === null && plugin !== null) {
   // The project's own labels carrying the description, and a group's it inherits (GitLab marks
   // those `is_project_label: false`; GitHub has none): renaming the label the plugin uses leaves
   // one of either, a group's only where it was a group's label the project used — so a group's
-  // counts only where no label of the plugin's name stands beside it.
+  // counts only where no label of the plugin's name stands beside it — an archived one standing for
+  // nothing, since no issue takes it.
   const own = new Set();
   const lent = new Set();
   let held = false;
@@ -491,7 +492,7 @@ if (opts.repo !== null && opts.epic === null && plugin !== null) {
     for (const l of rows) {
       keys.add(l?.id ?? l?.name);
       if (typeof l?.name !== 'string') continue;
-      if (same(l.name, plugin)) { held = true; continue; }
+      if (same(l.name, plugin)) { if (l?.archived !== true) held = true; continue; }
       if (l?.description !== PLUGIN_LABELS[plugin]) continue;
       (l?.is_project_label === false ? lent : own).add(l.name);
     }
@@ -529,7 +530,7 @@ if (opts.repo !== null && opts.epic === null && plugin !== null) {
   // Whole, never cut to a prose length: the name is what the user is asked to rename back.
   if (rel.reason === null) {
     rel.read = true;
-    rel.names = [...own, ...(held ? [] : lent)].map(coord);
+    rel.names = [...new Set([...own, ...(held ? [] : lent)])].map(coord);
   }
 }
 

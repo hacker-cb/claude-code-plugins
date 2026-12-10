@@ -79,41 +79,43 @@ const indentOf = (line) => columns(/^[ \t]*/.exec(line)[0]);
 // its line, outside code; `code` where every one is shown inside code — a fenced block, or four
 // columns of indent past the list item it stands in — as an example in a comment is; `null` where
 // none stands. A fence closes on its own run indented as a fence may be, or with the list item it
-// opened in; one nobody closed runs to the end, as CommonMark has it. The ledger's own reading
-// (`sectionsOf`) takes every marker line, its text being one this plugin wrote.
+// opened in; one nobody closed runs to the end, as CommonMark has it, and none opens inside an
+// HTML comment. The ledger's own reading (`sectionsOf`) takes every marker line, its text being
+// one this plugin wrote.
 export const sectionMarked = (body) => {
   let fence = null;
-  let item = null;
+  let comment = false;
+  // The content columns of the list items the line stands in, innermost last.
+  const items = [];
   let shown = false;
-  for (const raw of body.split('\n')) {
-    const line = raw.replace(/\r$/, '');
-    const blank = line.trim() === '';
+  for (const line of body.split(/\r\n|\r|\n/)) {
+    const blank = /^[ \t]*$/.test(line);
     const ind = indentOf(line);
     if (fence !== null) {
-      if (blank || fence.item === null || ind >= fence.item) {
-        const t = line.trim();
-        if (ind - (fence.item ?? 0) < 4 && t.length >= fence.run.length && t === fence.run[0].repeat(t.length)) fence = null;
+      if (blank || ind >= fence.item) {
+        const t = line.replace(/^[ \t]+|[ \t]+$/g, '');
+        if (ind - fence.item < 4 && t.length >= fence.run.length && t === fence.run[0].repeat(t.length)) fence = null;
         else if (MARK_LINE.test(line)) shown = true;
         continue;
       }
       // A line standing left of the item's content ends the item, and the fence inside it.
       fence = null;
     }
+    if (comment) { if (line.includes('-->')) comment = false; continue; }
     if (blank) continue;
+    while (items.length && items[items.length - 1] > ind) items.pop();
+    const margin = items.length ? items[items.length - 1] : 0;
+    // Indented code, past the content it stands in: no list item or fence opens there.
+    if (ind - margin >= 4) { if (MARK_LINE.test(line)) shown = true; continue; }
     const it = OPENS_ITEM.exec(line);
-    if (it) item = columns(it[0]);
-    else if (item !== null && ind < item) item = null;
-    // Code is told by its indent past the content it stands in: the list item's, else the margin.
-    const margin = item ?? 0;
+    if (it) items.push(columns(it[0]));
     const head = it ? it[0] : '';
     const pad = /^[ \t]*/.exec(line.slice(head.length))[0];
-    const col = columns(head + pad);
-    const f = FENCE.exec(line.slice(head.length + pad.length));
-    if (f && col - margin < 4) { fence = { run: f[1], item }; continue; }
-    if (MARK_LINE.test(line)) {
-      if (ind - margin < 4) return 'line';
-      shown = true;
-    }
+    const text = line.slice(head.length + pad.length);
+    const f = FENCE.exec(text);
+    if (f) { fence = { run: f[1], item: items.length ? items[items.length - 1] : 0 }; continue; }
+    if (MARK_LINE.test(line)) return 'line';
+    if (text.startsWith('<!--') && !text.includes('-->')) comment = true;
   }
   return shown ? 'code' : null;
 };
