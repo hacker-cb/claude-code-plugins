@@ -428,14 +428,19 @@ for (const c of rows) {
   const rawAuthor = typeof wrote === 'string' ? wrote : null;
   const author = text(rawAuthor);
   const mine = mineness(rawAuthor);
-  // A section marker as a ledger writes one (`sectionMarked`) in a comment carrying neither marker
-  // above is a ledger whose first line was lost — never an issue with no ledger on it.
-  if (!LEDGER.test(b) && !ARCHIVE_FIRST.test(b) && sectionMarked(b)) {
-    answer.stray.count += 1;
-    answer.stray.ids.push(text(String(id)));
-    continue;
+  const ledgerMarked = LEDGER.test(b);
+  if (!ledgerMarked && !ARCHIVE_FIRST.test(b)) {
+    // A section marker as a ledger writes one in a comment carrying neither marker above is a
+    // ledger whose first line was lost — never an issue with no ledger on it. Markers shown only
+    // inside code are an example of a ledger: neither that, nor archives for the markers it shows.
+    const sections = sectionMarked(b);
+    if (sections === 'line') {
+      answer.stray.count += 1;
+      answer.stray.ids.push(text(String(id)));
+    }
+    if (sections !== null) continue;
   }
-  if (LEDGER.test(b)) {
+  if (ledgerMarked) {
     // The ledger's own INDEX is written in these same markers — a pointer standing where the
     // text used to be. A comment carrying the ledger marker is the ledger, and the archive
     // markers in it are what it lists, never archives of its own.

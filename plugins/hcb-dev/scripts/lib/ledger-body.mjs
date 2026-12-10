@@ -60,41 +60,62 @@ export const sectionsOf = (body) => {
   return { lines, sections: out };
 };
 
-// A code fence's opening line, its character run captured: three or more backticks or tildes, an
-// info string after them — one with no backtick, after backticks. Any indentation opens one here,
-// not only CommonMark's three spaces: a fence inside a list item stands further in, and an example
-// shown there is still an example.
-const FENCE = /^[ \t]*(`{3,}(?=[^`]*$)|~{3,})/;
-// Columns of leading whitespace, a tab reaching the next multiple of four.
-const indentOf = (line) => {
+// A section marker alone on its line, the whitespace around it spaces and tabs.
+const MARK_LINE = /^[ \t]*<!--\s*wave-section:\s*[a-z-]+\s*-->[ \t]*$/;
+// A list item's opening, up to where its content starts.
+const OPENS_ITEM = /^[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]+|$)/;
+// A code fence opening, its character run captured: three or more backticks or tildes, an info
+// string after them — one with no backtick, after backticks.
+const FENCE = /^(`{3,}(?=[^`]*$)|~{3,})/;
+// Columns a run of leading text takes, a tab reaching the next multiple of four.
+const columns = (s) => {
   let col = 0;
-  for (const ch of line) {
-    if (ch === ' ') col += 1;
-    else if (ch === '\t') col += 4 - (col % 4);
-    else break;
-  }
+  for (const ch of s) col += ch === '\t' ? 4 - (col % 4) : 1;
   return col;
 };
+const indentOf = (line) => columns(/^[ \t]*/.exec(line)[0]);
 
-// Whether a comment carries a section marker as a ledger writes one: on a line of its own, outside
-// code. A marker inside a fenced block — open to the end of the body where no fence closes it, as
-// CommonMark has it — or indented four columns or more is shown, not written: an example in a
-// comment, which counted would read as a ledger that lost its first line. The ledger's own reading
+// How a comment carries section markers: `line` where one stands as a ledger writes it — alone on
+// its line, outside code; `code` where every one is shown inside code — a fenced block, or four
+// columns of indent past the list item it stands in — as an example in a comment is; `null` where
+// none stands. A fence closes on its own run indented as a fence may be, or with the list item it
+// opened in; one nobody closed runs to the end, as CommonMark has it. The ledger's own reading
 // (`sectionsOf`) takes every marker line, its text being one this plugin wrote.
 export const sectionMarked = (body) => {
   let fence = null;
+  let item = null;
+  let shown = false;
   for (const raw of body.split('\n')) {
     const line = raw.replace(/\r$/, '');
+    const blank = line.trim() === '';
+    const ind = indentOf(line);
     if (fence !== null) {
-      const t = line.trim();
-      if (t.length >= fence.length && t === fence[0].repeat(t.length)) fence = null;
-      continue;
+      if (blank || fence.item === null || ind >= fence.item) {
+        const t = line.trim();
+        if (ind - (fence.item ?? 0) < 4 && t.length >= fence.run.length && t === fence.run[0].repeat(t.length)) fence = null;
+        else if (MARK_LINE.test(line)) shown = true;
+        continue;
+      }
+      // A line standing left of the item's content ends the item, and the fence inside it.
+      fence = null;
     }
-    const f = FENCE.exec(line);
-    if (f) { fence = f[1]; continue; }
-    if (indentOf(line) < 4 && SECTION_LINE.test(line)) return true;
+    if (blank) continue;
+    const it = OPENS_ITEM.exec(line);
+    if (it) item = columns(it[0]);
+    else if (item !== null && ind < item) item = null;
+    // Code is told by its indent past the content it stands in: the list item's, else the margin.
+    const margin = item ?? 0;
+    const head = it ? it[0] : '';
+    const pad = /^[ \t]*/.exec(line.slice(head.length))[0];
+    const col = columns(head + pad);
+    const f = FENCE.exec(line.slice(head.length + pad.length));
+    if (f && col - margin < 4) { fence = { run: f[1], item }; continue; }
+    if (MARK_LINE.test(line)) {
+      if (ind - margin < 4) return 'line';
+      shown = true;
+    }
   }
-  return false;
+  return shown ? 'code' : null;
 };
 
 // Where a journal section's index stands: the lines of it, by the rule above.
