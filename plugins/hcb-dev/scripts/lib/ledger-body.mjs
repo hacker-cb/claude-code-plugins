@@ -60,6 +60,66 @@ export const sectionsOf = (body) => {
   return { lines, sections: out };
 };
 
+// A section marker alone on its line, the whitespace around it spaces and tabs.
+const MARK_LINE = /^[ \t]*<!--\s*wave-section:\s*[a-z-]+\s*-->[ \t]*$/;
+// A list item's opening, up to where its content starts.
+const OPENS_ITEM = /^[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]+|$)/;
+// A code fence opening, its character run captured: three or more backticks or tildes, an info
+// string after them — one with no backtick, after backticks.
+const FENCE = /^(`{3,}(?=[^`]*$)|~{3,})/;
+// Columns a run of leading text takes, a tab reaching the next multiple of four.
+const columns = (s) => {
+  let col = 0;
+  for (const ch of s) col += ch === '\t' ? 4 - (col % 4) : 1;
+  return col;
+};
+const indentOf = (line) => columns(/^[ \t]*/.exec(line)[0]);
+
+// How a comment carries section markers: `line` where one stands as a ledger writes it — alone on
+// its line, outside code; `code` where every one is shown inside code — a fenced block, or four
+// columns of indent past the list item it stands in — as an example in a comment is; `null` where
+// none stands. A fence closes on its own run indented as a fence may be, or with the list item it
+// opened in; one nobody closed runs to the end, as CommonMark has it, and none opens inside an
+// HTML comment. The ledger's own reading (`sectionsOf`) takes every marker line, its text being
+// one this plugin wrote.
+export const sectionMarked = (body) => {
+  let fence = null;
+  let comment = false;
+  // The content columns of the list items the line stands in, innermost last.
+  const items = [];
+  let shown = false;
+  for (const line of body.split(/\r\n|\r|\n/)) {
+    const blank = /^[ \t]*$/.test(line);
+    const ind = indentOf(line);
+    if (fence !== null) {
+      if (blank || ind >= fence.item) {
+        const t = line.replace(/^[ \t]+|[ \t]+$/g, '');
+        if (ind - fence.item < 4 && t.length >= fence.run.length && t === fence.run[0].repeat(t.length)) fence = null;
+        else if (MARK_LINE.test(line)) shown = true;
+        continue;
+      }
+      // A line standing left of the item's content ends the item, and the fence inside it.
+      fence = null;
+    }
+    if (comment) { if (line.includes('-->')) comment = false; continue; }
+    if (blank) continue;
+    while (items.length && items[items.length - 1] > ind) items.pop();
+    const margin = items.length ? items[items.length - 1] : 0;
+    // Indented code, past the content it stands in: no list item or fence opens there.
+    if (ind - margin >= 4) { if (MARK_LINE.test(line)) shown = true; continue; }
+    const it = OPENS_ITEM.exec(line);
+    if (it) items.push(columns(it[0]));
+    const head = it ? it[0] : '';
+    const pad = /^[ \t]*/.exec(line.slice(head.length))[0];
+    const text = line.slice(head.length + pad.length);
+    const f = FENCE.exec(text);
+    if (f) { fence = { run: f[1], item: items.length ? items[items.length - 1] : 0 }; continue; }
+    if (MARK_LINE.test(line)) return 'line';
+    if (text.startsWith('<!--') && !text.includes('-->')) comment = true;
+  }
+  return shown ? 'code' : null;
+};
+
 // Where a journal section's index stands: the lines of it, by the rule above.
 const indexOf = (lines, s) => {
   const at = new Set();

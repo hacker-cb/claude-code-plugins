@@ -1,0 +1,9 @@
+{
+  "want_host": "lab.example",
+  "want_path": "projects/group%2Fsub%2Fapp/issues?labels=master&state=opened&per_page=100",
+  "listing": "[]",
+  "want_labels_path": "projects/group%2Fsub%2Fapp/labels?include_ancestor_groups=true&per_page=100",
+  "label_pages": [
+    "[{\"id\":1,\"name\":\"bug\",\"description\":\"x\",\"color\":\"4b5563\",\"is_project_label\":true},{\"id\":2,\"name\":\"master\",\"description\":\"the project's own\",\"color\":\"4b5563\",\"is_project_label\":true},{\"id\":3,\"name\":\"hcb-master\",\"description\":\"The master's record of this repository: the project's coordinating state\",\"color\":\"4b5563\",\"is_project_label\":false},{\"id\":4,\"name\":\"kept\",\"description\":\"The master's record of this repository: the project's coordinating state\",\"color\":\"4b5563\",\"is_project_label\":true}]"
+  ]
+}

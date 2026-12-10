@@ -14,8 +14,9 @@
 // a master of that project runs, or with `--label master` the issue its record lives on
 // (`references/master-record.md`); `--state all` takes closed ones too. Listed by one of the
 // plugin's own labels, it reads the repository's label set as well and names, under `relabelled`,
-// each label carrying that one's description under another name: the label renamed, which a
-// rename takes every issue along with, out of a listing by the old name.
+// each label carrying that one's description under another name — the project's own, or on
+// GitLab a group's it inherits where no label of the plugin's name stands: the label renamed,
+// which a rename takes every issue along with, out of a listing by the old name.
 //
 // With `--epic <n>` it lists that epic's waves instead: the issues under it carrying the wave label,
 // open and closed — GitHub's sub-issues, GitLab's related links — in this checkout's repository,
@@ -100,7 +101,8 @@ const answer = {
   count: null,
   complete: null,
   // With --repo and one of the plugin's labels: the labels carrying its description under another
-  // name. Its own `read` and `complete`: a set not read whole cannot say no rename happened.
+  // name — a group's only where none of the plugin's name stands. Its own `read` and `complete`:
+  // a set not read whole cannot say no rename happened.
   relabelled: null,
   reason: null,
 };
@@ -475,16 +477,24 @@ const plugin = Object.keys(PLUGIN_LABELS).find((k) => same(k, opts.label)) ?? nu
 if (opts.repo !== null && opts.epic === null && plugin !== null) {
   const rel = { read: false, complete: null, names: [], reason: null };
   answer.relabelled = rel;
-  const names = new Set();
+  // The project's own labels carrying the description, and a group's it inherits (GitLab marks
+  // those `is_project_label: false`; GitHub has none): renaming the label the plugin uses leaves
+  // one of either, a group's only where it was a group's label the project used — so a group's
+  // counts only where no label of the plugin's name stands beside it — an archived one standing for
+  // nothing, since no issue takes it.
+  const own = new Set();
+  const lent = new Set();
+  let held = false;
   // Each label once, by its id where it carries one: a page that shifted repeats a row, and a
   // repeat counted twice would reach the forge's total over a set still short.
   const keys = new Set();
   const take = (rows) => {
     for (const l of rows) {
       keys.add(l?.id ?? l?.name);
-      if (typeof l?.name !== 'string' || l?.description !== PLUGIN_LABELS[plugin]) continue;
-      if (same(l.name, plugin)) continue;
-      names.add(l.name);
+      if (typeof l?.name !== 'string') continue;
+      if (same(l.name, plugin)) { if (l?.archived !== true) held = true; continue; }
+      if (l?.description !== PLUGIN_LABELS[plugin]) continue;
+      (l?.is_project_label === false ? lent : own).add(l.name);
     }
   };
   const what = `the labels of ${opts.repo}`;
@@ -496,7 +506,7 @@ if (opts.repo !== null && opts.epic === null && plugin !== null) {
     else if (pages === null || !pages.every(Array.isArray)) rel.reason = `${what} answered with something that is not a list`;
     else { pages.forEach(take); rel.complete = true; }
   } else {
-    // A group's labels count in a project too: one renamed there is as renamed.
+    // A group's labels count in a project too, read with the project's own.
     let total = null;
     let page = '1';
     for (let walked = 0; page !== ''; walked += 1) {
@@ -518,7 +528,10 @@ if (opts.repo !== null && opts.epic === null && plugin !== null) {
     if (rel.reason === null) rel.complete = total === null ? null : keys.size >= total;
   }
   // Whole, never cut to a prose length: the name is what the user is asked to rename back.
-  if (rel.reason === null) { rel.read = true; rel.names = [...names].map(coord); }
+  if (rel.reason === null) {
+    rel.read = true;
+    rel.names = [...new Set([...own, ...(held ? [] : lent)])].map(coord);
+  }
 }
 
 answer.count = opts.epic === null ? answer.epics.length : answer.waves.length;

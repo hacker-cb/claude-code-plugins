@@ -25,7 +25,7 @@ import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSyn
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { coord, dirOk, hostOk, parsePages, projectPathOk, repoOk, runner, sameLabel, text, writeAll } from './lib/forge.mjs';
-import { BUDGETS, FORMAT, LEDGER_LINE, MARKER, bytes, formatOf, indexLine, journalOf, kindOf, kindsOf, lint, sectionsOf, withIndex } from './lib/ledger-body.mjs';
+import { BUDGETS, FORMAT, LEDGER_LINE, MARKER, bytes, formatOf, indexLine, journalOf, kindOf, kindsOf, lint, sectionMarked, sectionsOf, withIndex } from './lib/ledger-body.mjs';
 
 // Both markers are matched with the whitespace a hand-written one carries: `<!--wave-ledger-->`
 // is the same marker, and a ledger this misses is a second ledger the caller then opens.
@@ -33,9 +33,6 @@ const LEDGER = /<!--\s*wave-ledger\s*-->/;
 // `<n>` is the series; the pattern deliberately does not admit the ledger's own marker, so a
 // search for one never returns the other however the two are spelled.
 const ARCHIVE = /<!--\s*wave-journal-(\d{1,6})\s*-->/g;
-// A section marker on a line of its own, as a ledger writes it: a comment carrying one and neither
-// marker above is a ledger whose first line was lost — never an issue with no ledger on it.
-const SECTION = /^[ \t]*<!--\s*wave-section:\s*[a-z-]+\s*-->[ \t]*$/m;
 // An archive opens on its marker: a ledger's index names archives in the same markers further down.
 const ARCHIVE_FIRST = /^\s*<!--\s*wave-journal-\d{1,6}\s*-->/;
 
@@ -431,12 +428,19 @@ for (const c of rows) {
   const rawAuthor = typeof wrote === 'string' ? wrote : null;
   const author = text(rawAuthor);
   const mine = mineness(rawAuthor);
-  if (!LEDGER.test(b) && !ARCHIVE_FIRST.test(b) && SECTION.test(b)) {
-    answer.stray.count += 1;
-    answer.stray.ids.push(text(String(id)));
-    continue;
+  const ledgerMarked = LEDGER.test(b);
+  if (!ledgerMarked && !ARCHIVE_FIRST.test(b)) {
+    // A section marker as a ledger writes one in a comment carrying neither marker above is a
+    // ledger whose first line was lost — never an issue with no ledger on it. Markers shown only
+    // inside code are an example of a ledger: neither that, nor archives for the markers it shows.
+    const sections = sectionMarked(b);
+    if (sections === 'line') {
+      answer.stray.count += 1;
+      answer.stray.ids.push(text(String(id)));
+    }
+    if (sections !== null) continue;
   }
-  if (LEDGER.test(b)) {
+  if (ledgerMarked) {
     // The ledger's own INDEX is written in these same markers — a pointer standing where the
     // text used to be. A comment carrying the ledger marker is the ledger, and the archive
     // markers in it are what it lists, never archives of its own.
