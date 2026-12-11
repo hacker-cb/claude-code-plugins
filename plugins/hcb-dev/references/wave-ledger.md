@@ -16,8 +16,8 @@ ledgers are the working state, never copies of them.
 **Their shape.** The marker first, `<!-- wave-ledger-format: 2 -->` second, and every section below
 opened with `<!-- wave-section: <name> -->`, the name the one in bold there, in English whatever the
 rest is written in; each kind is kept under its own budget (`write.budget`). A ledger with no format
-line is format 1 ([`epic-migration.md`](epic-migration.md)). A marker counts outside code alone:
-one in a fenced block or indented four columns is an example — no ledger, archive or section.
+line is format 1 ([`epic-migration.md`](epic-migration.md)). A marker counts outside code alone: shown in a
+fenced block or indented four columns it is an example — in a ledger's own text, only in a fence that closes.
 
 **`scripts/ledger.mjs` answers where it stands, and makes every write.** It is read before a
 write, and a ledger is written only through it — never by a hand-made edit:
