@@ -44,3 +44,4 @@
 -	SEED=journal-example --file @/record.md --check	0	"lint": []|"kind": "master"|NOT:section-twice	a section marker shown in code is no second section of the record
 -	LOCAL_EXAMPLE=closed --local	0	"found": true|another project's record	a header naming another checkout is another project's record, whatever path a code block in it shows
 -	LOCAL_EXAMPLE=open --local	0	"found": true|another project's record	a path under a fence nobody closed is still shown as code: it names no checkout of the header's
+-	LOCAL_SUFFIX=1 --local	0	"found": true|another project's record	a header naming a checkout whose path merely ends in this one's is another project's record

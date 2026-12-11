@@ -579,13 +579,13 @@ for (const n of answer.index.unlisted) {
 const stored = answer.ledger.found ? ledgers[0].body : null;
 // A record `--local` found is this repository's only where its header names the main checkout the
 // file was named after (`references/master-record.md`): one copied from elsewhere to that path is
-// another project's state, and nothing is written over it. The path whole, never as a prefix of one.
+// another project's state, and nothing is written over it. The path whole, never as a prefix or a suffix of one.
 const namesRoot = (t) => {
   const { lines, sections } = sectionsOf(t);
   // Read the way a person reads it: a path in anything shown as code names no checkout.
   const places = placesIn(t);
   const h = sections.find((x) => x.name === 'header');
-  const at = new RegExp(`${localRoot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w./-])`);
+  const at = new RegExp(`(?<![\\w./-])${localRoot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w./-])`);
   return h !== undefined && lines.some((l, i) => i > h.start && i < h.end && places[i] !== 'code' && at.test(l));
 };
 if (localRoot !== null && stored !== null && !namesRoot(stored)) {

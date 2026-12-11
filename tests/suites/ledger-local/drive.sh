@@ -22,6 +22,9 @@ want="$HOME/.claude/plans/master-$(basename "$main")-$(printf '%s' "$main" | git
 [ -n "${LOCAL_SEED:-}" ] && mkdir -p "$(dirname "$want")" && cp "$root/tests/suites/ledger-local/seeds/$LOCAL_SEED/record.md" "$want"
 # LOCAL_EXAMPLE=closed puts there a record whose header names another checkout and shows this one's
 # path inside a code block, a section marker beside it; LOCAL_EXAMPLE=open leaves that fence unclosed.
+# LOCAL_SUFFIX=1 puts there a record whose header names a checkout ending in this one's path.
+[ -n "${LOCAL_SUFFIX:-}" ] && mkdir -p "$(dirname "$want")" && sed "s|^- master: \[master\] App$|- master: [master] App — checkout /backup$main|" \
+  "$root/tests/suites/ledger/bodies/master-small.txt" > "$want"
 [ -n "${LOCAL_EXAMPLE:-}" ] && mkdir -p "$(dirname "$want")" && awk -v main="$main" -v closed="${LOCAL_EXAMPLE#open}" '
   $0 == "- master: [master] App" { print "- master: [master] App — checkout /elsewhere/app"; print "- the header reads:"; print ""
     print "  ```"; print "  <!-- wave-section: header -->"; print "  - master: [master] App — checkout " main; if (closed != "") print "  ```"; next }
