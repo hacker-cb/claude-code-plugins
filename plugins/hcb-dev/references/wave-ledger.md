@@ -16,7 +16,8 @@ ledgers are the working state, never copies of them.
 **Their shape.** The marker first, `<!-- wave-ledger-format: 2 -->` second, and every section below
 opened with `<!-- wave-section: <name> -->`, the name the one in bold there, in English whatever the
 rest is written in; each kind is kept under its own budget (`write.budget`). A ledger with no format
-line is format 1 ([`epic-migration.md`](epic-migration.md)).
+line is format 1 ([`epic-migration.md`](epic-migration.md)). A marker counts outside code alone: shown in a
+fenced block or indented four columns it is an example — in a ledger's own text, only in a fence that closes.
 
 **`scripts/ledger.mjs` answers where it stands, and makes every write.** It is read before a
 write, and a ledger is written only through it — never by a hand-made edit:
@@ -34,7 +35,7 @@ node "<plugin root>/scripts/ledger.mjs" (--issue <n> [--repo <owner/name>] [--fo
 | `ledger.found` / `.id` / `.nodeId` / `.bytes` / `.mine` / `.digest` | whether one is open, which comment it is — `id` for a REST edit, `nodeId` for GraphQL — how large it stands, whose it is — `mine` is three-valued, `null` being *not attributable* rather than somebody else's — and which version of its text was read |
 | `ledger.ambiguous` | **two comments carry the marker** — a coordinate resolving to two states resolves to neither, whoever wrote them |
 | `archives[]`, `index.listed` / `.missing` / `.unlisted` | one row per `<!-- wave-journal-<n> -->` comment, with its own size; what the ledger says it archived, against what the issue carries |
-| `stray.count` / `.ids` | the comments carrying a section marker on a line of its own outside code (one in a fenced block or indented four columns is an example), no ledger marker, and no archive marker as their first line. With no ledger found, one is **a ledger that lost its first line**, never "no ledger": a fault that holds every write, so none is opened beside it |
+| `stray.count` / `.ids` | the comments carrying a section marker on a line of its own outside code, no ledger marker, and no archive marker as their first line. With no ledger found, one is **a ledger that lost its first line**, never "no ledger": a fault that holds every write, so none is opened beside it |
 | `format` | the ledger's format against the one written now, and its `kind` — `epic`, `wave`, `master` (the master's record, [`master-record.md`](master-record.md)), or `null` where its sections make it no one of them; after a write, those of the text written |
 | `labelled` | where the text written, extended or checked is the master's record: whether its issue carries the `master` label — `true`, `false` (a pull request reads `false` too), `null` where the labels did not read; `--write` and `--append-archive` of the record refuse anything but `true` |
 | `file` | with `--local` or `--file`: `record` and `journal` — the master's record kept as a file and the `-journal.md` file its journal moves into — and with `--local` the `root` it is named after ([`master-record.md`](master-record.md)); no forge is asked, and `write.limit` is `null`, a file having no cap |
@@ -42,7 +43,7 @@ node "<plugin root>/scripts/ledger.mjs" (--issue <n> [--repo <owner/name>] [--fo
 | `write.fits` / `.headroom` / `.budget` | whether the body handed in fits under the cap and by how many bytes, and the budget it is kept under — sizes in `bytes`, `chars` / `utf16` only beside them |
 | `write.wrote` / `.moved` / `.ran` / `.archived` / `.account` | with `--write` or `--append-archive`: `true` once every write read back as meant; `false` where the run refused before writing anything — a fault standing, a body not in the shape; `null` where a write did not read back — **unsettled**: read the issue before writing again, and a journal line standing in an archive and in the ledger both leaves the body; each act taken; each archive written; the archive holding the account |
 | `faults[]` | every one of the above that has to be repaired before the next batch goes out |
-| `reason` | why nothing could be answered or written — a feed that did not read, a `404` saying the issue is not there (or not visible to this token), **both forges answering for this repository** (which `--forge` settles), a body not opening with the marker, or a ledger over the cap with its journal out |
+| `reason` | why nothing could be answered or written — a feed that did not read, a `404` saying the issue is not there (or not visible to this token), **both forges answering for this repository** (which `--forge` settles), a body not opening with the marker, code in the journal that moving it or indexing it would break open, or a ledger over the cap with its journal out |
 
 `--dump <path>` puts the stored ledger in a file to edit; `--write --body-file` puts it back, never
 over a ledger other than the one whose `--was <digest>` the read answered; after a write that moved
@@ -121,8 +122,7 @@ The record holds the project's state (`master-record.md`). **The epic's**, in th
    landing with whoever took it, what its tail left standing, and what the checks on it showed —
    `covered`, nothing reporting over it and a base that runs no checks are all answers, and one
    nobody has read yet is recorded as unread rather than as either; and what opens the next wave.
-4. **expectations** — what its batches owe: unconfirmed batches, statuses and answers owed, mandates
-   given and not yet met.
+4. **expectations** — what its batches owe: unconfirmed batches, statuses and answers owed, mandates given and not yet met.
 5. **answers** — every answer that changes what a batch builds, written here before it is sent, the
    message pointing at it: the batch, the question, the answer, and the coordinates that let the
    batch re-verify it.

@@ -41,23 +41,32 @@ const bytes = (s) => Buffer.byteLength(s, 'utf8');
 
 // Read off the second line, where the shape puts it; format 1 is every ledger without it.
 export const formatOf = (body) => {
-  const m = FORMAT_LINE.exec(body.split('\n', 2)[1] ?? '');
+  const m = FORMAT_LINE.exec(outsideCode(body, { own: true }).split('\n', 2)[1] ?? '');
   return m ? Number(m[1]) : 1;
 };
 
+// The first line as a marker is read on it: a NUL where it stands in code.
+export const firstLine = (body) => outsideCode(body).split('\n', 1)[0];
+
+// Where each of the body's lines stands, by the CommonMark reading: `code` for every line a reader
+// sees as code — an indented one, and one under a fence nobody closed, among them.
+export const placesIn = (body) => placesOf(body.split('\n').map((l) => l.replace(/\r$/, '')));
+
 // The sections in order, each with the lines it holds (its opening line excluded) and where it
-// starts and ends in the body's lines.
+// starts and ends in the body's lines. A marker shown inside code opens none: an example of a ledger
+// quoted in one of its own entries is text of that entry (`placesOf`).
 export const sectionsOf = (body) => {
   const lines = body.split('\n');
+  const places = placesOf(lines.map((l) => l.replace(/\r$/, '')), { own: true });
   const out = [];
   lines.forEach((line, i) => {
-    const m = SECTION_LINE.exec(line);
+    const m = places[i] === 'code' ? null : SECTION_LINE.exec(line);
     if (m) {
       if (out.length) out[out.length - 1].end = i;
       out.push({ name: m[1], start: i, end: lines.length });
     }
   });
-  return { lines, sections: out };
+  return { lines, sections: out, places };
 };
 
 // A section marker alone on its line, the whitespace around it spaces and tabs.
@@ -75,68 +84,143 @@ const columns = (s) => {
 };
 const indentOf = (line) => columns(/^[ \t]*/.exec(line)[0]);
 
-// How a comment carries section markers: `line` where one stands as a ledger writes it — alone on
-// its line, outside code; `code` where every one is shown inside code — a fenced block, or four
-// columns of indent past the list item it stands in — as an example in a comment is; `null` where
-// none stands. A fence closes on its own run indented as a fence may be, or with the list item it
-// opened in; one nobody closed runs to the end, as CommonMark has it, and none opens inside an
-// HTML comment. The ledger's own reading (`sectionsOf`) takes every marker line, its text being
-// one this plugin wrote.
-export const sectionMarked = (body) => {
+// Where each line stands: `code` inside a fenced block, or four columns of indent past the list
+// item it stands in; `comment` inside an HTML comment running over several lines; `text` anywhere
+// else. A fence closes on its own run indented as a fence may be, with the list item it opened in,
+// or with the block quote; one nobody closed runs to the end, as CommonMark has it, and none opens
+// inside an HTML comment. Every marker of this plugin is read off the lines outside code alone: one
+// shown inside code is an example, never the thing it shows.
+//
+// A ledger's own text (`own`) is read as this plugin wrote it: a fence that closes is an example
+// shown in an entry, but a line indented four columns is the line it always was, and a fence nobody
+// closed is a slip in the text — neither hides a section, a format line or an index behind it.
+const placesOf = (lines, { own = false } = {}) => {
+  // The longest closing run standing at each line or below it, per fence character: a fence whose
+  // run no later line matches cannot close, and in a ledger's own text never opens.
+  const reach = { '`': new Array(lines.length + 1).fill(0), '~': new Array(lines.length + 1).fill(0) };
+  if (own) {
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      for (const c of '`~') reach[c][i] = reach[c][i + 1];
+      const m = /^(`{3,}|~{3,})[ \t]*$/.exec(lines[i].replace(/^(?:[ \t]*>)*[ \t]*/, ''));
+      if (m) reach[m[1][0]][i] = Math.max(reach[m[1][0]][i], m[1].length);
+    }
+  }
+  const shut = new Set();
   let fence = null;
-  let comment = false;
-  // The content columns of the list items the line stands in, innermost last.
-  const items = [];
-  let shown = false;
-  for (const line of body.split(/\r\n|\r|\n/)) {
-    const blank = /^[ \t]*$/.test(line);
+  let comment = null;
+  // The block quotes the line before stood in, and the content columns of the list items, innermost
+  // last, inside the innermost of them.
+  let depth = 0;
+  let items = [];
+  const out = [];
+  for (let i = 0; i <= lines.length; i += 1) {
+    if (i === lines.length) {
+      // A fence nobody closed in a ledger's own text: read again from it as a line of text.
+      if (!own || fence === null) break;
+      ({ at: i, items, depth } = fence.from);
+      items = [...items];
+      shut.add(i);
+      out.length = i;
+      fence = null;
+      comment = null;
+    }
+    const whole = lines[i];
+    // Inside a fence the quotes it opened in are stripped and no more: a `>` past them is its text.
+    let line = whole;
+    let quotes = 0;
+    for (let m; (fence === null || quotes < fence.depth) && (m = QUOTE.exec(line)); quotes += 1) line = line.slice(m[0].length);
     const ind = indentOf(line);
     if (fence !== null) {
-      if (blank || ind >= fence.item) {
+      if (quotes === fence.depth && (/^[ \t]*$/.test(line) || ind >= fence.item)) {
         const t = line.replace(/^[ \t]+|[ \t]+$/g, '');
         if (ind - fence.item < 4 && t.length >= fence.run.length && t === fence.run[0].repeat(t.length)) fence = null;
-        else if (MARK_LINE.test(line)) shown = true;
+        out.push('code');
         continue;
       }
-      // A line standing left of the item's content ends the item, and the fence inside it.
+      // A line standing left of the item's content, or outside the quote, ends the fence inside it.
       fence = null;
+      line = whole;
+      quotes = 0;
+      for (let m; (m = QUOTE.exec(line)); quotes += 1) line = line.slice(m[0].length);
     }
-    if (comment) { if (line.includes('-->')) comment = false; continue; }
-    if (blank) continue;
-    while (items.length && items[items.length - 1] > ind) items.pop();
+    // An HTML comment ends with the block quote it opened in.
+    if (comment !== null && quotes < comment) comment = null;
+    if (comment !== null) { if (line.includes('-->')) comment = null; out.push('comment'); continue; }
+    if (quotes !== depth) { items = []; depth = quotes; }
+    if (/^[ \t]*$/.test(line)) { out.push('text'); continue; }
+    const at = indentOf(line);
+    while (items.length && items[items.length - 1] > at) items.pop();
     const margin = items.length ? items[items.length - 1] : 0;
     // Indented code, past the content it stands in: no list item or fence opens there.
-    if (ind - margin >= 4) { if (MARK_LINE.test(line)) shown = true; continue; }
+    if (at - margin >= 4) { out.push(own ? 'text' : 'code'); continue; }
+    const from = { at: i, items: [...items], depth };
     const it = OPENS_ITEM.exec(line);
     if (it) items.push(columns(it[0]));
     const head = it ? it[0] : '';
     const pad = /^[ \t]*/.exec(line.slice(head.length))[0];
-    const text = line.slice(head.length + pad.length);
-    const f = FENCE.exec(text);
-    if (f) { fence = { run: f[1], item: items.length ? items[items.length - 1] : 0 }; continue; }
-    if (MARK_LINE.test(line)) return 'line';
-    if (text.startsWith('<!--') && !text.includes('-->')) comment = true;
+    let text = line.slice(head.length + pad.length);
+    // A block quote opening on the item's own line: its lines carry their `>` past the item's margin.
+    if (it && QUOTE.test(text)) {
+      for (let m; (m = QUOTE.exec(text)); quotes += 1) text = text.slice(m[0].length);
+      depth = quotes;
+      items = [];
+      text = text.replace(/^[ \t]*/, '');
+    }
+    const f = shut.has(i) ? null : FENCE.exec(text);
+    if (f && !(own && reach[f[1][0]][i + 1] < f[1].length)) {
+      fence = { run: f[1], item: items.length ? items[items.length - 1] : 0, depth: quotes, from };
+      out.push('code');
+      continue;
+    }
+    if (text.startsWith('<!--') && !text.includes('-->')) comment = quotes;
+    out.push('text');
+  }
+  return out;
+};
+// A block quote's mark at a line's start: up to three spaces, `>`, and the space after it.
+const QUOTE = /^ {0,3}>[ \t]?/;
+
+// The body with every line inside code replaced by one NUL, its line breaks kept: what a marker is
+// searched for in, so a hand-written one spread over several lines is still found outside code, and
+// none is pieced together across a block that stood between its halves.
+export const outsideCode = (body, { own = false } = {}) => {
+  const parts = body.split(/(\r\n|\r|\n)/);
+  const places = placesOf(parts.filter((_, i) => i % 2 === 0), { own });
+  return parts.map((p, i) => (i % 2 === 0 && places[i / 2] === 'code' ? '\u0000' : p)).join('');
+};
+
+// How a comment carries section markers: `line` where one stands as a ledger writes it — alone on
+// its line, outside code; `code` where every one is shown inside code, as an example in a comment
+// is; `null` where none stands. One inside an HTML comment of several lines is neither.
+export const sectionMarked = (body) => {
+  const lines = body.split(/\r\n|\r|\n/);
+  const places = placesOf(lines);
+  let shown = false;
+  for (const [i, line] of lines.entries()) {
+    if (!MARK_LINE.test(line)) continue;
+    if (places[i] === 'text') return 'line';
+    if (places[i] === 'code') shown = true;
   }
   return shown ? 'code' : null;
 };
 
 // Where a journal section's index stands: the lines of it, by the rule above.
-const indexOf = (lines, s) => {
+const indexOf = (lines, s, places) => {
   const at = new Set();
-  for (let i = s.start + 1; i < s.end; i += 1) if (INDEX_ANY.test(lines[i])) at.add(i);
+  for (let i = s.start + 1; i < s.end; i += 1) if (places[i] !== 'code' && INDEX_ANY.test(lines[i])) at.add(i);
   // The first line's looser form only where no `archives:` line stands: otherwise an event that
   // comes first once older ones have moved out would be taken for the index and overwritten.
   const first = lines.findIndex((l, i) => i > s.start && i < s.end && l.trim() !== '');
-  if (at.size === 0 && first !== -1 && INDEX_FIRST.test(lines[first])) at.add(first);
+  if (at.size === 0 && first !== -1 && places[first] !== 'code' && INDEX_FIRST.test(lines[first])) at.add(first);
   return at;
 };
 
 // A section's entries: an item line and the lines that continue it, up to the next item or a
 // blank line. Lines before the first item — a heading, a sentence — are no entry, and neither is
 // the journal's index line.
-const entriesOf = (lines, s) => {
+const entriesOf = (lines, s, places) => {
   const entries = [];
-  const index = s.name === 'journal' ? indexOf(lines, s) : new Set();
+  const index = s.name === 'journal' ? indexOf(lines, s, places) : new Set();
   let cur = null;
   for (let i = s.start + 1; i < s.end; i += 1) {
     const line = lines[i];
@@ -153,13 +237,13 @@ const entriesOf = (lines, s) => {
 export const lint = (body, { budget, entryBytes = 700, journalBytes = 300 }) => {
   const found = [];
   const add = (rule, detail, section = null) => found.push({ rule, section, detail });
-  if (!LEDGER_LINE.test(body.split('\n', 1)[0])) add('marker', 'the first line is not <!-- wave-ledger -->');
+  if (!LEDGER_LINE.test(firstLine(body))) add('marker', 'the first line is not <!-- wave-ledger -->');
   const format = formatOf(body);
   if (format < FORMAT) add('format', `format ${format}, the current one being ${FORMAT}`);
   if (format > FORMAT) add('format', `format ${format}, newer than the ${FORMAT} this plugin writes — update the plugin`);
   const size = bytes(body);
   if (size > budget) add('budget', `${size} bytes against a budget of ${budget}`);
-  const { lines, sections } = sectionsOf(body);
+  const { lines, sections, places } = sectionsOf(body);
   const names = sections.map((s) => s.name);
   const kind = kindOf(body);
   if (format >= FORMAT) {
@@ -178,14 +262,14 @@ export const lint = (body, { budget, entryBytes = 700, journalBytes = 300 }) => 
       for (let i = s.start + 1; i < s.end; i += 1) {
         if (HEADING.test(lines[i])) add('subsection', `a heading inside ${s.name}: ${lines[i].slice(0, 60)}`, s.name);
       }
-      for (const e of entriesOf(lines, s)) {
+      for (const e of entriesOf(lines, s, places)) {
         const text = lines.slice(e.from, e.to).join('\n');
         if (bytes(text) > entryBytes) add('entry-size', `an entry of ${bytes(text)} bytes, line ${e.from + 1}`, s.name);
         if (/~~[^~]+~~/.test(text)) add('struck', `a struck entry, line ${e.from + 1} — one lifted leaves`, s.name);
       }
     }
     if (s.name === 'journal') {
-      for (const e of entriesOf(lines, s)) {
+      for (const e of entriesOf(lines, s, places)) {
         const text = lines.slice(e.from, e.to).join('\n');
         if (e.to - e.from > 1 || bytes(text) > journalBytes) {
           add('journal-entry', `an entry of ${e.to - e.from} lines and ${bytes(text)} bytes, line ${e.from + 1}`, 'journal');
@@ -238,15 +322,15 @@ export const kindsOf = (body) => {
 // and blank lines aside. A journal moves out a line at a time, so nothing is lost to a shape it
 // did not have.
 export const journalOf = (body) => {
-  const { lines, sections } = sectionsOf(body);
+  const { lines, sections, places } = sectionsOf(body);
   const s = sections.find((x) => x.name === 'journal');
-  if (!s) return { lines, section: null, entries: [] };
+  if (!s) return { lines, section: null, entries: [], places };
   const entries = [];
-  const index = indexOf(lines, s);
+  const index = indexOf(lines, s, places);
   for (let i = s.start + 1; i < s.end; i += 1) {
     if (lines[i].trim() !== '' && !index.has(i) && !HEADING.test(lines[i])) entries.push({ from: i, to: i + 1 });
   }
-  return { lines, section: s, entries };
+  return { lines, section: s, entries, places };
 };
 
 // The journal's index line naming exactly `numbers`, in the one form it is written in.
@@ -255,10 +339,10 @@ export const indexLine = (numbers) => `- archives: ${numbers.map((n) => `<!-- wa
 // The body with its archive index naming exactly `numbers`: the journal's index line rewritten
 // where it stands, or put first in the journal where there was none.
 export const withIndex = (body, numbers) => {
-  const { lines, section } = journalOf(body);
+  const { lines, section, places } = journalOf(body);
   if (!section) return body;
   const index = indexLine(numbers);
-  const at = [...indexOf(lines, section)].sort((x, y) => x - y)[0];
+  const at = [...indexOf(lines, section, places)].sort((x, y) => x - y)[0];
   if (at !== undefined) { lines[at] = index; return lines.join('\n'); }
   lines.splice(section.start + 1, 0, index);
   return lines.join('\n');
