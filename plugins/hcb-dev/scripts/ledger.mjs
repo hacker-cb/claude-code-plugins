@@ -25,7 +25,7 @@ import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSyn
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { coord, dirOk, hostOk, parsePages, projectPathOk, repoOk, runner, sameLabel, text, writeAll } from './lib/forge.mjs';
-import { BUDGETS, FORMAT, LEDGER_LINE, MARKER, bytes, firstLine, formatOf, indexLine, journalOf, kindOf, kindsOf, lint, outsideCode, sectionMarked, sectionsOf, withIndex } from './lib/ledger-body.mjs';
+import { BUDGETS, FORMAT, LEDGER_LINE, MARKER, bytes, firstLine, formatOf, indexLine, journalOf, kindOf, kindsOf, lint, outsideCode, placesIn, sectionMarked, sectionsOf, withIndex } from './lib/ledger-body.mjs';
 
 // Both markers are matched with the whitespace a hand-written one carries: `<!--wave-ledger-->`
 // is the same marker, and a ledger this misses is a second ledger the caller then opens. Both are
@@ -39,9 +39,9 @@ const ARCHIVE = /<!--\s*wave-journal-(\d{1,6})\s*-->/g;
 const ARCHIVE_FIRST = /^\s*<!--\s*wave-journal-\d{1,6}\s*-->/;
 // The archives a ledger's text names, in its index and wherever else it writes their markers —
 // outside code, where one shown as an example names nothing.
-const archivesNamed = (t) => [...outsideCode(t, { open: false }).matchAll(ARCHIVE)].map((m) => Number(m[1]));
+const archivesNamed = (t) => [...outsideCode(t, { own: true }).matchAll(ARCHIVE)].map((m) => Number(m[1]));
 // The first two lines of a comment or a file as its markers are read on them: empty in code.
-const headOf = (t) => outsideCode(t).split(/\r\n|\r|\n/, 2);
+const headOf = (t) => outsideCode(t).split('\n', 2);
 
 // GitHub's cap in UTF-8 BYTES, measured on both sides of the boundary
 // (`references/forge-behaviour.md`). Its refusal says `maximum is 65536 characters`, which is
@@ -268,10 +268,10 @@ const readFiles = () => {
       if (e.code !== 'ENOENT') { answer.reason = text(`${path} could not be read: ${e.code || 'error'}`); out(); }
     }
     if (t === null) continue;
-    const [first, second] = headOf(t);
     if (id === 'record' && !LEDGER.test(outsideCode(t))) {
       answer.faults.push({ fault: 'the record file stands and carries no ledger marker', path: coord(path) });
     }
+    const [first, second] = id === 'journal' ? headOf(t) : [];
     if (id === 'journal' && !(JOURNAL_FIRST.test(first) && KIND_LINE.test(second ?? ''))) {
       answer.faults.push({ fault: 'the journal file stands and does not open with archive 1\'s marker and its kind line', path: coord(path) });
     }
@@ -581,10 +581,11 @@ const stored = answer.ledger.found ? ledgers[0].body : null;
 // file was named after (`references/master-record.md`): one copied from elsewhere to that path is
 // another project's state, and nothing is written over it. The path whole, never as a prefix of one.
 const namesRoot = (t) => {
-  const { lines, sections, places } = sectionsOf(t);
+  const { lines, sections } = sectionsOf(t);
+  // Read the way a person reads it: a path in anything shown as code names no checkout.
+  const places = placesIn(t);
   const h = sections.find((x) => x.name === 'header');
   const at = new RegExp(`${localRoot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w./-])`);
-  // A path shown in code is an example, never the checkout the header names.
   return h !== undefined && lines.some((l, i) => i > h.start && i < h.end && places[i] !== 'code' && at.test(l));
 };
 if (localRoot !== null && stored !== null && !namesRoot(stored)) {
@@ -779,7 +780,7 @@ if (opts.write && !asItStands) {
   // Measured once and then counted: each line out takes its bytes and its newline, and each
   // archive opened lengthens the index by what its marker adds. The body is built once, at the end.
   const indexed = withIndex(next, numbers);
-  const { lines, entries } = journalOf(indexed);
+  const { lines, entries, places } = journalOf(indexed);
   const base = bytes(indexed) - bytes(indexLine(numbers));
   // The index's size, measured again only when an archive was opened.
   let indexedAt = numbers.length;
@@ -789,7 +790,8 @@ if (opts.write && !asItStands) {
   for (const e of entries) {
     if (numbers.length !== indexedAt) { indexedAt = numbers.length; index = bytes(indexLine(numbers)); }
     if (base + index - removed <= ceiling) break;
-    blocked = place(lines[e.from]);
+    // A line of a code block moves with the rest of it or not at all, and a block is never cut.
+    blocked = places[e.from] === 'code' ? 'a line inside a code block in the journal cannot move into an archive' : place(lines[e.from]);
     if (blocked) break;
     out.add(e.from);
     removed += bytes(lines[e.from]) + 1;

@@ -41,19 +41,23 @@ const bytes = (s) => Buffer.byteLength(s, 'utf8');
 
 // Read off the second line, where the shape puts it; format 1 is every ledger without it.
 export const formatOf = (body) => {
-  const m = FORMAT_LINE.exec(outsideCode(body, { open: false }).split(/\r\n|\r|\n/, 2)[1] ?? '');
+  const m = FORMAT_LINE.exec(outsideCode(body, { own: true }).split('\n', 2)[1] ?? '');
   return m ? Number(m[1]) : 1;
 };
 
-// The first line as a marker is read on it: empty where it stands in code.
-export const firstLine = (body) => outsideCode(body).split(/\r\n|\r|\n/, 1)[0];
+// The first line as a marker is read on it: a NUL where it stands in code.
+export const firstLine = (body) => outsideCode(body).split('\n', 1)[0];
+
+// Where each of the body's lines stands, by the CommonMark reading: `code` for every line a reader
+// sees as code — an indented one, and one under a fence nobody closed, among them.
+export const placesIn = (body) => placesOf(body.split('\n').map((l) => l.replace(/\r$/, '')));
 
 // The sections in order, each with the lines it holds (its opening line excluded) and where it
 // starts and ends in the body's lines. A marker shown inside code opens none: an example of a ledger
 // quoted in one of its own entries is text of that entry (`placesOf`).
 export const sectionsOf = (body) => {
   const lines = body.split('\n');
-  const places = placesOf(lines.map((l) => l.replace(/\r$/, '')), { open: false });
+  const places = placesOf(lines.map((l) => l.replace(/\r$/, '')), { own: true });
   const out = [];
   lines.forEach((line, i) => {
     const m = places[i] === 'code' ? null : SECTION_LINE.exec(line);
@@ -85,35 +89,49 @@ const indentOf = (line) => columns(/^[ \t]*/.exec(line)[0]);
 // else. A fence closes on its own run indented as a fence may be, with the list item it opened in,
 // or with the block quote; one nobody closed runs to the end, as CommonMark has it, and none opens
 // inside an HTML comment. Every marker of this plugin is read off the lines outside code alone: one
-// shown inside code is an example, never the thing it shows. In a ledger's own text (`open: false`)
-// a fence nobody closed is a slip in it rather than an example, and hides none of what follows.
-const placesOf = (lines, { open = true } = {}) => {
-  const shut = new Set();
-  for (;;) {
-    const { out, fence } = passOf(lines, shut);
-    if (open || fence === null) return out;
-    shut.add(fence.at);
+// shown inside code is an example, never the thing it shows.
+//
+// A ledger's own text (`own`) is read as this plugin wrote it: a fence that closes is an example
+// shown in an entry, but a line indented four columns is the line it always was, and a fence nobody
+// closed is a slip in the text — neither hides a section, a format line or an index behind it.
+const placesOf = (lines, { own = false } = {}) => {
+  // The longest closing run standing at each line or below it, per fence character: a fence whose
+  // run no later line matches cannot close, and in a ledger's own text never opens.
+  const reach = { '`': new Array(lines.length + 1).fill(0), '~': new Array(lines.length + 1).fill(0) };
+  if (own) {
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      for (const c of '`~') reach[c][i] = reach[c][i + 1];
+      const m = /^(`{3,}|~{3,})[ \t]*$/.exec(lines[i].replace(/^(?:[ \t]*>)*[ \t]*/, ''));
+      if (m) reach[m[1][0]][i] = Math.max(reach[m[1][0]][i], m[1].length);
+    }
   }
-};
-// A block quote's mark at a line's start: up to three spaces, `>`, and the space after it.
-const QUOTE = /^ {0,3}>[ \t]?/;
-const passOf = (lines, shut) => {
+  const shut = new Set();
   let fence = null;
-  let comment = false;
+  let comment = null;
   // The block quotes the line before stood in, and the content columns of the list items, innermost
   // last, inside the innermost of them.
   let depth = 0;
-  const items = [];
+  let items = [];
   const out = [];
-  for (const [i, whole] of lines.entries()) {
+  for (let i = 0; i <= lines.length; i += 1) {
+    if (i === lines.length) {
+      // A fence nobody closed in a ledger's own text: read again from it as a line of text.
+      if (!own || fence === null) break;
+      ({ at: i, items, depth } = fence.from);
+      items = [...items];
+      shut.add(i);
+      out.length = i;
+      fence = null;
+      comment = null;
+    }
+    const whole = lines[i];
     // Inside a fence the quotes it opened in are stripped and no more: a `>` past them is its text.
     let line = whole;
     let quotes = 0;
     for (let m; (fence === null || quotes < fence.depth) && (m = QUOTE.exec(line)); quotes += 1) line = line.slice(m[0].length);
-    const blank = /^[ \t]*$/.test(line);
     const ind = indentOf(line);
     if (fence !== null) {
-      if (quotes === fence.depth && (blank || ind >= fence.item)) {
+      if (quotes === fence.depth && (/^[ \t]*$/.test(line) || ind >= fence.item)) {
         const t = line.replace(/^[ \t]+|[ \t]+$/g, '');
         if (ind - fence.item < 4 && t.length >= fence.run.length && t === fence.run[0].repeat(t.length)) fence = null;
         out.push('code');
@@ -125,33 +143,42 @@ const passOf = (lines, shut) => {
       quotes = 0;
       for (let m; (m = QUOTE.exec(line)); quotes += 1) line = line.slice(m[0].length);
     }
-    if (comment) { if (line.includes('-->')) comment = false; out.push('comment'); continue; }
-    if (quotes !== depth) { items.length = 0; depth = quotes; }
+    // An HTML comment ends with the block quote it opened in.
+    if (comment !== null && quotes < comment) comment = null;
+    if (comment !== null) { if (line.includes('-->')) comment = null; out.push('comment'); continue; }
+    if (quotes !== depth) { items = []; depth = quotes; }
     if (/^[ \t]*$/.test(line)) { out.push('text'); continue; }
     const at = indentOf(line);
     while (items.length && items[items.length - 1] > at) items.pop();
     const margin = items.length ? items[items.length - 1] : 0;
     // Indented code, past the content it stands in: no list item or fence opens there.
-    if (at - margin >= 4) { out.push('code'); continue; }
+    if (at - margin >= 4) { out.push(own ? 'text' : 'code'); continue; }
+    const from = { at: i, items: [...items], depth };
     const it = OPENS_ITEM.exec(line);
     if (it) items.push(columns(it[0]));
     const head = it ? it[0] : '';
     const pad = /^[ \t]*/.exec(line.slice(head.length))[0];
     const text = line.slice(head.length + pad.length);
     const f = shut.has(i) ? null : FENCE.exec(text);
-    if (f) { fence = { run: f[1], item: items.length ? items[items.length - 1] : 0, depth: quotes, at: i }; out.push('code'); continue; }
-    if (text.startsWith('<!--') && !text.includes('-->')) comment = true;
+    if (f && !(own && reach[f[1][0]][i + 1] < f[1].length)) {
+      fence = { run: f[1], item: items.length ? items[items.length - 1] : 0, depth: quotes, from };
+      out.push('code');
+      continue;
+    }
+    if (text.startsWith('<!--') && !text.includes('-->')) comment = quotes;
     out.push('text');
   }
-  return { out, fence };
+  return out;
 };
+// A block quote's mark at a line's start: up to three spaces, `>`, and the space after it.
+const QUOTE = /^ {0,3}>[ \t]?/;
 
 // The body with every line inside code replaced by one NUL, its line breaks kept: what a marker is
 // searched for in, so a hand-written one spread over several lines is still found outside code, and
 // none is pieced together across a block that stood between its halves.
-export const outsideCode = (body, { open = true } = {}) => {
+export const outsideCode = (body, { own = false } = {}) => {
   const parts = body.split(/(\r\n|\r|\n)/);
-  const places = placesOf(parts.filter((_, i) => i % 2 === 0), { open });
+  const places = placesOf(parts.filter((_, i) => i % 2 === 0), { own });
   return parts.map((p, i) => (i % 2 === 0 && places[i / 2] === 'code' ? '\u0000' : p)).join('');
 };
 
