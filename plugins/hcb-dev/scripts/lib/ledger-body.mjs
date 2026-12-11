@@ -158,7 +158,14 @@ const placesOf = (lines, { own = false } = {}) => {
     if (it) items.push(columns(it[0]));
     const head = it ? it[0] : '';
     const pad = /^[ \t]*/.exec(line.slice(head.length))[0];
-    const text = line.slice(head.length + pad.length);
+    let text = line.slice(head.length + pad.length);
+    // A block quote opening on the item's own line: its lines carry their `>` past the item's margin.
+    if (it && QUOTE.test(text)) {
+      for (let m; (m = QUOTE.exec(text)); quotes += 1) text = text.slice(m[0].length);
+      depth = quotes;
+      items = [];
+      text = text.replace(/^[ \t]*/, '');
+    }
     const f = shut.has(i) ? null : FENCE.exec(text);
     if (f && !(own && reach[f[1][0]][i + 1] < f[1].length)) {
       fence = { run: f[1], item: items.length ? items[items.length - 1] : 0, depth: quotes, from };
