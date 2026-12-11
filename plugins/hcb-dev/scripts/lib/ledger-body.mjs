@@ -46,12 +46,14 @@ export const formatOf = (body) => {
 };
 
 // The sections in order, each with the lines it holds (its opening line excluded) and where it
-// starts and ends in the body's lines.
+// starts and ends in the body's lines. A marker shown inside code opens none: an example of a ledger
+// quoted in one of its own entries is text of that entry (`placesOf`).
 export const sectionsOf = (body) => {
   const lines = body.split('\n');
+  const places = placesOf(lines.map((l) => l.replace(/\r$/, '')));
   const out = [];
   lines.forEach((line, i) => {
-    const m = SECTION_LINE.exec(line);
+    const m = places[i] === 'code' ? null : SECTION_LINE.exec(line);
     if (m) {
       if (out.length) out[out.length - 1].end = i;
       out.push({ name: m[1], start: i, end: lines.length });
@@ -75,47 +77,69 @@ const columns = (s) => {
 };
 const indentOf = (line) => columns(/^[ \t]*/.exec(line)[0]);
 
-// How a comment carries section markers: `line` where one stands as a ledger writes it — alone on
-// its line, outside code; `code` where every one is shown inside code — a fenced block, or four
-// columns of indent past the list item it stands in — as an example in a comment is; `null` where
-// none stands. A fence closes on its own run indented as a fence may be, or with the list item it
-// opened in; one nobody closed runs to the end, as CommonMark has it, and none opens inside an
-// HTML comment. The ledger's own reading (`sectionsOf`) takes every marker line, its text being
-// one this plugin wrote.
-export const sectionMarked = (body) => {
+// Where each line stands: `code` inside a fenced block, or four columns of indent past the list
+// item it stands in; `comment` inside an HTML comment running over several lines; `text` anywhere
+// else. A fence closes on its own run indented as a fence may be, or with the list item it opened
+// in; one nobody closed runs to the end, as CommonMark has it, and none opens inside an HTML
+// comment. Every marker of this plugin is read off the lines outside code alone: one shown inside
+// code is an example, never the thing it shows.
+const placesOf = (lines) => {
   let fence = null;
   let comment = false;
   // The content columns of the list items the line stands in, innermost last.
   const items = [];
-  let shown = false;
-  for (const line of body.split(/\r\n|\r|\n/)) {
+  const out = [];
+  for (const line of lines) {
     const blank = /^[ \t]*$/.test(line);
     const ind = indentOf(line);
     if (fence !== null) {
       if (blank || ind >= fence.item) {
         const t = line.replace(/^[ \t]+|[ \t]+$/g, '');
         if (ind - fence.item < 4 && t.length >= fence.run.length && t === fence.run[0].repeat(t.length)) fence = null;
-        else if (MARK_LINE.test(line)) shown = true;
+        out.push('code');
         continue;
       }
       // A line standing left of the item's content ends the item, and the fence inside it.
       fence = null;
     }
-    if (comment) { if (line.includes('-->')) comment = false; continue; }
-    if (blank) continue;
+    if (comment) { if (line.includes('-->')) comment = false; out.push('comment'); continue; }
+    if (blank) { out.push('text'); continue; }
     while (items.length && items[items.length - 1] > ind) items.pop();
     const margin = items.length ? items[items.length - 1] : 0;
     // Indented code, past the content it stands in: no list item or fence opens there.
-    if (ind - margin >= 4) { if (MARK_LINE.test(line)) shown = true; continue; }
+    if (ind - margin >= 4) { out.push('code'); continue; }
     const it = OPENS_ITEM.exec(line);
     if (it) items.push(columns(it[0]));
     const head = it ? it[0] : '';
     const pad = /^[ \t]*/.exec(line.slice(head.length))[0];
     const text = line.slice(head.length + pad.length);
     const f = FENCE.exec(text);
-    if (f) { fence = { run: f[1], item: items.length ? items[items.length - 1] : 0 }; continue; }
-    if (MARK_LINE.test(line)) return 'line';
+    if (f) { fence = { run: f[1], item: items.length ? items[items.length - 1] : 0 }; out.push('code'); continue; }
     if (text.startsWith('<!--') && !text.includes('-->')) comment = true;
+    out.push('text');
+  }
+  return out;
+};
+
+// The body with every line inside code emptied, its line breaks kept: what a marker is searched for
+// in, so a hand-written one spread over several lines is still found outside code.
+export const outsideCode = (body) => {
+  const parts = body.split(/(\r\n|\r|\n)/);
+  const places = placesOf(parts.filter((_, i) => i % 2 === 0));
+  return parts.map((p, i) => (i % 2 === 0 && places[i / 2] === 'code' ? '' : p)).join('');
+};
+
+// How a comment carries section markers: `line` where one stands as a ledger writes it — alone on
+// its line, outside code; `code` where every one is shown inside code, as an example in a comment
+// is; `null` where none stands. One inside an HTML comment of several lines is neither.
+export const sectionMarked = (body) => {
+  const lines = body.split(/\r\n|\r|\n/);
+  const places = placesOf(lines);
+  let shown = false;
+  for (const [i, line] of lines.entries()) {
+    if (!MARK_LINE.test(line)) continue;
+    if (places[i] === 'text') return 'line';
+    if (places[i] === 'code') shown = true;
   }
   return shown ? 'code' : null;
 };
@@ -123,11 +147,12 @@ export const sectionMarked = (body) => {
 // Where a journal section's index stands: the lines of it, by the rule above.
 const indexOf = (lines, s) => {
   const at = new Set();
-  for (let i = s.start + 1; i < s.end; i += 1) if (INDEX_ANY.test(lines[i])) at.add(i);
+  const places = placesOf(lines.map((l) => l.replace(/\r$/, '')));
+  for (let i = s.start + 1; i < s.end; i += 1) if (places[i] !== 'code' && INDEX_ANY.test(lines[i])) at.add(i);
   // The first line's looser form only where no `archives:` line stands: otherwise an event that
   // comes first once older ones have moved out would be taken for the index and overwritten.
   const first = lines.findIndex((l, i) => i > s.start && i < s.end && l.trim() !== '');
-  if (at.size === 0 && first !== -1 && INDEX_FIRST.test(lines[first])) at.add(first);
+  if (at.size === 0 && first !== -1 && places[first] !== 'code' && INDEX_FIRST.test(lines[first])) at.add(first);
   return at;
 };
 

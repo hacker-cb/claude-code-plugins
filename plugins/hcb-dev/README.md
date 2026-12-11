@@ -493,7 +493,8 @@ name stands for.
   composed, moving the journal's oldest entries into its own archive first where the body is over
   its budget, every write read back; what else may leave stays the session's judgement. `--check`
   reads the text against the ledger's shape, and a comment that lost its ledger marker is counted
-  as `stray` rather than read as no ledger — a section marker shown inside code is no such comment.
+  as `stray` rather than read as no ledger. Every marker counts outside code alone: a ledger's, an
+  archive's or a section's shown inside a code block is an example, never the thing it shows.
   A master's record goes only onto an issue carrying the
   `master` label, and where the project has no tracker `--local` keeps it as a file under
   `$HOME/.claude/plans`, its journal moving into the `-journal.md` file beside it.
