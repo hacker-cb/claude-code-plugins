@@ -25,7 +25,7 @@ import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSyn
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { coord, dirOk, hostOk, parsePages, projectPathOk, repoOk, runner, sameLabel, text, writeAll } from './lib/forge.mjs';
-import { BUDGETS, FORMAT, LEDGER_LINE, MARKER, bytes, formatOf, indexLine, journalOf, kindOf, kindsOf, lint, outsideCode, sectionMarked, sectionsOf, withIndex } from './lib/ledger-body.mjs';
+import { BUDGETS, FORMAT, LEDGER_LINE, MARKER, bytes, firstLine, formatOf, indexLine, journalOf, kindOf, kindsOf, lint, outsideCode, sectionMarked, sectionsOf, withIndex } from './lib/ledger-body.mjs';
 
 // Both markers are matched with the whitespace a hand-written one carries: `<!--wave-ledger-->`
 // is the same marker, and a ledger this misses is a second ledger the caller then opens. Both are
@@ -39,7 +39,9 @@ const ARCHIVE = /<!--\s*wave-journal-(\d{1,6})\s*-->/g;
 const ARCHIVE_FIRST = /^\s*<!--\s*wave-journal-\d{1,6}\s*-->/;
 // The archives a ledger's text names, in its index and wherever else it writes their markers —
 // outside code, where one shown as an example names nothing.
-const archivesNamed = (t) => [...outsideCode(t).matchAll(ARCHIVE)].map((m) => Number(m[1]));
+const archivesNamed = (t) => [...outsideCode(t, { open: false }).matchAll(ARCHIVE)].map((m) => Number(m[1]));
+// The first two lines of a comment or a file as its markers are read on them: empty in code.
+const headOf = (t) => outsideCode(t).split(/\r\n|\r|\n/, 2);
 
 // GitHub's cap in UTF-8 BYTES, measured on both sides of the boundary
 // (`references/forge-behaviour.md`). Its refusal says `maximum is 65536 characters`, which is
@@ -266,7 +268,7 @@ const readFiles = () => {
       if (e.code !== 'ENOENT') { answer.reason = text(`${path} could not be read: ${e.code || 'error'}`); out(); }
     }
     if (t === null) continue;
-    const [first, second] = t.split('\n', 2);
+    const [first, second] = headOf(t);
     if (id === 'record' && !LEDGER.test(outsideCode(t))) {
       answer.faults.push({ fault: 'the record file stands and carries no ledger marker', path: coord(path) });
     }
@@ -435,7 +437,7 @@ for (const c of rows) {
   const mine = mineness(rawAuthor);
   const plain = outsideCode(b);
   const ledgerMarked = LEDGER.test(plain);
-  if (!ledgerMarked && !ARCHIVE_FIRST.test(b) && sectionMarked(b) === 'line') {
+  if (!ledgerMarked && !ARCHIVE_FIRST.test(plain) && sectionMarked(b) === 'line') {
     // A section marker as a ledger writes one in a comment carrying neither marker above is a
     // ledger whose first line was lost — never an issue with no ledger on it. Markers shown only
     // inside code are an example of a ledger, and the comment is read on for what stands outside it.
@@ -557,10 +559,7 @@ answer.index.present = answer.archives.map((a) => a.n);
 // block used to stand.
 const listed = new Set();
 if (answer.ledger.found) {
-  ARCHIVE.lastIndex = 0;
-  let m;
-  const indexed = outsideCode(ledgers[0].body);
-  while ((m = ARCHIVE.exec(indexed)) !== null) listed.add(Number(m[1]));
+  for (const n of archivesNamed(ledgers[0].body)) listed.add(n);
   answer.index.listed = [...listed].sort((x, y) => x - y);
   answer.index.missing = answer.index.listed.filter((n) => !byN.has(n));
   for (const n of answer.index.missing) {
@@ -582,10 +581,11 @@ const stored = answer.ledger.found ? ledgers[0].body : null;
 // file was named after (`references/master-record.md`): one copied from elsewhere to that path is
 // another project's state, and nothing is written over it. The path whole, never as a prefix of one.
 const namesRoot = (t) => {
-  const { lines, sections } = sectionsOf(t);
+  const { lines, sections, places } = sectionsOf(t);
   const h = sections.find((x) => x.name === 'header');
   const at = new RegExp(`${localRoot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w./-])`);
-  return h !== undefined && lines.slice(h.start + 1, h.end).some((l) => at.test(l));
+  // A path shown in code is an example, never the checkout the header names.
+  return h !== undefined && lines.some((l, i) => i > h.start && i < h.end && places[i] !== 'code' && at.test(l));
 };
 if (localRoot !== null && stored !== null && !namesRoot(stored)) {
   answer.faults.push({ fault: 'the record\'s header does not name this repository\'s main checkout — another project\'s record', root: coord(localRoot) });
@@ -670,7 +670,7 @@ if (opts.was !== null && answer.ledger.digest !== opts.was) refuse('the ledger c
 // Archives of this run's own that carry the kind line. The one added to is the newest archive on
 // the issue where it is one of these — never an older one, which would put events out of order.
 const ownArchives = [...byN.values()]
-  .filter((a) => a.mine === true && KIND_LINE.test(archOf.get(a.n).body.split('\n', 2)[1] ?? ''))
+  .filter((a) => a.mine === true && KIND_LINE.test(headOf(archOf.get(a.n).body)[1] ?? ''))
   .sort((x, y) => y.n - x.n);
 // The index names the archives that stand, and those this run opens; a new one takes a number no
 // archive holds and no index ever listed.
@@ -719,7 +719,7 @@ const older = stored !== null && formatOf(stored) < FORMAT;
 const asItStands = opts.write && older && formatOf(next) < FORMAT
   && !/<!--\s*wave-(?:ledger-format|section):/.test(next);
 if (opts.write) {
-  if (!LEDGER_LINE.test(next.split('\n', 1)[0])) refuse('the body does not open with the ledger marker');
+  if (!LEDGER_LINE.test(firstLine(next))) refuse('the body does not open with the ledger marker');
   if (!asItStands && !shaped(next)) refuse(`the body is not format ${FORMAT}, of one kind, with a journal section — --check says where`);
   // The master's record has no older shape to carry forward, so it is written whole or not at all:
   // a draft that lost its header or its orders would drop the project's authorities and open work.
@@ -758,7 +758,8 @@ if (opts.write) {
 }
 // An archive the stored ledger lists and no comment carries leaves the index only where the text
 // handed in no longer names it — never in silence.
-const lost = answer.index.missing.filter((n) => archivesNamed(next).includes(n));
+const namedNow = archivesNamed(next);
+const lost = answer.index.missing.filter((n) => namedNow.includes(n));
 if (lost.length) {
   refuse(`archive ${lost[0]} is listed and ${HOLDER} carries it — ${opts.write
     ? 'leave it out of the body to write without it' : 'a --write of a body without it repairs the index first'}`);
@@ -808,6 +809,18 @@ if (opts.write && !asItStands) {
   }
   const same = numbers.length === listed.size && numbers.every((n) => listed.has(n));
   if (!same && !older) next = withIndex(next, numbers);
+}
+// What was rewritten reads as what was handed in: moving the journal a line at a time, or putting its
+// index first, can open or close code around a line next to it — a fence's opening line gone into an
+// archive, an indented example now under the index's list item — and turn an example into a section
+// or an archive marker, or a section into an example.
+if (next !== (opts.write ? body : stored)) {
+  const names = (t) => sectionsOf(t).sections.map((x) => x.name).join(' ');
+  if (names(next) !== names(opts.write ? body : stored)) {
+    refuse('moving the journal or indexing its archives would change the ledger\'s sections — move the code standing in its journal out by hand first');
+  }
+  const stray = archivesNamed(next).find((n) => !numbers.includes(n));
+  if (stray !== undefined) refuse(`moving the journal would leave archive ${stray} named, which ${HOLDER} carries — move the code standing in its journal out by hand first`);
 }
 if (bytes(next) > cap) {
   refuse(blocked ?? (opts.write ? 'over the cap with the journal out — what else may leave is the caller\'s to judge'

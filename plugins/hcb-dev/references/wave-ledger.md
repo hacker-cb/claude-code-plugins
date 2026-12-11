@@ -43,7 +43,7 @@ node "<plugin root>/scripts/ledger.mjs" (--issue <n> [--repo <owner/name>] [--fo
 | `write.fits` / `.headroom` / `.budget` | whether the body handed in fits under the cap and by how many bytes, and the budget it is kept under — sizes in `bytes`, `chars` / `utf16` only beside them |
 | `write.wrote` / `.moved` / `.ran` / `.archived` / `.account` | with `--write` or `--append-archive`: `true` once every write read back as meant; `false` where the run refused before writing anything — a fault standing, a body not in the shape; `null` where a write did not read back — **unsettled**: read the issue before writing again, and a journal line standing in an archive and in the ledger both leaves the body; each act taken; each archive written; the archive holding the account |
 | `faults[]` | every one of the above that has to be repaired before the next batch goes out |
-| `reason` | why nothing could be answered or written — a feed that did not read, a `404` saying the issue is not there (or not visible to this token), **both forges answering for this repository** (which `--forge` settles), a body not opening with the marker, or a ledger over the cap with its journal out |
+| `reason` | why nothing could be answered or written — a feed that did not read, a `404` saying the issue is not there (or not visible to this token), **both forges answering for this repository** (which `--forge` settles), a body not opening with the marker, code in the journal that moving it or indexing it would break open, or a ledger over the cap with its journal out |
 
 `--dump <path>` puts the stored ledger in a file to edit; `--write --body-file` puts it back, never
 over a ledger other than the one whose `--was <digest>` the read answered; after a write that moved
