@@ -67,8 +67,10 @@ export const sectionsOf = (body) => {
       out.push({ name: m[1], start: i, end: lines.length });
     }
   });
-  // The lines as an index is read on them: inline code blanked, so one quoted in an entry is none.
-  return { lines, sections: out, places, plain: withoutSpans(bare, places) };
+  // The lines as an index is read on them, worked out where one is read: inline code blanked, so one
+  // quoted in an entry is none.
+  let plain = null;
+  return { lines, sections: out, places, get plain() { plain ??= withoutSpans(bare, places); return plain; } };
 };
 
 // A section marker alone on its line, the whitespace around it spaces and tabs.
@@ -195,45 +197,80 @@ export const outsideCode = (body, { own = false } = {}) => {
   return parts.map((p, i) => (i % 2 === 0 ? (places[i / 2] === 'code' ? '\u0000' : kept[i / 2]) : p)).join('');
 };
 
-// What stands at a line's start once the block quotes it opens are stripped: the quotes' depth, the
-// text they leave, a list item opening there, and the content after the item's marker.
+// What stands at a line's start once the block quotes it opens are stripped — one opened after a list
+// item's marker among them: the quotes' depth, the text they leave, a list item opening there, the
+// content after the item's marker, and the column that content starts at.
 const shapeOf = (line) => {
   let rest = line;
   let depth = 0;
   for (let m; (m = QUOTE.exec(rest)); depth += 1) rest = rest.slice(m[0].length);
   const item = /^[ \t]*(?:[-*+]|(\d{1,9})[.)])(?=[ \t]|$)[ \t]*/.exec(rest);
-  return { depth, prefix: line.slice(0, line.length - rest.length), rest, item, content: item ? rest.slice(item[0].length) : rest };
+  let content = item ? rest.slice(item[0].length) : rest;
+  const margin = item ? columns(item[0]) : indentOf(rest);
+  if (item && QUOTE.test(content)) {
+    for (let m; (m = QUOTE.exec(content)); depth += 1) content = content.slice(m[0].length);
+    rest = content;
+  }
+  return { depth, prefix: line.slice(0, line.length - rest.length), rest, item, content, margin };
 };
 // Blocks of one line: an ATX heading, a thematic break, a setext underline. No code span runs into
 // one or out of it.
 const ONE_LINE = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|([-*_])(?:[ \t]*\1){2,}[ \t]*$|=+[ \t]*$|-+[ \t]*$)/;
+// A table's delimiter row: cells of dashes, colons at their ends, one pipe at least.
+const DELIMITER = /^[ \t]*(?=[^|]*\|)\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+// The tags whose HTML block runs to a blank line and may interrupt a paragraph (CommonMark's sixth kind).
+const BLOCK_TAGS = new Set(('address article aside base basefont blockquote body caption center col colgroup dd details dialog dir div dl dt '
+  + 'fieldset figcaption figure footer form frame frameset h1 h2 h3 h4 h5 h6 head header hr html iframe legend li link main menu '
+  + 'menuitem nav noframes ol optgroup option p param search section summary table tbody td tfoot th thead title tr track ul').split(' '));
 // An HTML block's opening, and the text that ends it: raw HTML, where a backtick is no code span. One
-// a terminator ends runs to the line carrying it; any other tag's runs to a blank line.
-const HTML_ENDS = [
-  [/^[ \t]*<!--/, '-->'], [/^[ \t]*<\?/, '?>'], [/^[ \t]*<!\[CDATA\[/, ']]>'], [/^[ \t]*<![A-Za-z]/, '>'],
-  [/^[ \t]*<(script|pre|style|textarea)(?:[ \t>]|$)/i, null],
-  [/^[ \t]*<\/?[A-Za-z]/, ''],
-];
-const htmlOpening = (content) => {
-  for (const [re, end] of HTML_ENDS) {
-    const m = re.exec(content);
-    if (m) return { end: end === null ? new RegExp(`</${m[1]}>`, 'i') : end, from: m[0].length };
-  }
-  return null;
+// a terminator ends runs to the line carrying it; one of a block tag, or a whole tag alone on its line,
+// to a blank line — the second never inside a paragraph.
+const htmlOpening = (content, inParagraph) => {
+  const t = content.replace(/^[ \t]*/, '');
+  for (const [open, end] of [['<!--', '-->'], ['<?', '?>'], ['<![CDATA[', ']]>']]) if (t.startsWith(open)) return { end, from: open.length };
+  if (/^<![A-Za-z]/.test(t)) return { end: '>', from: 2 };
+  const raw = /^<(script|pre|style|textarea)(?:[ \t>]|$)/i.exec(t);
+  if (raw) return { end: new RegExp(`</${raw[1]}>`, 'i'), from: raw[0].length };
+  const block = /^<\/?([A-Za-z][A-Za-z0-9-]*)(?:[ \t]|\/?>|$)/.exec(t);
+  if (block && BLOCK_TAGS.has(block[1].toLowerCase())) return { end: '', from: 0 };
+  if (inParagraph) return null;
+  const end = tagEnd(t, 0, (q, from) => { const x = t.indexOf(q, from); return x === -1 ? -1 : x + 1; });
+  return end !== -1 && /^[ \t]*$/.test(t.slice(end)) ? { end: '', from: 0 } : null;
 };
 const ends = (end, text) => (end instanceof RegExp ? end.test(text) : text.includes(end));
 
+// The rows of the body's tables: a delimiter row, the row above it, and the rows below it up to a blank
+// line or a block of another kind.
+const tableRows = (lines, places) => {
+  const rows = new Set();
+  for (let i = 1; i < lines.length; i += 1) {
+    const s = shapeOf(lines[i]);
+    const above = shapeOf(lines[i - 1]);
+    if (places[i] !== 'text' || places[i - 1] !== 'text' || s.depth !== above.depth || !DELIMITER.test(s.rest) || !above.rest.includes('|')) continue;
+    rows.add(i - 1);
+    let j = i;
+    for (; j < lines.length; j += 1) {
+      const r = shapeOf(lines[j]);
+      if (places[j] !== 'text' || r.depth !== s.depth || /^[ \t]*$/.test(r.rest) || htmlOpening(r.rest, true) || ONE_LINE.test(r.rest)) break;
+      rows.add(j);
+    }
+    i = j;
+  }
+  return rows;
+};
+
 // The lines with every inline code span blanked, by the CommonMark reading: a run of backticks opens
 // one and the next run of exactly its length closes it, on its line or across the soft breaks of one
-// paragraph; an escaped backtick opens none, and raw HTML or an autolink starting first holds its
-// backticks as its own text. A run nothing closes is literal backticks. A paragraph — lines of text
-// at one depth of block quotes, none opening a block — is read on its own, its quotes' marks set
-// aside; a line of code, of an HTML block, a blank one, or one opening a block ends it, and a block of
-// one line and a table's row are read alone, each cell of the row apart. Where the reading is unsure
-// it leaves the text standing: a marker left visible is a false stop somebody sees, where one hidden
-// would be a ledger nobody finds.
+// paragraph; an escaped backtick opens none, and raw HTML, an autolink or a link's destination and
+// title starting first hold their backticks as their own text. A run nothing closes is literal
+// backticks. A paragraph — lines of text, none opening a block, at one depth of block quotes or
+// continuing a quote's paragraph lazily — is read on its own, its quotes' marks set aside; a line of
+// code, of an HTML block, a blank one, or one opening a block ends it, and a block of one line is read
+// alone, a table's row cell by cell. Where the reading is unsure it leaves the text standing: a marker
+// left visible is a false stop somebody sees, where one hidden would be a ledger nobody finds.
 const withoutSpans = (lines, places) => {
   const out = [...lines];
+  const rows = tableRows(lines, places);
   let para = null;
   let html = null;
   const flush = () => {
@@ -243,33 +280,44 @@ const withoutSpans = (lines, places) => {
     para = null;
   };
   lines.forEach((line, i) => {
-    const { depth, prefix, rest, item, content } = shapeOf(line);
+    const { depth, prefix, rest, item, content, margin } = shapeOf(line);
+    const blank = /^[ \t]*$/.test(rest);
     if (html !== null) {
-      const closes = html.end === '' ? /^[ \t]*$/.test(rest) : ends(html.end, line);
-      if (depth >= html.depth && !(html.end === '' && closes)) { if (closes) html = null; return; }
+      // An HTML block ends at its terminator, at a blank line where it has none, or with the block
+      // quote or the list item it opened in.
+      const inside = depth >= html.depth && (blank || indentOf(rest) >= html.margin);
+      if (inside && !(html.end === '' && blank)) { if (html.end !== '' && ends(html.end, line)) html = null; return; }
       html = null;
     }
-    if (places[i] !== 'text' || /^[ \t]*$/.test(rest)) { flush(); return; }
-    // A list item opens a block, but one numbered past 1, or with nothing after its marker, does not
-    // interrupt a paragraph standing outside any list: that line is the paragraph's text, marker and all.
-    const same = para !== null && para.depth === depth;
-    const text = item !== null && same && !para.nested && ((item[1] !== undefined && Number(item[1]) !== 1) || content.trim() === '');
-    const head = text ? rest : content;
-    const opening = htmlOpening(head);
-    if (opening !== null) {
-      flush();
-      if (opening.end !== '' && ends(opening.end, head.slice(opening.from))) return;
-      html = { end: opening.end, depth };
-      return;
-    }
-    if (/^[ \t]*\|/.test(head) || ONE_LINE.test(head)) {
+    if (places[i] !== 'text' || blank) { flush(); return; }
+    if (rows.has(i) || /^[ \t]*\|/.test(content)) {
       flush();
       out[i] = prefix + rest.split(/(?<!\\)\|/).map(spansOut).join('|');
       return;
     }
-    if (!(same && (item === null || text))) {
+    // A list item opens a block, but one numbered past 1, or with nothing after its marker, does not
+    // interrupt a paragraph standing outside any list: that line is the paragraph's text, marker and
+    // all. A line with fewer quotes than the paragraph's, opening nothing, continues it lazily.
+    const same = para !== null && para.depth === depth;
+    const text = item !== null && same && !para.nested && ((item[1] !== undefined && Number(item[1]) !== 1) || content.trim() === '');
+    const head = text ? rest : content;
+    const lazy = para !== null && depth < para.depth && item === null;
+    const continues = lazy || (same && (item === null || text));
+    const opening = htmlOpening(head, continues);
+    if (opening !== null) {
       flush();
-      para = { depth, nested: item !== null || /^[ \t]/.test(rest), at: [], prefixes: [], texts: [] };
+      if (opening.end !== '' && ends(opening.end, head.replace(/^[ \t]*/, '').slice(opening.from))) return;
+      html = { end: opening.end, depth, margin: item ? margin : indentOf(rest) };
+      return;
+    }
+    if (ONE_LINE.test(head)) {
+      flush();
+      out[i] = prefix + spansOut(rest);
+      return;
+    }
+    if (!continues) {
+      flush();
+      para = { depth, nested: item !== null || indentOf(rest) >= 2, at: [], prefixes: [], texts: [] };
     }
     para.at.push(i);
     para.prefixes.push(prefix);
@@ -291,7 +339,31 @@ const ATTR_NAME = /\s+[A-Za-z_:][A-Za-z0-9_.:-]*/y;
 const ATTR_EQ = /\s*=\s*/y;
 const UNQUOTED = /[^\s"'=<>`]+/y;
 const TAG_END = /\s*\/?>/y;
+// A link's destination, after its `](`: in angle brackets, or a run with balanced parentheses.
+const DESTINATION = /\s*(?:<[^<>\n]*>|[^\s()<>]*(?:\([^\s()<>]*\)[^\s()<>]*)*)/y;
 const at = (re, s, k) => { re.lastIndex = k; return re.exec(s); };
+
+// Where an HTML tag — an opening one with its attributes, or a closing one — starting at `k` ends, or
+// -1; `after(q, from)` is where the quote `q` next closes past `from`.
+const tagEnd = (s, k, after) => {
+  const closing = at(CLOSING_TAG, s, k);
+  if (closing) return k + closing[0].length;
+  const name = at(TAG_NAME, s, k);
+  if (!name) return -1;
+  let p = k + name[0].length;
+  for (let a; (a = at(ATTR_NAME, s, p)); ) {
+    p += a[0].length;
+    const eq = at(ATTR_EQ, s, p);
+    if (!eq) continue;
+    const q = p + eq[0].length;
+    if (s[q] === '"' || s[q] === "'") { p = after(s[q], q + 1); if (p === -1) return -1; continue; }
+    const v = at(UNQUOTED, s, q);
+    if (!v) return -1;
+    p = q + v[0].length;
+  }
+  const end = at(TAG_END, s, p);
+  return end ? p + end[0].length : -1;
+};
 
 // One paragraph's text with its code spans blanked, each to one NUL per line it covers. A search
 // that found no terminator from one place finds none from any later one, so none is run twice.
@@ -314,32 +386,26 @@ const spansOut = (s) => {
     if (s.startsWith('<?', k)) return after('?>', k + 2);
     if (s.startsWith('<![CDATA[', k)) return after(']]>', k + 9);
     if (/^<![A-Za-z]/.test(s.slice(k, k + 3))) return after('>', k + 2);
-    for (const re of [CLOSING_TAG, AUTOLINK, EMAIL]) { const m = at(re, s, k); if (m) return k + m[0].length; }
-    const name = at(TAG_NAME, s, k);
-    if (!name) return -1;
-    let p = k + name[0].length;
-    for (let a; (a = at(ATTR_NAME, s, p)); ) {
-      p += a[0].length;
-      const eq = at(ATTR_EQ, s, p);
-      if (!eq) continue;
-      const q = p + eq[0].length;
-      if (s[q] === '"' || s[q] === "'") { p = after(s[q], q + 1); if (p === -1) return -1; continue; }
-      const v = at(UNQUOTED, s, q);
-      if (!v) return -1;
-      p = q + v[0].length;
-    }
-    const end = at(TAG_END, s, p);
-    return end ? p + end[0].length : -1;
+    for (const re of [AUTOLINK, EMAIL]) { const m = at(re, s, k); if (m) return k + m[0].length; }
+    return tagEnd(s, k, after);
+  };
+  // Where a link's destination and title, opening with the `(` at `k`, end, or -1.
+  const linkEnd = (k) => {
+    let p = k + 1 + at(DESTINATION, s, k + 1)[0].length;
+    const ws = /\s*/y;
+    const gap = at(ws, s, p)[0].length;
+    const close = { '"': '"', "'": "'", '(': ')' }[s[p + gap]];
+    if (gap > 0 && close) { p = after(close, p + gap + 1); if (p === -1) return -1; }
+    p += at(ws, s, p)[0].length;
+    return s[p] === ')' ? p + 1 : -1;
   };
   let out = '';
   let k = 0;
   while (k < s.length) {
     const c = s[k];
     if (c === '\\' && PUNCT.test(s[k + 1] ?? '')) { out += s.slice(k, k + 2); k += 2; continue; }
-    if (c === '<') {
-      const end = rawEnd(k);
-      if (end > k) { out += s.slice(k, end); k = end; continue; }
-    }
+    const end = c === '<' ? rawEnd(k) : (c === ']' && s[k + 1] === '(' ? linkEnd(k + 1) : -1);
+    if (end > k) { out += s.slice(k, end); k = end; continue; }
     if (c !== '`') { out += c; k += 1; continue; }
     const run = at(RUN, s, k)[0].length;
     const close = find(run, k + run);
@@ -365,14 +431,15 @@ export const sectionMarked = (body) => {
   return shown ? 'code' : null;
 };
 
-// Where a journal section's index stands: the lines of it, by the rule above.
+// Where a journal section's index stands: the lines of it, by the rule above, read as an index both as
+// written and with inline code blanked — an entry quoting one is none, and blanking adds none.
 const indexOf = (lines, s, places, plain) => {
   const at = new Set();
-  for (let i = s.start + 1; i < s.end; i += 1) if (places[i] !== 'code' && INDEX_ANY.test(plain[i])) at.add(i);
+  for (let i = s.start + 1; i < s.end; i += 1) if (places[i] !== 'code' && INDEX_ANY.test(lines[i]) && INDEX_ANY.test(plain[i])) at.add(i);
   // The first line's looser form only where no `archives:` line stands: otherwise an event that
   // comes first once older ones have moved out would be taken for the index and overwritten.
   const first = lines.findIndex((l, i) => i > s.start && i < s.end && l.trim() !== '');
-  if (at.size === 0 && first !== -1 && places[first] !== 'code' && INDEX_FIRST.test(plain[first])) at.add(first);
+  if (at.size === 0 && first !== -1 && places[first] !== 'code' && INDEX_FIRST.test(lines[first]) && INDEX_FIRST.test(plain[first])) at.add(first);
   return at;
 };
 
