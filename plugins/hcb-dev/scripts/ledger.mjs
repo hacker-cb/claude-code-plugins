@@ -29,8 +29,8 @@ import { BUDGETS, FORMAT, LEDGER_LINE, MARKER, bytes, firstLine, formatOf, index
 
 // Both markers are matched with the whitespace a hand-written one carries: `<!--wave-ledger-->`
 // is the same marker, and a ledger this misses is a second ledger the caller then opens. Both are
-// read outside code alone (`outsideCode`): one shown in a code block is an example of a ledger or an
-// archive, never one.
+// read outside code alone (`outsideCode`): one shown in a code block or between backticks is an
+// example of a ledger or an archive, never one.
 const LEDGER = /<!--\s*wave-ledger\s*-->/;
 // `<n>` is the series; the pattern deliberately does not admit the ledger's own marker, so a
 // search for one never returns the other however the two are spelled.
@@ -38,7 +38,7 @@ const ARCHIVE = /<!--\s*wave-journal-(\d{1,6})\s*-->/g;
 // An archive opens on its marker: a ledger's index names archives in the same markers further down.
 const ARCHIVE_FIRST = /^\s*<!--\s*wave-journal-\d{1,6}\s*-->/;
 // The archives a ledger's text names, in its index and wherever else it writes their markers —
-// outside code, where one shown as an example names nothing.
+// outside code, where one shown as an example, in a block or between backticks, names nothing.
 const archivesNamed = (t) => [...outsideCode(t, { own: true }).matchAll(ARCHIVE)].map((m) => Number(m[1]));
 // The first two lines of a comment or a file as its markers are read on them: empty in code.
 const headOf = (t) => outsideCode(t).split('\n', 2);
