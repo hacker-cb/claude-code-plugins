@@ -290,9 +290,9 @@ const withoutSpans = (lines, places) => {
       html = null;
     }
     if (places[i] !== 'text' || blank) { flush(); return; }
-    if (rows.has(i) || /^[ \t]*\|/.test(content)) {
+    if (rows.has(i)) {
       flush();
-      out[i] = prefix + rest.split(/(?<!\\)\|/).map(spansOut).join('|');
+      out[i] = prefix + cellsOf(rest).map(spansOut).join('|');
       return;
     }
     // A list item opens a block, but one numbered past 1, or with nothing after its marker, does not
@@ -325,6 +325,17 @@ const withoutSpans = (lines, places) => {
   });
   flush();
   return out;
+};
+
+// A table row's cells, split at every pipe an even run of backslashes stands before.
+const cellsOf = (row) => {
+  const cells = [];
+  let from = 0;
+  for (let k = 0, slashes = 0; k < row.length; k += 1) {
+    if (row[k] === '|' && slashes % 2 === 0) { cells.push(row.slice(from, k)); from = k + 1; }
+    slashes = row[k] === '\\' ? slashes + 1 : 0;
+  }
+  return [...cells, row.slice(from)];
 };
 
 // ASCII punctuation, which a backslash escapes.
@@ -378,6 +389,15 @@ const spansOut = (s) => {
     return x;
   };
   const after = (key, from) => { const x = find(key, from); return x === -1 ? -1 : x + key.length; };
+  // Past the next `q` no odd run of backslashes escapes, or -1.
+  const unescaped = (q, from) => {
+    for (let x = find(q, from); x !== -1; x = find(q, x + 1)) {
+      let slashes = 0;
+      while (x - slashes - 1 >= from && s[x - slashes - 1] === '\\') slashes += 1;
+      if (slashes % 2 === 0) return x + 1;
+    }
+    return -1;
+  };
   // Where raw HTML or an autolink starting at `k` ends, or -1.
   const rawEnd = (k) => {
     if (s.startsWith('<!-->', k)) return k + 5;
@@ -395,16 +415,20 @@ const spansOut = (s) => {
     const ws = /\s*/y;
     const gap = at(ws, s, p)[0].length;
     const close = { '"': '"', "'": "'", '(': ')' }[s[p + gap]];
-    if (gap > 0 && close) { p = after(close, p + gap + 1); if (p === -1) return -1; }
+    if (gap > 0 && close) { p = unescaped(close, p + gap + 1); if (p === -1) return -1; }
     p += at(ws, s, p)[0].length;
     return s[p] === ')' ? p + 1 : -1;
   };
   let out = '';
   let k = 0;
+  // The `[`s standing open: only a `](` closing one of them starts a link's destination.
+  let open = 0;
   while (k < s.length) {
     const c = s[k];
     if (c === '\\' && PUNCT.test(s[k + 1] ?? '')) { out += s.slice(k, k + 2); k += 2; continue; }
-    const end = c === '<' ? rawEnd(k) : (c === ']' && s[k + 1] === '(' ? linkEnd(k + 1) : -1);
+    if (c === '[') open += 1;
+    const end = c === '<' ? rawEnd(k) : (c === ']' && open > 0 && s[k + 1] === '(' ? linkEnd(k + 1) : -1);
+    if (c === ']' && open > 0) open -= 1;
     if (end > k) { out += s.slice(k, end); k = end; continue; }
     if (c !== '`') { out += c; k += 1; continue; }
     const run = at(RUN, s, k)[0].length;
