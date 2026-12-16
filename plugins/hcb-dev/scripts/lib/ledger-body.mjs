@@ -180,13 +180,71 @@ const placesOf = (lines, { own = false } = {}) => {
 // A block quote's mark at a line's start: up to three spaces, `>`, and the space after it.
 const QUOTE = /^ {0,3}>[ \t]?/;
 
-// The body with every line inside code replaced by one NUL, its line breaks kept: what a marker is
-// searched for in, so a hand-written one spread over several lines is still found outside code, and
-// none is pieced together across a block that stood between its halves.
+// The body with every line inside code replaced by one NUL, and every inline code span by one NUL
+// per line it covers, its line breaks kept: what a marker is searched for in, so a hand-written one
+// spread over several lines is still found outside code, and none is pieced together across a block
+// that stood between its halves. A ledger's own text loses its spans too: its markers are written as
+// lines or as the index's comments, never between backticks.
 export const outsideCode = (body, { own = false } = {}) => {
   const parts = body.split(/(\r\n|\r|\n)/);
-  const places = placesOf(parts.filter((_, i) => i % 2 === 0), { own });
-  return parts.map((p, i) => (i % 2 === 0 && places[i / 2] === 'code' ? '\u0000' : p)).join('');
+  const lines = parts.filter((_, i) => i % 2 === 0);
+  const places = placesOf(lines, { own });
+  const kept = withoutSpans(lines, places);
+  return parts.map((p, i) => (i % 2 === 0 ? (places[i / 2] === 'code' ? '\u0000' : kept[i / 2]) : p)).join('');
+};
+
+// A line that starts a block of its own, so no code span reaches into it from the line above: a
+// list item, an ATX heading, a block quote, an HTML block, a thematic break or a setext underline.
+const OPENS_BLOCK = /^(?:[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)| {0,3}(?:#{1,6}(?:[ \t]|$)|>|(?:=+|-+)[ \t]*$|([-*_])(?:[ \t]*\1){2,}[ \t]*$))/;
+// An HTML block's opening line: raw HTML, where a backtick is no code span.
+const HTML_BLOCK = /^[ \t]*<!--/;
+
+// The lines with every inline code span blanked, by the CommonMark reading: a run of backticks opens
+// one and the next run of exactly its length closes it, on its line or across the soft breaks of one
+// paragraph; an escaped backtick opens none, and an HTML comment starting first holds its backticks
+// as its own text. A run nothing closes is literal backticks. Each paragraph — lines of text in a
+// row, none opening a block — is read on its own; a line of code, of an HTML comment, or a blank one
+// ends it. Where the reading is unsure it leaves the text standing: a marker left visible is a false
+// stop somebody sees, where one hidden would be a ledger nobody finds.
+const withoutSpans = (lines, places) => {
+  const out = [...lines];
+  let from = null;
+  const flush = (to) => {
+    if (from === null) return;
+    const read = spansOut(lines.slice(from, to).join('\n')).split('\n');
+    for (let k = from; k < to; k += 1) out[k] = read[k - from];
+    from = null;
+  };
+  lines.forEach((line, i) => {
+    const scanned = places[i] === 'text' && !/^[ \t]*$/.test(line) && !HTML_BLOCK.test(line);
+    if (!scanned || OPENS_BLOCK.test(line)) flush(i);
+    if (scanned && from === null) from = i;
+  });
+  flush(lines.length);
+  return out;
+};
+
+// One paragraph's text with its code spans blanked, each to one NUL per line it covers.
+const spansOut = (s) => {
+  let out = '';
+  let k = 0;
+  while (k < s.length) {
+    const c = s[k];
+    if (c === '\\' && /[!-/:-@[-`{-~]/.test(s[k + 1] ?? '')) { out += s.slice(k, k + 2); k += 2; continue; }
+    if (s.startsWith('<!--', k)) {
+      const end = s.startsWith('<!-->', k) ? k + 5 : (s.startsWith('<!--->', k) ? k + 6 : s.indexOf('-->', k + 4) + 3);
+      if (end >= 3) { out += s.slice(k, end); k = end; continue; }
+    }
+    if (c !== '`') { out += c; k += 1; continue; }
+    const run = /^`+/.exec(s.slice(k))[0].length;
+    const close = new RegExp(`(?<!\`)\`{${run}}(?!\`)`, 'g');
+    close.lastIndex = k + run;
+    const m = close.exec(s);
+    if (m === null) { out += s.slice(k, k + run); k += run; continue; }
+    out += s.slice(k, m.index + run).replace(/[^\n]+/g, '\u0000');
+    k = m.index + run;
+  }
+  return out;
 };
 
 // How a comment carries section markers: `line` where one stands as a ledger writes it — alone on

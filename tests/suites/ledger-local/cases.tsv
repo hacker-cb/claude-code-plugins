@@ -45,3 +45,5 @@
 -	LOCAL_EXAMPLE=closed --local	0	"found": true|another project's record	a header naming another checkout is another project's record, whatever path a code block in it shows
 -	LOCAL_EXAMPLE=open --local	0	"found": true|another project's record	a path under a fence nobody closed is still shown as code: it names no checkout of the header's
 -	LOCAL_SUFFIX=1 --local	0	"found": true|another project's record	a header naming a checkout whose path merely ends in this one's is another project's record
+-	SEED=ledger-inline --file @/record.md	0	carries no ledger marker|"found": false|"count": 0	a notes file quoting the ledger marker in inline code is a file without the marker, never the record
+-	SEED=ledger-inline --file @/record.md --write --body-file tests/suites/ledger/bodies/master-small.txt --was 3a88ef96ff0244e7	0	carries no ledger marker|"wrote": false|NOT:edit ledger|# Master notes kept by hand	a notes file quoting the ledger marker in inline code is never written over, whatever digest the write names
