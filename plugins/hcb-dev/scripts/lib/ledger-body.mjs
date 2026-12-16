@@ -57,7 +57,8 @@ export const placesIn = (body) => placesOf(body.split('\n').map((l) => l.replace
 // quoted in one of its own entries is text of that entry (`placesOf`).
 export const sectionsOf = (body) => {
   const lines = body.split('\n');
-  const places = placesOf(lines.map((l) => l.replace(/\r$/, '')), { own: true });
+  const bare = lines.map((l) => l.replace(/\r$/, ''));
+  const places = placesOf(bare, { own: true });
   const out = [];
   lines.forEach((line, i) => {
     const m = places[i] === 'code' ? null : SECTION_LINE.exec(line);
@@ -66,7 +67,8 @@ export const sectionsOf = (body) => {
       out.push({ name: m[1], start: i, end: lines.length });
     }
   });
-  return { lines, sections: out, places };
+  // The lines as an index is read on them: inline code blanked, so one quoted in an entry is none.
+  return { lines, sections: out, places, plain: withoutSpans(bare, places) };
 };
 
 // A section marker alone on its line, the whitespace around it spaces and tabs.
@@ -193,56 +195,157 @@ export const outsideCode = (body, { own = false } = {}) => {
   return parts.map((p, i) => (i % 2 === 0 ? (places[i / 2] === 'code' ? '\u0000' : kept[i / 2]) : p)).join('');
 };
 
-// A line that starts a block of its own, so no code span reaches into it from the line above: a
-// list item, an ATX heading, a block quote, an HTML block, a thematic break or a setext underline.
-const OPENS_BLOCK = /^(?:[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)| {0,3}(?:#{1,6}(?:[ \t]|$)|>|(?:=+|-+)[ \t]*$|([-*_])(?:[ \t]*\1){2,}[ \t]*$))/;
-// An HTML block's opening line: raw HTML, where a backtick is no code span.
-const HTML_BLOCK = /^[ \t]*<!--/;
+// What stands at a line's start once the block quotes it opens are stripped: the quotes' depth, the
+// text they leave, a list item opening there, and the content after the item's marker.
+const shapeOf = (line) => {
+  let rest = line;
+  let depth = 0;
+  for (let m; (m = QUOTE.exec(rest)); depth += 1) rest = rest.slice(m[0].length);
+  const item = /^[ \t]*(?:[-*+]|(\d{1,9})[.)])(?=[ \t]|$)[ \t]*/.exec(rest);
+  return { depth, prefix: line.slice(0, line.length - rest.length), rest, item, content: item ? rest.slice(item[0].length) : rest };
+};
+// Blocks of one line: an ATX heading, a thematic break, a setext underline. No code span runs into
+// one or out of it.
+const ONE_LINE = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|([-*_])(?:[ \t]*\1){2,}[ \t]*$|=+[ \t]*$|-+[ \t]*$)/;
+// An HTML block's opening, and the text that ends it: raw HTML, where a backtick is no code span. One
+// a terminator ends runs to the line carrying it; any other tag's runs to a blank line.
+const HTML_ENDS = [
+  [/^[ \t]*<!--/, '-->'], [/^[ \t]*<\?/, '?>'], [/^[ \t]*<!\[CDATA\[/, ']]>'], [/^[ \t]*<![A-Za-z]/, '>'],
+  [/^[ \t]*<(script|pre|style|textarea)(?:[ \t>]|$)/i, null],
+  [/^[ \t]*<\/?[A-Za-z]/, ''],
+];
+const htmlOpening = (content) => {
+  for (const [re, end] of HTML_ENDS) {
+    const m = re.exec(content);
+    if (m) return { end: end === null ? new RegExp(`</${m[1]}>`, 'i') : end, from: m[0].length };
+  }
+  return null;
+};
+const ends = (end, text) => (end instanceof RegExp ? end.test(text) : text.includes(end));
 
 // The lines with every inline code span blanked, by the CommonMark reading: a run of backticks opens
 // one and the next run of exactly its length closes it, on its line or across the soft breaks of one
-// paragraph; an escaped backtick opens none, and an HTML comment starting first holds its backticks
-// as its own text. A run nothing closes is literal backticks. Each paragraph — lines of text in a
-// row, none opening a block — is read on its own; a line of code, of an HTML comment, or a blank one
-// ends it. Where the reading is unsure it leaves the text standing: a marker left visible is a false
-// stop somebody sees, where one hidden would be a ledger nobody finds.
+// paragraph; an escaped backtick opens none, and raw HTML or an autolink starting first holds its
+// backticks as its own text. A run nothing closes is literal backticks. A paragraph — lines of text
+// at one depth of block quotes, none opening a block — is read on its own, its quotes' marks set
+// aside; a line of code, of an HTML block, a blank one, or one opening a block ends it, and a block of
+// one line and a table's row are read alone, each cell of the row apart. Where the reading is unsure
+// it leaves the text standing: a marker left visible is a false stop somebody sees, where one hidden
+// would be a ledger nobody finds.
 const withoutSpans = (lines, places) => {
   const out = [...lines];
-  let from = null;
-  const flush = (to) => {
-    if (from === null) return;
-    const read = spansOut(lines.slice(from, to).join('\n')).split('\n');
-    for (let k = from; k < to; k += 1) out[k] = read[k - from];
-    from = null;
+  let para = null;
+  let html = null;
+  const flush = () => {
+    if (para === null) return;
+    const read = spansOut(para.texts.join('\n')).split('\n');
+    para.at.forEach((k, j) => { out[k] = para.prefixes[j] + read[j]; });
+    para = null;
   };
   lines.forEach((line, i) => {
-    const scanned = places[i] === 'text' && !/^[ \t]*$/.test(line) && !HTML_BLOCK.test(line);
-    if (!scanned || OPENS_BLOCK.test(line)) flush(i);
-    if (scanned && from === null) from = i;
+    const { depth, prefix, rest, item, content } = shapeOf(line);
+    if (html !== null) {
+      const closes = html.end === '' ? /^[ \t]*$/.test(rest) : ends(html.end, line);
+      if (depth >= html.depth && !(html.end === '' && closes)) { if (closes) html = null; return; }
+      html = null;
+    }
+    if (places[i] !== 'text' || /^[ \t]*$/.test(rest)) { flush(); return; }
+    // A list item opens a block, but one numbered past 1, or with nothing after its marker, does not
+    // interrupt a paragraph standing outside any list: that line is the paragraph's text, marker and all.
+    const same = para !== null && para.depth === depth;
+    const text = item !== null && same && !para.nested && ((item[1] !== undefined && Number(item[1]) !== 1) || content.trim() === '');
+    const head = text ? rest : content;
+    const opening = htmlOpening(head);
+    if (opening !== null) {
+      flush();
+      if (opening.end !== '' && ends(opening.end, head.slice(opening.from))) return;
+      html = { end: opening.end, depth };
+      return;
+    }
+    if (/^[ \t]*\|/.test(head) || ONE_LINE.test(head)) {
+      flush();
+      out[i] = prefix + rest.split(/(?<!\\)\|/).map(spansOut).join('|');
+      return;
+    }
+    if (!(same && (item === null || text))) {
+      flush();
+      para = { depth, nested: item !== null || /^[ \t]/.test(rest), at: [], prefixes: [], texts: [] };
+    }
+    para.at.push(i);
+    para.prefixes.push(prefix);
+    para.texts.push(rest);
   });
-  flush(lines.length);
+  flush();
   return out;
 };
 
-// One paragraph's text with its code spans blanked, each to one NUL per line it covers.
+// ASCII punctuation, which a backslash escapes.
+const PUNCT = /[!-/:-@[-`{-~]/;
+const RUN = /`+/y;
+// Raw HTML, by CommonMark's inline forms, and autolinks: each matched where it starts.
+const CLOSING_TAG = /<\/[A-Za-z][A-Za-z0-9-]*\s*>/y;
+const AUTOLINK = /<[A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]*>/y;
+const EMAIL = /<[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*>/y;
+const TAG_NAME = /<[A-Za-z][A-Za-z0-9-]*/y;
+const ATTR_NAME = /\s+[A-Za-z_:][A-Za-z0-9_.:-]*/y;
+const ATTR_EQ = /\s*=\s*/y;
+const UNQUOTED = /[^\s"'=<>`]+/y;
+const TAG_END = /\s*\/?>/y;
+const at = (re, s, k) => { re.lastIndex = k; return re.exec(s); };
+
+// One paragraph's text with its code spans blanked, each to one NUL per line it covers. A search
+// that found no terminator from one place finds none from any later one, so none is run twice.
 const spansOut = (s) => {
+  const failed = new Map();
+  const find = (key, from) => {
+    if (failed.has(key) && failed.get(key) <= from) return -1;
+    let x = -1;
+    if (typeof key === 'string') x = s.indexOf(key, from);
+    else { const m = at(new RegExp(`(?<!\`)\`{${key}}(?!\`)`, 'g'), s, from); x = m ? m.index : -1; }
+    if (x === -1) failed.set(key, from);
+    return x;
+  };
+  const after = (key, from) => { const x = find(key, from); return x === -1 ? -1 : x + key.length; };
+  // Where raw HTML or an autolink starting at `k` ends, or -1.
+  const rawEnd = (k) => {
+    if (s.startsWith('<!-->', k)) return k + 5;
+    if (s.startsWith('<!--->', k)) return k + 6;
+    if (s.startsWith('<!--', k)) return after('-->', k + 4);
+    if (s.startsWith('<?', k)) return after('?>', k + 2);
+    if (s.startsWith('<![CDATA[', k)) return after(']]>', k + 9);
+    if (/^<![A-Za-z]/.test(s.slice(k, k + 3))) return after('>', k + 2);
+    for (const re of [CLOSING_TAG, AUTOLINK, EMAIL]) { const m = at(re, s, k); if (m) return k + m[0].length; }
+    const name = at(TAG_NAME, s, k);
+    if (!name) return -1;
+    let p = k + name[0].length;
+    for (let a; (a = at(ATTR_NAME, s, p)); ) {
+      p += a[0].length;
+      const eq = at(ATTR_EQ, s, p);
+      if (!eq) continue;
+      const q = p + eq[0].length;
+      if (s[q] === '"' || s[q] === "'") { p = after(s[q], q + 1); if (p === -1) return -1; continue; }
+      const v = at(UNQUOTED, s, q);
+      if (!v) return -1;
+      p = q + v[0].length;
+    }
+    const end = at(TAG_END, s, p);
+    return end ? p + end[0].length : -1;
+  };
   let out = '';
   let k = 0;
   while (k < s.length) {
     const c = s[k];
-    if (c === '\\' && /[!-/:-@[-`{-~]/.test(s[k + 1] ?? '')) { out += s.slice(k, k + 2); k += 2; continue; }
-    if (s.startsWith('<!--', k)) {
-      const end = s.startsWith('<!-->', k) ? k + 5 : (s.startsWith('<!--->', k) ? k + 6 : s.indexOf('-->', k + 4) + 3);
-      if (end >= 3) { out += s.slice(k, end); k = end; continue; }
+    if (c === '\\' && PUNCT.test(s[k + 1] ?? '')) { out += s.slice(k, k + 2); k += 2; continue; }
+    if (c === '<') {
+      const end = rawEnd(k);
+      if (end > k) { out += s.slice(k, end); k = end; continue; }
     }
     if (c !== '`') { out += c; k += 1; continue; }
-    const run = /^`+/.exec(s.slice(k))[0].length;
-    const close = new RegExp(`(?<!\`)\`{${run}}(?!\`)`, 'g');
-    close.lastIndex = k + run;
-    const m = close.exec(s);
-    if (m === null) { out += s.slice(k, k + run); k += run; continue; }
-    out += s.slice(k, m.index + run).replace(/[^\n]+/g, '\u0000');
-    k = m.index + run;
+    const run = at(RUN, s, k)[0].length;
+    const close = find(run, k + run);
+    if (close === -1) { out += s.slice(k, k + run); k += run; continue; }
+    out += s.slice(k, close + run).replace(/[^\n]+/g, '\u0000');
+    k = close + run;
   }
   return out;
 };
@@ -263,22 +366,22 @@ export const sectionMarked = (body) => {
 };
 
 // Where a journal section's index stands: the lines of it, by the rule above.
-const indexOf = (lines, s, places) => {
+const indexOf = (lines, s, places, plain) => {
   const at = new Set();
-  for (let i = s.start + 1; i < s.end; i += 1) if (places[i] !== 'code' && INDEX_ANY.test(lines[i])) at.add(i);
+  for (let i = s.start + 1; i < s.end; i += 1) if (places[i] !== 'code' && INDEX_ANY.test(plain[i])) at.add(i);
   // The first line's looser form only where no `archives:` line stands: otherwise an event that
   // comes first once older ones have moved out would be taken for the index and overwritten.
   const first = lines.findIndex((l, i) => i > s.start && i < s.end && l.trim() !== '');
-  if (at.size === 0 && first !== -1 && places[first] !== 'code' && INDEX_FIRST.test(lines[first])) at.add(first);
+  if (at.size === 0 && first !== -1 && places[first] !== 'code' && INDEX_FIRST.test(plain[first])) at.add(first);
   return at;
 };
 
 // A section's entries: an item line and the lines that continue it, up to the next item or a
 // blank line. Lines before the first item — a heading, a sentence — are no entry, and neither is
 // the journal's index line.
-const entriesOf = (lines, s, places) => {
+const entriesOf = (lines, s, places, plain) => {
   const entries = [];
-  const index = s.name === 'journal' ? indexOf(lines, s, places) : new Set();
+  const index = s.name === 'journal' ? indexOf(lines, s, places, plain) : new Set();
   let cur = null;
   for (let i = s.start + 1; i < s.end; i += 1) {
     const line = lines[i];
@@ -301,7 +404,7 @@ export const lint = (body, { budget, entryBytes = 700, journalBytes = 300 }) => 
   if (format > FORMAT) add('format', `format ${format}, newer than the ${FORMAT} this plugin writes — update the plugin`);
   const size = bytes(body);
   if (size > budget) add('budget', `${size} bytes against a budget of ${budget}`);
-  const { lines, sections, places } = sectionsOf(body);
+  const { lines, sections, places, plain } = sectionsOf(body);
   const names = sections.map((s) => s.name);
   const kind = kindOf(body);
   if (format >= FORMAT) {
@@ -320,14 +423,14 @@ export const lint = (body, { budget, entryBytes = 700, journalBytes = 300 }) => 
       for (let i = s.start + 1; i < s.end; i += 1) {
         if (HEADING.test(lines[i])) add('subsection', `a heading inside ${s.name}: ${lines[i].slice(0, 60)}`, s.name);
       }
-      for (const e of entriesOf(lines, s, places)) {
+      for (const e of entriesOf(lines, s, places, plain)) {
         const text = lines.slice(e.from, e.to).join('\n');
         if (bytes(text) > entryBytes) add('entry-size', `an entry of ${bytes(text)} bytes, line ${e.from + 1}`, s.name);
         if (/~~[^~]+~~/.test(text)) add('struck', `a struck entry, line ${e.from + 1} — one lifted leaves`, s.name);
       }
     }
     if (s.name === 'journal') {
-      for (const e of entriesOf(lines, s, places)) {
+      for (const e of entriesOf(lines, s, places, plain)) {
         const text = lines.slice(e.from, e.to).join('\n');
         if (e.to - e.from > 1 || bytes(text) > journalBytes) {
           add('journal-entry', `an entry of ${e.to - e.from} lines and ${bytes(text)} bytes, line ${e.from + 1}`, 'journal');
@@ -380,15 +483,15 @@ export const kindsOf = (body) => {
 // and blank lines aside. A journal moves out a line at a time, so nothing is lost to a shape it
 // did not have.
 export const journalOf = (body) => {
-  const { lines, sections, places } = sectionsOf(body);
+  const { lines, sections, places, plain } = sectionsOf(body);
   const s = sections.find((x) => x.name === 'journal');
-  if (!s) return { lines, section: null, entries: [], places };
+  if (!s) return { lines, section: null, entries: [], places, plain };
   const entries = [];
-  const index = indexOf(lines, s, places);
+  const index = indexOf(lines, s, places, plain);
   for (let i = s.start + 1; i < s.end; i += 1) {
     if (lines[i].trim() !== '' && !index.has(i) && !HEADING.test(lines[i])) entries.push({ from: i, to: i + 1 });
   }
-  return { lines, section: s, entries, places };
+  return { lines, section: s, entries, places, plain };
 };
 
 // The journal's index line naming exactly `numbers`, in the one form it is written in.
@@ -397,10 +500,10 @@ export const indexLine = (numbers) => `- archives: ${numbers.map((n) => `<!-- wa
 // The body with its archive index naming exactly `numbers`: the journal's index line rewritten
 // where it stands, or put first in the journal where there was none.
 export const withIndex = (body, numbers) => {
-  const { lines, section, places } = journalOf(body);
+  const { lines, section, places, plain } = journalOf(body);
   if (!section) return body;
   const index = indexLine(numbers);
-  const at = [...indexOf(lines, section, places)].sort((x, y) => x - y)[0];
+  const at = [...indexOf(lines, section, places, plain)].sort((x, y) => x - y)[0];
   if (at !== undefined) { lines[at] = index; return lines.join('\n'); }
   lines.splice(section.start + 1, 0, index);
   return lines.join('\n');
