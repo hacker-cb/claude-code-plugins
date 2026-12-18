@@ -50,7 +50,9 @@ node "$L" snapshot --out "$D/snapshot.json"
 
 `read` false is a stop; `complete` false is named in every report after it, and no deletion stands
 on it. `unavailable` names what this forge or server does not carry — a parent without hierarchy, a
-kind of work without native types. Then, on the default branch's tree, find every file that names a
+kind of work without native types, an issue without native statuses. `statuses` says whether the
+repository's native statuses were read and whether it offers any: unread is named in the report, and
+no move to them stands on it. Then, on the default branch's tree, find every file that names a
 label or a family's prefix — workflow conditions, labeler and release configuration, triage
 policies, permission wildcards (`git grep -F -f <file of names and prefixes> <remote>/<default>`)
 — and the project's own section on labels, if it has one, with its history.
@@ -60,7 +62,15 @@ policies, permission wildcards (`git grep -F -f <file of names and prefixes> <re
 Write `set.md`: per family its prefix, role and colour; per label its name, colour, description,
 and a line each for **when to apply** and **when not**; the renames, the deletions, and every
 label kept as is. The families and values come from `label-model.md`, the values from this
-project's issues and tree. Name the files that key on a name the set changes. Check the set's part
+project's issues and tree. Name the files that key on a name the set changes.
+
+**A family meaning a stage of work** — read by what its labels mean, not by their prefix
+(`classification.md`) — moves to the native statuses where the snapshot reads them offered: `set.md`
+gives each of its labels the one status it means, named exactly as the snapshot's `statuses` list it,
+and puts the family in the deletions — save a label that something outside the run's scope holds, a
+discussion or a carrier with a `skip` label among them, or that its GitLab group passes down: that one
+stays, and so does a label meaning no status offered here, `set.md` saying which and why. This run sets the statuses of issues only: a change request holding one of the labels loses it
+with nothing in its place, and `set.md` counts them. Check the set's part
 of the plan before showing it — `create` and `edit` alone, the deletions waiting for the rows that
 take each label off (step 6):
 
@@ -79,7 +89,8 @@ Write `roles.json` from the approved set — per family the count a leaf, a pare
 request take (`classification.md`), `skip` the labels whose carriers stand outside the roles
 altogether (`wave` and `master`, each where the set gives the name no role), `nativeKind` and
 `nativeTypes` where the repository runs the kind of work as a native type, `parentLabel` where
-the server carries no hierarchy — the format is in the script's header.
+the server carries no hierarchy — the format is in the script's header. A stage family moving to
+statuses is no family there, and no batch's to judge: step 6 moves it.
 
 A carrier holding a `skip` label is left out of the batches and gets no row. Split the rest of the
 carriers in scope into batches small enough that each is read whole, and give each to a subagent,
@@ -117,7 +128,10 @@ the user with both readings.
 ## 6. Approval 2 — the exact plan
 
 Fold the rows into `plan.json` beside the set's part — one `relabel` row a carrier that changes —
-and check both:
+and, for a stage family moving to statuses, `stages` — the status `set.md` gave each of its labels —
+and a `status` row for each issue holding one, naming the label, with the label in that issue's
+`remove`. An issue holding two of them goes to the user; one whose status the snapshot left unread
+keeps its label, and the label stays in the set. Check both:
 
 ```bash
 D="$HOME/.claude/plans/<repository>-labels-<date>"
@@ -127,9 +141,12 @@ node "$L" check-roles --snapshot "$D/snapshot.json" --roles "$D/roles.json" --pl
 ```
 
 Each `violations` entry is fixed, or named in the ask as the reason it stands; `bothWays` is read
-for a native type and a label that disagree. The ask, per
+for a native type and a label that disagree. A `status` problem on an issue closed, or standing
+further on than its label, drops that row and keeps the label's removal; on one standing in the
+same category under another status, or in one no category orders, the issue goes to the user.
+`closes` lists the open issues a status of a closed category will close, each named in the ask. The ask, per
 [`../../references/report-format.md`](../../references/report-format.md): the counts per operation,
-the order they run in (renames, creates, edits, relabels, deletions), the files that key on a
+the order they run in (renames, creates, edits, statuses, relabels, deletions), the files that key on a
 changed name and the change to each, the carriers the user settled — and the whole table as a page
 or a file. An automation run on a label put on or taken off — a workflow, a webhook, a triage
 policy — fires on each relabel: say which, and how many times.
@@ -155,8 +172,9 @@ node "$L" snapshot --out "$D/after.json" | jq -e '.read and .complete' >/dev/nul
 ```
 
 `stopped` names the step and why: fix the cause on the forge, then run `apply` again over the same
-journal — it skips what is done. A plan changed is a new plan: approved again, over a new journal. A step `skipped` — a carrier whose labels moved since the snapshot, a label
-something still holds — is named in the report with what it would take; it is not retried on its
+journal — it skips what is done. A plan changed is a new plan: approved again, over a new journal. A step `skipped` — a carrier whose labels moved since the snapshot, an issue
+whose labels or status did, or whose status moved back after its row, which keeps its stage label, a
+label something still holds — is named in the report with what it would take; it is not retried on its
 own. `verify` answering `ok` true over a `complete` snapshot is the end of the write.
 
 ## 9. Tell the epic

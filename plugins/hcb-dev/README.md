@@ -93,8 +93,10 @@ form: you paste every one of them yourself.
   [`skills/label-taxonomy/scripts/labels.mjs`](skills/label-taxonomy/scripts/labels.mjs), a set
   proposed from `references/label-model.md` and approved as a file, every carrier classified in
   batches with the doubtful ones read twice, the exact plan checked and approved, then renames,
-  creates, edits, relabels and deletions written in that order — each read back, recorded in a
-  journal a later run resumes from — and verified against a fresh read. Labelling one issue or one
+  creates, edits, native statuses, relabels and deletions written in that order — each read back,
+  recorded in a journal a later run resumes from — and verified against a fresh read. A family of
+  labels meaning a stage of work moves to the forge's native statuses where it offers them, each
+  issue into the status its label meant through `scripts/issue-status.mjs`. Labelling one issue or one
   change request as it is filed or closed stays `issue-tracking`'s.
 - **`findings-pass`** — `/hcb-dev:findings-pass`
   The pass that rules a run's findings cold and together, once the work is done: every
@@ -676,10 +678,12 @@ the run to ask the user.
   or a change request gets classified — the roles in three layers (goal, outcome,
   queue) and how many of each a leaf, a parent and a request carry, against the
   mechanism the user adopted, else against what the repository itself defines and
-  actually uses — and what to do with one classified outside it. Read wherever an
+  actually uses, a stage of work giving way to native statuses where the forge offers
+  them — and what to do with one classified outside it. Read wherever an
   issue is classified or a backlog is read by what its tracker declares.
 - [`references/label-model.md`](references/label-model.md) — the families this
-  plugin proposes, their colours and description form, where their values come
+  plugin proposes — none for a stage of work where the forge offers native
+  statuses —, their colours and description form, where their values come
   from, and how a label is renamed or deleted. Read wherever a label set is
   proposed or a label leaves one.
 - [`references/label-lifecycle.md`](references/label-lifecycle.md) — when each label

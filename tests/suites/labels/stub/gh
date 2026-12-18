@@ -15,6 +15,15 @@ for a in "$@"; do
   case "$a" in repos/*|projects/*) path=$a ;; esac
   prev=$a
 done
+# A body on stdin is issue-status.mjs reading the repository's statuses: the envelope's `statuses`
+# answer, or a server that has none.
+if [ "$prev" = - ] && [ "$4" = graphql ]; then
+  v=$(ask '.statuses')
+  if [ -n "$v" ]; then printf '%s\n' "$v"
+  elif [ "$me" = gh ]; then echo '{"errors":[{"extensions":{"code":"undefinedField","typeName":"Repository","fieldName":"planningStatuses"}}]}'
+  else echo '{"errors":[{"extensions":{"code":"undefinedType","typeName":"WorkItemWidgetDefinitionStatus"}}]}'; fi
+  exit 0
+fi
 if [ "$2" = graphql ]; then
   case "$query" in
     *"__type(name"*)
@@ -23,6 +32,11 @@ if [ "$2" = graphql ]; then
       if [ "$me" = glab ]; then t=dev; [ -n "$v" ] || v='["closingMergeRequests"]'
       else [ -n "$v" ] || v='["subIssuesSummary","issueType","stateReason",{"name":"closedByPullRequestsReferences","args":["includeClosedPrs"]}]'; fi
       jq -c --arg t "$t" '{data: {($t): {fields: map(if type == "string" then {name: ., args: []} else {name, args: (.args | map({name: .}))} end)}}}' <<<"$v"; exit 0 ;;
+    *"WorkItemWidgetStatus"*)
+      if [ "$(ask '.status_widget_error')" = true ]; then
+        echo '{"errors":[{"message":"Field must have selections","extensions":{"code":"selectionMismatch","typeName":"WorkItemWidgetStatus"}}]}'; exit 0
+      fi
+      key=issues_pages ;;
     *"issues(first"*|*"workItems(first"*) key=issues_pages ;;
     *"pullRequests(first"*|*"mergeRequests(first"*) key=requests_pages ;;
     *"discussions(first"*) key=discussions_pages ;;
@@ -37,6 +51,7 @@ if [ "$me" = glab ] && [ "$path" = "projects/:fullpath" ]; then
 fi
 case "$path" in
   */labels\?*) v=$(ask '.set'); [ -n "$v" ] && [ "$v" != unread ] || { echo "$me: Bad Gateway (HTTP 502)" >&2; exit 1; }; printf '%s\n' "$v" ;;
-  repos/team/app|projects/team%2Fapp) d=$(ask '.has_discussions'); echo "{\"default_branch\":\"main\",\"has_discussions\":${d:-false}}" ;;
+  repos/team/app|projects/team%2Fapp) d=$(ask '.has_discussions')
+    echo "{\"default_branch\":\"main\",\"has_discussions\":${d:-false},\"web_url\":\"https://lab.example/team/app\",\"path_with_namespace\":\"team/app\"}" ;;
   *) echo "unplanned $me api call: $*" >&2; exit 1 ;;
 esac
