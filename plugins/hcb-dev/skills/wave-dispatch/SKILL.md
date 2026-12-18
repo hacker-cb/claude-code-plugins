@@ -52,13 +52,13 @@ and the calls the host makes for it [`../../references/host.md`](../../reference
 - **Check each batch's environment blockers** — an SDK that must be installed,
   a service that must answer. A batch whose blocker stands **does not go out**: it
   is reported with the blocker and the condition that releases it.
-- **Check the bodies each batch stands on** — every issue of the wave read in
-  one call, the form
-  [`../../references/issue-currency.md`](../../references/issue-currency.md)
-  gives under "What is read": an issue ruled `needs rewrite` whose body still
-  says otherwise holds its batch exactly as the blocker above does — **not
-  sent out**, reported with that rewrite as the condition that releases it. Nothing
-  else releases it, a verdict carried in the order included.
+- **Check the bodies each batch stands on** — every issue of the wave read in one call, the form
+  [`../../references/issue-currency.md`](../../references/issue-currency.md) gives under "What is
+  read": an issue ruled `needs rewrite` whose body still says otherwise holds its batch exactly as
+  the blocker above does — **not sent out**, reported with that rewrite as the condition that
+  releases it. Nothing else releases it, a verdict carried in the order included.
+- **Put each issue a batch takes in Todo** before the batch goes out, on the word that took it
+  ([`../../references/status-lifecycle.md`](../../references/status-lifecycle.md)).
 - **Check the round that cleared this wave's gate is closed** — returns accepted,
   candidates ruled, and the tracker writes this wave stands on executed or deferred
   by the user's word (`hcb-dev:master-session`). An epic's first wave, and ground a

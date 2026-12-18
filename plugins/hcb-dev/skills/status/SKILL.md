@@ -102,7 +102,7 @@ for W in $({ printf '%s' "$WAVES" | jq -r '[.waves[]? | select(.state == "open")
     | (if ($o | length) > 0 then $o else [.waves[]?] end)[] | .number'; printf '%s\n' "${LISTED[@]}"; } | sort -un); do
   node "$S/ledger.mjs" --issue "$W" "${AT[@]}" --dump "$D/$W.md"
 done
-DEEP="<the issues of ONE repository: the epic, the waves read above, and a return's issue where it shares it>"
+DEEP="<the issues of ONE repository: the epic, the waves read above, the issues its batch rows name, a return's issue>"
 node "$S/issue-slice.mjs" --deep "$DEEP" "${AT[@]}"
 ```
 
@@ -120,7 +120,8 @@ batch row records the launch — its children titled `<epic>/<id>`, and a batch 
 that the tree does not show, or shows stopped or with its folder gone, stands in `## The picture`. Which waves an epic has —
 `LISTED` filled from the header and the block run again where the answer is not `complete` or has no
 hierarchy — and its progress across them and the work no wave took, are
-[`../../references/wave-issue.md`](../../references/wave-issue.md)'s. Each change request the queue names
+[`../../references/wave-issue.md`](../../references/wave-issue.md)'s. Each issue a batch row names prints its status beside the row
+([`../../references/status-lifecycle.md`](../../references/status-lifecycle.md)). Each change request the queue names
 is read as below. The live registry says which batch sessions answer now — presence, never absence.
 
 ### This batch, or a master's standalone order

@@ -18,8 +18,7 @@ description: >-
 # Wave refresh
 
 What can start right now, recomputed against the tree rather than against the plan drawn when
-the wave opened. The layout it produces is
-[`../../references/wave-planning.md`](../../references/wave-planning.md)'s, each issue's verdict
+the wave opened. The layout it produces is [`../../references/wave-planning.md`](../../references/wave-planning.md)'s, each issue's verdict
 [`../../references/issue-currency.md`](../../references/issue-currency.md)'s, what the user
 approves goes out through `hcb-dev:wave-dispatch`, and the role around it is `hcb-dev:master-session`.
 **Paths**, substituted at invocation — use verbatim: `<plugin root>` is `${CLAUDE_PLUGIN_ROOT}`.
@@ -41,10 +40,9 @@ on the axes, and the capacity is what the report concludes rather than a number 
 
 ## The base
 
-Resolve and refresh it per
-[`../../references/base-resolution.md`](../../references/base-resolution.md) —
-where the epic completes in `local` mode, the local parent holding its remote
-copy — and pin it as `<remote>/<branch>@<sha>` — `<branch>@<sha>` for a local parent — beside the moment the tracker is read at:
+Resolve and refresh it per [`../../references/base-resolution.md`](../../references/base-resolution.md)
+— where the epic completes in `local` mode, the local parent holding its remote copy — and pin it
+as `<remote>/<branch>@<sha>` — `<branch>@<sha>` for a local parent — beside the moment the tracker is read at:
 together they are what this pass verified on, and what the next one diffs from.
 
 **Every read of this pass goes through that ref, never through a working tree** —
@@ -56,8 +54,8 @@ this one so the delta between them is re-verified rather than assumed.
 
 ## The ground that is occupied
 
-Three sources, read together — each is partial, and where they disagree the
-disagreement is itself a finding. Whatever the slice, the ground is every epic's and order's:
+Four sources, read together — each is partial, and where they disagree the disagreement is itself
+a finding. Whatever the slice, the ground is every epic's and order's:
 
 - **the batch rows of each open wave's ledger, in every epic the record lists, and the record's
   `orders` rows** ([`../../references/wave-ledger.md`](../../references/wave-ledger.md),
@@ -70,11 +68,13 @@ disagreement is itself a finding. Whatever the slice, the ground is every epic's
   read through that row, a closed wave's included, and an archived one adds nothing;
 - **the files every open change request touches**, read per
   [`references/delta.md`](references/delta.md) — what is actually being written, which may reach
-  past the zone an order drew, and which a request no batch row claims holds just as much.
+  past the zone an order drew, and which a request no batch row claims holds just as much;
+- **the issues the forge shows worked on** — status keyed `started`
+  ([`../../references/status-lifecycle.md`](../../references/status-lifecycle.md)), none where it has no statuses.
 
-Every disagreement goes to the user — a request reaching past its zone, a row
-past `chipped` or `launched` and short of `accepted` with no session, `blocked` after it
-included, a session with no row. A `chipped` row with no session goes to the user as
+Every disagreement goes to the user — a request reaching past its zone, a row past `chipped` or
+`launched` and short of `accepted` with no session, `blocked` after it included, a session with no
+row, an issue worked on that no row holds. A `chipped` row with no session goes to the user as
 `wave-ledger.md` reads it, with the chip's age; a `launched` one is `hcb-dev:wave-dispatch`'s to check. Until one is settled the ground is read
 the **safer** way rather than the wider or the narrower: a zone read two ways is
 occupied to the union of both, and a session whose zone no source gives holds
@@ -151,9 +151,8 @@ outside it as its own choice for the user, not as part of this slice's layout.
 
 ## The report
 
-The grammar is
-[`../../references/report-format.md`](../../references/report-format.md)'s and the blocks
-[`../../references/report-blocks.md`](../../references/report-blocks.md)'s, a block with nothing
+The grammar is [`../../references/report-format.md`](../../references/report-format.md)'s and the
+blocks [`../../references/report-blocks.md`](../../references/report-blocks.md)'s, a block with nothing
 in it saying so in a bullet rather than going unprinted. The capacity — how many batches are
 free, against how many were asked for — is what the first line says happened.
 

@@ -81,7 +81,8 @@ form: you paste every one of them yourself.
   takes, the shape of the issue body, and the three moments worth consulting open
   issues at. Classification against the
   mechanism you adopted, else against what the repository itself defines and
-  uses, is `references/classification.md`; when each label is written, `references/label-lifecycle.md`.
+  uses, is `references/classification.md`; when each label is written, `references/label-lifecycle.md`;
+  when a status, `references/status-lifecycle.md`.
   Asked whether one issue still holds, it rules it by
   `references/issue-currency.md`'s four verdicts; a whole slice is `backlog-survey`'s. An issue
   that waits on another carries the forge's own dependency link — or, where the forge has none, a
@@ -230,7 +231,8 @@ work is **done** — not how the ask is worded.
   (`references/issue-currency.md` gives the one form), and verified against the
   code, not against the tracker: each issue ruled current, stale, needing a
   rewrite or unverifiable, with the coordinate that shows it. Reports
-  tiers of importance beside the priority the tracker declares, the dependency
+  tiers of importance beside the priority the tracker declares — an issue someone already works on,
+  by its native status, kept out of the ready ones — the dependency
   graph and critical path, parallel lanes per
   `references/wave-planning.md`, and one recommendation for what to take next.
   A verdict past current on an issue its lanes hold is written beside that
@@ -324,8 +326,9 @@ the plan stages them.
 - **`wave-refresh`** — `/hcb-dev:wave-refresh`
   What can start right now, recomputed rather than recalled: pin and refresh the
   base and read every fact through that ref rather than through a working tree,
-  measure the ground that is occupied from three sources at once (the rows of
-  every epic's waves and of the record's standalone orders, the live registry, the files every open change request touches, each
+  measure the ground that is occupied from four sources at once (the rows of
+  every epic's waves and of the record's standalone orders, the live registry, the files every open change request touches,
+  the issues the forge shows in progress, each
   list checked against its own count) and read a zone they disagree about the
   safer way, take the delta in both its halves — what landed since the last pin,
   and what the tracker did since the moment that reading read it, links included:
@@ -360,7 +363,8 @@ the plan stages them.
   report that precedes the build, the status milestones and the return
   protocol. Pins one base for the batches sent out together and again at each step
   of a staged wave, reports held
-  batches instead of sending them out, and withdraws chips the plan obsoleted.
+  batches instead of sending them out, withdraws chips the plan obsoleted, and puts each issue a
+  batch takes into Todo before it goes out (`references/status-lifecycle.md`).
   A chip's click stays with you, a launch follows your word on the wave; how
   many batches go out at once is the plan's launch order. The launch reaches you as a wave report, led by whatever the preflight
   had to correct in the layout you approved.
@@ -368,8 +372,8 @@ the plan stages them.
   The receiving side of a batch or a standalone order, governing the engagement around the build: wear the title
   the order's first line carries, re-verify the order's premises before anything
   rests on them, report the scope it found — and the model, effort and
-  configuration it runs at — to the master before the first write,
-  route "agree first" forks there before building, push statuses with their
+  configuration it runs at — to the master before the first write, move its issues to In progress
+  once that report is sent, route "agree first" forks there before building, push statuses with their
   coordinates at the named milestones, finish a landing even where
   another session took it, and close with the return —
   staying engaged until the master accepts. The building itself runs through
@@ -380,7 +384,8 @@ the plan stages them.
 - **`status`** — `/hcb-dev:status`
   Where the work stands right now, read again rather than recalled, in whichever
   role the session holds: for a master, its project — the master's record first,
-  then every epic the record lists with its open waves and batches, grouped by
+  then every epic the record lists with its open waves and batches — each batch's issues with
+  their native status — grouped by
   epic, then the standalone orders it has out; one batch of a wave, or one
   standalone order of a master — its row in the record and its return; or a run
   and its slices on its own — and, given an epic number, that epic's state from any
@@ -690,6 +695,11 @@ the run to ask the user.
   on an issue or a change request is written, from what, and on which authority:
   filing, taking up, opening a request, re-deriving it before the merge, and
   aligning an issue at its close. Read by whatever does any of those.
+- [`references/status-lifecycle.md`](references/status-lifecycle.md) — when the plugin writes an
+  issue's native status and on which authority: Todo when the master takes the work, In progress
+  when a batch or order starts it, a close as not planned or a duplicate through the status — never
+  In review or Done, which the forge sets, and never a status moved back — and what a status read
+  says. Read by whatever takes, starts, closes or surveys work.
 - [`references/findings.md`](references/findings.md) — how a finding is rated,
   whether it is fixed in the work that found it, whether it is work put off and so
   worth a tracker entry at all, and the closed list of outcomes one can end in. Read wherever a
