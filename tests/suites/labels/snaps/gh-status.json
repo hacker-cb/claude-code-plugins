@@ -210,12 +210,17 @@
    "name": "Duplicate",
    "key": "duplicate",
    "state": "closed"
+  },
+  {
+   "name": "Not planned",
+   "key": "not_planned",
+   "state": "closed"
   }
  ],
  "statusRead": {
   "read": true,
   "supported": true,
-  "count": 6,
+  "count": 7,
   "reason": null
  },
  "unavailable": []

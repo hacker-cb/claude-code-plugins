@@ -89,6 +89,8 @@ const readJson = (file, flag) => {
   try { return JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); } catch { return die(`${flag} '${file}' is not a JSON file`); }
 };
 const ranked = (s) => Boolean(s) && Object.hasOwn(STATUS_RANK, s.key ?? '');
+// Keys that say why work closed without being done: a reason, never a stage a label moves to.
+const CLOSINGS = ['not_planned', 'duplicate'];
 // Whether an issue in `status` and `state` stands where `target` takes it, or further on: in that
 // status, of the same category still, or in a category past it — and a closed issue past every stage.
 const reaches = (status, state, target) => state === 'closed'
@@ -542,7 +544,7 @@ function setProblems(snap, plan) {
     const status = Array.isArray(snap.statuses) ? snap.statuses.find((x) => x.name === g.name) : undefined;
     if (!Array.isArray(snap.statuses)) flag('stage', g.label, 'the repository offers no native statuses, or they are unread');
     else if (!status) flag('stage', g.label, `there is no status named '${g.name}' here`);
-    else if (status.key === 'duplicate' || !ranked(status)) flag('stage', g.label, `${g.name} is no stage: ${status.key}`);
+    else if (CLOSINGS.includes(status.key) || !ranked(status)) flag('stage', g.label, `${g.name} is no stage: ${status.key}`);
   }
   for (const r of plan.relabel.filter((x) => x.kind === 'issue')) {
     const issue = snap.issues.find((c) => c.number === r.number);
@@ -569,7 +571,7 @@ function setProblems(snap, plan) {
       continue;
     }
     if (!status) { flag('status', at, `there is no status named '${r.name}' here — name one as the snapshot lists it`); continue; }
-    if (status.key === 'duplicate') { flag('status', at, `${r.name} names the issue it duplicates, which no label carries: that is a closing, not a stage`); continue; }
+    if (CLOSINGS.includes(status.key)) { flag('status', at, `${r.name} is a closing reason, not a stage: ${status.key}`); continue; }
     if (!Object.hasOwn(STATUS_RANK, status.key ?? '')) { flag('status', at, `${r.name} stands in a category this run cannot order: ${status.key}`); continue; }
     // The stage label the status takes over: one the issue holds, and the row's relabel takes off.
     const relabel = plan.relabel.find((x) => x.kind === 'issue' && x.number === r.number);
@@ -912,7 +914,8 @@ function apply() {
     }
     const now = v.issue.status;
     // This plan's own write, sent and never answered, may have closed it on the way.
-    if (now?.name === r.name && (wroteBefore.has(step) || v.issue.state === was.state)) { log(step, 'done', 'already as planned'); continue; }
+    if (now?.name === r.name && (wroteBefore.has(step) || v.issue.state === was.state)
+      && (target.state !== 'closed' || v.issue.state === 'closed')) { log(step, 'done', 'already as planned'); continue; }
     const wasLabels = was.labels.map(rename);
     if (labels.length !== wasLabels.length || !labels.every((l) => holds(wasLabels, l))) {
       log(step, 'skipped', `its labels moved since the snapshot: ${labels.join(', ')}`);
@@ -941,7 +944,7 @@ function apply() {
     // What the script wrote into is the status approved: the same category, and a closed one closing.
     const into = (w.statuses ?? []).find((x) => x.name === r.name);
     if (!into || into.key !== target.key || into.state !== target.state) stop(step, `written into ${r.name} as the forge lists it now: ${into ? `${into.key}, ${into.state}` : 'unlisted'}`);
-    if (target.state === 'closed' && w.after && w.after.state !== 'closed') stop(step, `it stands in ${r.name} and is still open`);
+    if (target.state === 'closed' && (w.after ?? w.issue)?.state !== 'closed') stop(step, `it stands in ${r.name} and is still open`);
     log(step, 'done', w.notes?.length ? text(w.notes.join('; ')) : null);
   }
   // 5. Relabel rows, each on a carrier still as the snapshot read it. A stage label comes off an issue
