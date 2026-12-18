@@ -83,3 +83,7 @@ gl-review-first	--number 5 --set started	0	"chosen": "In progress"|"others": [|"
 gh-closed-started	--number 5 --set started	0	"result": "ahead"|"state": "closed"|"wrote": false|ahead already: closed|NOT:"result": "already"	a closed issue still reading the open status asked is ahead, never already: the close holds the work, and nothing is sent
 gl-no-def-closed	--number 5 --set started	0	"result": "ahead"|"state": "closed"|"wrote": false|ahead already: closed|NOT:"result": "refused"	a closed issue whose type lists no status in the category asked is ahead, not refused for the missing status
 gh-closed-done	--number 5 --set started	0	"result": "ahead"|"state": "closed"|ahead already: closed	a closed issue answers ahead to an open key whatever closed status it reads
+gh-start	--number 5 --set-name Todo --expect Todo --as planned	0	"result": "moved"|"wrote": false|stands in Backlog, not Todo as expected	a status named with what the caller read is not written where this read finds the issue elsewhere, and nothing is sent
+gh-start	--number 5 --set-name Done --expect Backlog --as planned	0	"result": "moved"|"wrote": false|Done is completed now, not planned as expected	a status named under the key the caller approved is not written where it is of another key now
+-	--number 5 --set started --expect Backlog	2	--expect and --as go with --set-name	a key decides by its own read: --expect does not go with it
+-	--number 5 --set-name Todo --as started-ish	2	--as takes a key	--as names a key of six

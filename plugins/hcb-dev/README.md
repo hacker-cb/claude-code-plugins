@@ -518,7 +518,8 @@ name stands for.
   status the forge singles out in its category, else the one carrying that key's name in the
   forge's own default set, and refuses where neither holds — never by position; it never moves an
   issue back across the open ones, nor rewrites a close, unless `--back` says so; a name is written
-  as named.
+  as named, and only where the issue and the status still stand as the caller read them when it
+  says so (`--expect`, `--as`).
 - [`scripts/epics.mjs`](scripts/epics.mjs) — which epics are open: every issue carrying
   the `epic` label, across every owner the account reaches — its own by default, any
   author's under owners named, or any author's in the one repository `--repo` names, closed

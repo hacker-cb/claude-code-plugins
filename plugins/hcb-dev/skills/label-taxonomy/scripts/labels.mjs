@@ -93,9 +93,12 @@ const ranked = (s) => Boolean(s) && Object.hasOwn(STATUS_RANK, s.key ?? '');
 const CLOSINGS = ['not_planned', 'duplicate'];
 // Whether an issue in `status` and `state` stands where `target` takes it, or further on: in that
 // status, of the same category still, or in a category past it — and a closed issue past every stage.
+// An open issue in a status of a closed category stands nowhere this can order: the forge left it
+// open, so it reaches no stage.
+const openInClosed = (status, state) => state !== 'closed' && ranked(status) && STATUS_RANK[status.key] === STATUS_RANK.completed;
 const reaches = (status, state, target) => state === 'closed'
-  || (Boolean(status) && status.name === target.name && status.key === target.key)
-  || (ranked(status) && ranked(target) && STATUS_RANK[status.key] > STATUS_RANK[target.key]);
+  || (!openInClosed(status, state) && ((Boolean(status) && status.name === target.name && status.key === target.key)
+  || (ranked(status) && ranked(target) && STATUS_RANK[status.key] > STATUS_RANK[target.key])));
 // `scripts/issue-status.mjs` on one repository: its answer, or an unread one where it printed none.
 const statusScript = fileURLToPath(new URL('../../../scripts/issue-status.mjs', import.meta.url));
 const issueStatus = (args, dir) => {
@@ -548,11 +551,17 @@ function setProblems(snap, plan) {
   }
   for (const r of plan.relabel.filter((x) => x.kind === 'issue')) {
     const issue = snap.issues.find((c) => c.number === r.number);
-    if (!issue || plan.status.some((x) => x.number === r.number)) continue;
+    if (!issue) continue;
+    // A status row's label goes with its row; any other stage label taken off is judged against
+    // where the issue stands once that row is written.
+    const row = plan.status.find((x) => x.number === r.number);
+    const rowStatus = row && Array.isArray(snap.statuses) ? snap.statuses.find((x) => x.name === row.name) : undefined;
     for (const l of (r.remove ?? []).filter(stageFor)) {
+      if (row && same(row.label, l)) continue;
       const target = Array.isArray(snap.statuses) ? snap.statuses.find((x) => x.name === stageFor(l).name) : undefined;
-      if (target && Object.hasOwn(issue, 'status') && reaches(issue.status, issue.state, target)) continue;
-      flag('relabel', l, `taken off issue ${r.number}, which stands short of ${stageFor(l).name}${Object.hasOwn(issue, 'status') ? '' : ' as far as its unread status shows'}, with no status row`);
+      const known = Boolean(rowStatus) || Object.hasOwn(issue, 'status');
+      if (target && known && reaches(rowStatus ?? issue.status, issue.state, target)) continue;
+      flag('relabel', l, `taken off issue ${r.number}, which stands short of ${stageFor(l).name}${known ? '' : ' as far as its unread status shows'}${row ? ` once in ${row.name}` : ', with no status row'}`);
     }
   }
   // A status goes on an issue the snapshot read in a status, only forward, and never on a closed one.
@@ -581,6 +590,7 @@ function setProblems(snap, plan) {
     else if (!(relabel?.remove ?? []).some((l) => same(l, r.label))) flag('status', at, `${r.label} is not taken off it by its relabel row`);
     if (!Object.hasOwn(issue, 'status')) { flag('status', at, 'its status is unread'); continue; }
     const now = issue.status;
+    if (openInClosed(now, issue.state)) { flag('status', at, `open in ${now.name}, a status of a closed category: the forge left it open, and this run does not settle it`); continue; }
     if (now?.name === r.name) continue;
     if (issue.state === 'closed') { flag('status', at, `closed${now ? ` in ${now.name}` : ''}: a closed issue keeps the status it closed in`); continue; }
     if (now && !Object.hasOwn(STATUS_RANK, now.key ?? '')) { flag('status', at, `stands in ${now.name}, whose category this run cannot order`); continue; }
@@ -714,12 +724,32 @@ function verify() {
     if (e.color !== undefined && String(l.color).toLowerCase() !== e.color.toLowerCase()) want(name, 'the colour is not the planned one');
     if (e.description !== undefined && desc(l.description) !== desc(e.description)) want(name, 'the description is not the planned one');
   }
-  for (const d of plan.delete) if (held(d)) want(d, 'not deleted');
+  // A stage label apply kept — its issue, read now, short of the status it leads to — is named as
+  // kept, as apply named it, and so is a deletion nothing but such issues holds back.
+  const kept = [];
+  const keptOn = [];
+  const stageFor = (n) => plan.stages.find((g) => same(rename(g.label), n));
+  const stays = (c, n) => {
+    const target = stageFor(n) && Array.isArray(snap.statuses) ? snap.statuses.find((x) => x.name === stageFor(n).name) : undefined;
+    return Boolean(target) && Object.hasOwn(c, 'status') && !reaches(c.status, c.state, target);
+  };
   for (const r of plan.relabel) {
     const c = (r.kind === 'issue' ? snap.issues : snap.requests).find((x) => x.number === r.number);
     if (!c) { want(`${r.kind} ${r.number}`, 'not in the snapshot'); continue; }
     for (const n of (r.add ?? []).map(rename)) if (!c.labels.some((l) => same(l, n))) want(`${r.kind} ${r.number}`, `does not hold ${n}`);
-    for (const n of (r.remove ?? []).map(rename)) if (c.labels.some((l) => same(l, n))) want(`${r.kind} ${r.number}`, `still holds ${n}`);
+    for (const n of (r.remove ?? []).map(rename)) {
+      if (!c.labels.some((l) => same(l, n))) continue;
+      if (r.kind === 'issue' && stays(c, n)) {
+        kept.push({ what: `issue ${r.number}`, label: n, why: `it does not stand in ${stageFor(n).name} or further` });
+        keptOn.push([c, n]);
+      } else want(`${r.kind} ${r.number}`, `still holds ${n}`);
+    }
+  }
+  for (const d of plan.delete) {
+    if (!held(d)) continue;
+    const holders = [...snap.issues, ...snap.requests].filter((c) => c.labels.some((l) => same(l, d)));
+    if (holders.length && holders.every((c) => keptOn.some(([k, n]) => k === c && same(n, d)))) kept.push({ what: d, label: d, why: 'held only where it was kept' });
+    else want(d, 'not deleted');
   }
   for (const r of plan.status) {
     const c = snap.issues.find((x) => x.number === r.number);
@@ -729,7 +759,7 @@ function verify() {
     else if (snap.statuses?.find((s) => s.name === r.name)?.state === 'closed' && c.state !== 'closed') want(`issue ${r.number}`, `stands in ${r.name} and is still open`);
   }
   const { complete } = snap;
-  out({ ok: complete && mismatches.length === 0, forge: snap.forge, complete, mismatches });
+  out({ ok: complete && mismatches.length === 0, forge: snap.forge, complete, mismatches, kept });
 }
 
 // ---------------------------------------------------------------- apply
@@ -928,15 +958,18 @@ function apply() {
       continue;
     }
     log(step, 'started');
-    const w = issueStatus([...statusArgs, '--number', String(r.number), '--set-name', r.name], dir);
+    // The status read here, and the category approved, go with the write: the script sends nothing
+    // where its own read finds either moved.
+    const w = issueStatus([...statusArgs, '--number', String(r.number), '--set-name', r.name,
+      '--expect', now ? now.name : '-', '--as', target.key], dir);
     const result = w?.set?.result;
+    if (result === 'moved') { log(step, 'skipped', `its status moved since the snapshot: ${w.reason ?? 'moved'}`); continue; }
     if (result === 'refused' || result === 'unsupported') {
       log(step, 'refused', `issue-status: ${w.reason ?? result}`);
       out({ ...answer, stopped: text(`${step}: issue-status: ${w.reason ?? result}`) });
     }
     if (result !== 'written' && result !== 'already') stop(step, `issue-status: ${w?.reason ?? `wrote ${w?.wrote}`}${result ? ` (${result})` : ''}`);
-    // The script reads before it writes, and its write names no status it expects: a move it read
-    // that this step did not is one it wrote over.
+    // Behind `--expect`, kept: a move the script read that this step did not is one it wrote over.
     const before = w.issue;
     if (result === 'written' && before && ((before.status?.name ?? null) !== (now?.name ?? null) || before.state !== v.issue.state)) {
       stop(step, `written over a move made just before it: the issue stood in ${before.status?.name ?? 'no status'}, ${before.state}`);

@@ -175,7 +175,8 @@ node "$L" snapshot --out "$D/after.json" | jq -e '.read and .complete' >/dev/nul
 journal — it skips what is done. A plan changed is a new plan: approved again, over a new journal. A step `skipped` — a carrier whose labels moved since the snapshot, an issue
 whose labels or status did, or whose status moved back after its row, which keeps its stage label, a
 label something still holds — is named in the report with what it would take; it is not retried on its
-own. `verify` answering `ok` true over a `complete` snapshot is the end of the write.
+own. `verify` answering `ok` true over a `complete` snapshot is the end of the write; its `kept` names each
+stage label apply left on an issue short of its stage, and a deletion only those hold back — reported beside the skipped steps.
 
 ## 9. Tell the epic
 

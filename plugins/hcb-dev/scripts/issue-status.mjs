@@ -2,8 +2,9 @@
 // issue-status.mjs — the native status of one issue, read, and set where the caller asks: the
 // statuses the repository offers, the one the issue stands in, and a write read back. Prints JSON.
 //
-// usage: node issue-status.mjs [--number <n> [--set <key> [--back] | --set-name <name>]
-//          [--duplicate-of <n>]] [--forge gh|glab] [--repo <path>] [--host <host>] [--repo-dir <path>]
+// usage: node issue-status.mjs [--number <n> [--set <key> [--back] | --set-name <name>
+//          [--expect <name|->] [--as <key>]] [--duplicate-of <n>]] [--forge gh|glab] [--repo <path>]
+//          [--host <host>] [--repo-dir <path>]
 //
 // Without `--number`, the repository's statuses alone. `--repo` names another repository than this
 // checkout's, and takes `--forge` with it: a path alone answers on whichever forge holds one of
@@ -26,7 +27,11 @@
 // status — else the one carrying the name that key's status has in the forge's own default set,
 // where exactly one does; failing both it writes nothing and answers `refused`, the candidates in
 // `set.others`, for the caller to name one with `--set-name`. Position and the forge's order
-// decide nothing. `--set-name <name>` writes exactly the status named, wherever the issue stands.
+// decide nothing. `--set-name <name>` writes exactly the status named, wherever the issue stands —
+// unless the caller says what it read: `--expect <name>` (`-` for no status) writes only where this
+// script's own read finds the issue in that status, and `--as <key>` only where the status named is
+// still of that key; either missed answers `moved` and sends nothing. The window between this
+// script's read and its write stays: the forge takes no expected status.
 // `--duplicate-of` goes with a duplicate status, and only on GitHub: GitLab marks no duplicate
 // through a status.
 //
@@ -44,7 +49,8 @@
 // needed, or the forge refused before anything landed; null — a write ran and the read-back does
 // not show it, or could not be read. `set` says what was asked, the status chosen, the other
 // statuses of its category, and `result`: written; already — the issue stood there; ahead — it
-// stood further on; refused; unsupported — this server, or this forge, cannot take the ask; uncertain — a write ran
+// stood further on; moved — not where `--expect` or `--as` said, so nothing was sent; refused;
+// unsupported — this server, or this forge, cannot take the ask; uncertain — a write ran
 // and its outcome did not read back. Null where the read itself failed.
 
 import { spawnSync } from 'node:child_process';
@@ -52,16 +58,16 @@ import {
   STATUS_KEYS as KEYS, STATUS_RANK as RANK, coord, dirOk, glDuplicateOf, glStatusKey, hostOk, projectPathOk, repoOk, resolveRepository, text, writeAll,
 } from './lib/forge.mjs';
 
-const usage = 'usage: node issue-status.mjs [--number <n> [--set <key> [--back] | --set-name <name>]'
-  + ' [--duplicate-of <n>]] [--forge gh|glab] [--repo <path>] [--host <host>] [--repo-dir <path>]';
+const usage = 'usage: node issue-status.mjs [--number <n> [--set <key> [--back] | --set-name <name>'
+  + ' [--expect <name|->] [--as <key>]] [--duplicate-of <n>]] [--forge gh|glab] [--repo <path>] [--host <host>] [--repo-dir <path>]';
 const die = (msg) => { writeAll(2, `issue-status: ${msg}\n${usage}\n`); process.exit(2); };
 
 
 const FLAGS = {
-  '--number': 'number', '--set': 'set', '--set-name': 'setName', '--duplicate-of': 'dup',
+  '--number': 'number', '--set': 'set', '--set-name': 'setName', '--duplicate-of': 'dup', '--expect': 'expect', '--as': 'as',
   '--forge': 'forge', '--repo': 'repo', '--host': 'host', '--repo-dir': 'dir',
 };
-const opts = { number: null, set: null, setName: null, dup: null, back: false, forge: null, repo: null, host: null, dir: null };
+const opts = { number: null, set: null, setName: null, dup: null, expect: null, as: null, back: false, forge: null, repo: null, host: null, dir: null };
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i += 1) {
   if (argv[i] === '--back') {
@@ -87,6 +93,11 @@ if (opts.setName !== null && (opts.setName.trim() !== opts.setName || [...opts.s
   die('--set-name takes a status name as the forge spells it');
 }
 if (opts.back && opts.set === null) die('--back goes with --set: a status named with --set-name is written wherever the issue stands');
+if ((opts.expect !== null || opts.as !== null) && opts.setName === null) die('--expect and --as go with --set-name: a key decides by its own read');
+if (opts.expect !== null && opts.expect !== '-' && (opts.expect.trim() !== opts.expect || [...opts.expect].length > 255)) {
+  die('--expect takes a status name as the forge spells it, or - for none');
+}
+if (opts.as !== null && !KEYS.includes(opts.as)) die(`--as takes a key: ${KEYS.join(', ')}`);
 if (opts.dup !== null) {
   if (!intOk(opts.dup)) die('--duplicate-of takes an issue number');
   if (opts.set === null && opts.setName === null) die('--duplicate-of goes with the duplicate status being set');
@@ -393,6 +404,11 @@ if (opts.setName !== null) {
   chosen = loose[0];
   set.chosen = chosen.name;
   set.others = before.statuses.filter((s) => s.key === chosen.key && s !== chosen).map((s) => s.name);
+  // What the caller read, before anything here: a move since is not this write's to overwrite.
+  if (opts.expect !== null && (current ? current.name : '-') !== opts.expect) {
+    settle('moved', `the issue stands in ${current ? current.name : 'no status'}, not ${opts.expect === '-' ? 'no status' : opts.expect} as expected`);
+  }
+  if (opts.as !== null && chosen.key !== opts.as) settle('moved', `${chosen.name} is ${chosen.key ?? 'of no category'} now, not ${opts.as} as expected`);
   if (current && current.id === chosen.id && (chosen.key !== 'duplicate' || issue.duplicateOf === `#${opts.dup}`)) {
     settle('already', `the issue is in ${chosen.name} already`);
   }
