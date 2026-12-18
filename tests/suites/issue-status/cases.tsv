@@ -40,7 +40,7 @@ gh-landed-other	--number 5 --set started	0	"result": "uncertain"|"wrote": null|d
 gh-done	--number 5 --set completed	0	"chosen": "Done"|"result": "written"|"state": "closed"|"notes": []|"reason": null	a closed category's status closes the issue, and reading back closed says nothing more
 gh-done-open	--number 5 --set completed	0	"result": "written"|reads open in Done	a closed category's status that leaves the issue open is said, not hidden
 gl-list	-	0	"forge": "glab"|"category": "triage"|"key": "backlog"|"category": "to_do"|"key": "planned"|"category": "in_progress"|"key": "started"|"category": "canceled"|"key": "not_planned"	GitLab's lower-case categories map onto the same keys as GitHub's
-gl-dup-read	--number 5	0	"key": "duplicate"|"category": "canceled"|"duplicateOf": "https://lab.example	a canceled work item that names its original reads as a duplicate
+gl-dup-read	--number 5	0	"key": "duplicate"|"category": "canceled"|"duplicateOf": "https://lab.example/group-level-0|group-level-11/app/-/work_items/123456"	a canceled work item that names its original reads as a duplicate — its coordinate whole, however long
 gl-cancel-read	--number 5	0	"key": "not_planned"|"duplicateOf": null	a canceled work item naming no original reads as not planned
 gl-no-def	--number 5	0	"supported": true|"key": "backlog"|its type lists none	a work item carrying a status reads it, even where its type lists no status it may take — which is said
 gl-no-type	--number 5	0	"read": true|"supported": false|no work item statuses	a server whose schema has no status widget answers unsupported, not a failed read
@@ -61,3 +61,10 @@ gh-status-elsewhere	--number 5	0	"read": false|CheckRun	a field called status mi
 gh-short-list	--number 5	0	"read": false|7 of the repository's 8 statuses	a status list short of its own count is not read as the whole list a key is picked from
 gh-read	--number 5 --set-name Backlog	0	"result": "already"|NOT:"others": []	a status set by name names the other statuses of its category too
 gl-dup-read	--number 5 --set not_planned	0	"result": "unsupported"|takes that link off through no status|"wrote": false	a GitLab duplicate stays one whatever canceled status is written, so not planned is not reported written
+gh-dup-other	--number 5 --set-name Duplicate --duplicate-of 7	0	"result": "written"|"duplicateOf": "#7"	a duplicate status named, with another original than the one standing, is written too, never answered already
+gh-dup-moved	--number 5 --set duplicate --duplicate-of 7	0	"result": "uncertain"|"wrote": null	an original that moved, but not to the one asked, is a write that did something: uncertain, never refused
+gh-gateway-lines	--number 5 --set started	0	"result": "uncertain"|may land yet	a 5xx named anywhere in what the CLI printed, not on its last line alone, leaves the write uncertain
+gh-nodes-null	--number 5	0	"read": false|counts 8 statuses|NOT:"supported": false	a repository counting statuses it did not list is unread, never a repository without statuses
+gl-no-def	--number 5 --set backlog	0	"result": "already"	an issue already in the category asked is already there, even where its type lists no status
+gl-done-dup	--number 5 --set not_planned	0	"result": "unsupported"|"wrote": false	a GitLab item naming an original reads as a duplicate in any canceled status, whatever category it stands in now
+gl-dup-field	--number 5	0	"read": false|duplicatedToWorkItemUrl|NOT:"supported": false	a server lacking the duplicate link alone is a failed read, not a server without statuses

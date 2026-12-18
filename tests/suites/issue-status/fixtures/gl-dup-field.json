@@ -1,0 +1,21 @@
+{
+ "glab_probe": "yes",
+ "graphql": [
+  {
+   "has": "workItems(iid",
+   "rc": 1,
+   "out": {
+    "errors": [
+     {
+      "message": "Field 'duplicatedToWorkItemUrl' doesn't exist on type 'WorkItem'",
+      "extensions": {
+       "code": "undefinedField",
+       "typeName": "WorkItem",
+       "fieldName": "duplicatedToWorkItemUrl"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

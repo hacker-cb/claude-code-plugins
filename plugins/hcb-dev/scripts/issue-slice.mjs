@@ -431,13 +431,16 @@ let GH_PS = '';
 const offered = (d) => {
   if (!GH_PS || !d || !d.repository || head.unavailable.includes('st')) return;
   const ps = d.repository.planningStatuses;
-  if (!ps || !ps.totalCount) head.unavailable.push('st');
+  if (ps && ps.totalCount === 0) head.unavailable.push('st');
+  else if (!ps) statusesUnread();
 };
 // An error about that question alone is its answer, never an error of the slice.
 const aboutStatuses = (e) => Boolean(GH_PS) && e && Array.isArray(e.path) && e.path[0] === 'repository' && e.path[1] === 'planningStatuses';
+const STATUSES_UNREAD = 'whether the repository offers statuses was not read, so an issue without st may be one in a repository with none';
+const statusesUnread = () => { if (!head.notes.includes(STATUSES_UNREAD)) head.notes.push(STATUSES_UNREAD); };
 const sliceErrors = (json) => {
   if (!Array.isArray(json.errors) || !json.errors.some(aboutStatuses)) return json;
-  if (!head.unavailable.includes('st')) head.unavailable.push('st');
+  statusesUnread();
   return { ...json, errors: json.errors.filter((e) => !aboutStatuses(e)) };
 };
 // The delta's count: every link event on an issue's timeline since the moment, one connection
@@ -736,21 +739,23 @@ const WIDE = {
   },
 };
 
-// A slice request refused as a whole by the schema — no data, every error a validation code — is
-// sent once more without the status widget. Where that one comes back clean, the widget was what
-// the server could not take — an older one may know the type with another shape — and `st` is
-// unavailable; where it does not, the refusal was the slice's own and stands as it came — the slice
-// unread on it either way.
+// A slice request refused as a whole by validation — no data, every error a validation code, which
+// GraphQL spells in camel case where a server's own failures are upper case — is sent once more
+// without the status widget. Where that one brings data, the widget was what the server could not
+// take — an older one may know the type in another shape — and `st` is unavailable, whatever errors
+// ride beside the data; where it brings none, the refusal stands as it came, and the statuses
+// already read stand with it.
 const sliceGql = (build) => {
   const r = gql(build());
   const errs = cli === 'glab' && GL_STATUS && r.json && !r.json.data && Array.isArray(r.json.errors) ? r.json.errors : [];
-  if (!errs.length || !errs.every((e) => e && e.extensions && typeof e.extensions.code === 'string')) return r;
+  if (!errs.length || !errs.every((e) => e && e.extensions && /^[a-z][A-Za-z]+$/.test(String(e.extensions.code)))) return r;
   GL_STATUS = false;
   const again = gql(build());
-  if (again.json && again.json.data && !(Array.isArray(again.json.errors) && again.json.errors.length)) {
+  if (again.json && again.json.data) {
     head.unavailable.push('st');
     return again;
   }
+  GL_STATUS = true;
   return r;
 };
 const wide = () => {
@@ -943,7 +948,7 @@ const deep = () => {
     // GitHub answers a number that is not an issue with `null` and an error naming it; that
     // one is missing, not a failure of the read. Every other error stands as one.
     const errs = (Array.isArray(json.errors) ? json.errors : []).filter((e) => !w.miss(e, json.data) && !aboutStatuses(e));
-    if ((Array.isArray(json.errors) ? json.errors : []).some(aboutStatuses) && !head.unavailable.includes('st')) head.unavailable.push('st');
+    if ((Array.isArray(json.errors) ? json.errors : []).some(aboutStatuses)) statusesUnread();
     // The response as it came, the missing numbers' own errors taken out: a bare HTTP refusal
     // carries its message outside `errors`, and dropping the rest of the response drops it.
     head.errors.push(...messages({ ...json, errors: errs }));

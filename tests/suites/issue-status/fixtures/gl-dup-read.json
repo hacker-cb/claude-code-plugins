@@ -19,7 +19,7 @@
          "id": "gid://x/WorkItem/50",
          "iid": "5",
          "state": "CLOSED",
-         "duplicatedToWorkItemUrl": "https://lab.example/team/app/-/work_items/3",
+         "duplicatedToWorkItemUrl": "https://lab.example/group-level-0/group-level-1/group-level-2/group-level-3/group-level-4/group-level-5/group-level-6/group-level-7/group-level-8/group-level-9/group-level-10/group-level-11/app/-/work_items/123456",
          "workItemType": {
           "name": "Issue",
           "widgetDefinitions": [

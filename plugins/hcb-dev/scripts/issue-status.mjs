@@ -142,7 +142,7 @@ const gql = (query, variables) => {
   try { json = JSON.parse(r.stdout || ''); } catch { json = null; }
   // A body that parses is still no verdict on a write where a gateway sent it: a 5xx or a timeout
   // leaves the write free to land.
-  if (json && typeof json === 'object') return { json, why: null, answered: !timedOut && !/\bHTTP 5\d\d\b/.test(line) };
+  if (json && typeof json === 'object') return { json, why: null, answered: !timedOut && !/\bHTTP 5\d\d\b/.test(r.stderr || '') };
   const why = timedOut ? `${forge} timed out — that is no answer, not an empty one`
     : r.error && r.error.code === 'ENOENT' ? `${forge} is not on PATH`
       : line.startsWith(`${forge}:`) ? text(line) : text(`${forge}: ${line}`);
@@ -161,7 +161,7 @@ const said = (e) => text(typeof e.message === 'string' ? e.message : 'an error w
 const STATUS_TYPES = new Set(['PlanningStatus', 'PlanningStatusCategory', 'SetIssueStatusInput', 'WorkItemWidgetStatus',
   'WorkItemWidgetDefinitionStatus', 'WorkItemStatus', 'WorkItemsStatusesStatusID', 'WorkItemWidgetStatusInput']);
 const STATUS_FIELDS = new Set(['Issue.status', 'Issue.viewerCanSetStatus', 'Repository.planningStatuses',
-  'Mutation.setIssueStatus', 'WorkItem.duplicatedToWorkItemUrl', 'WorkItemUpdateInput.statusWidget']);
+  'Mutation.setIssueStatus', 'WorkItemUpdateInput.statusWidget']);
 const lacking = (e) => {
   const x = e && e.extensions;
   if (!x) return false;
@@ -214,9 +214,8 @@ const GH = {
     if (other.length) return { why: said(other[0]) };
     const ps = d.planningStatuses;
     // Statuses the repository does not offer — a preview switched off — read as none at all.
-    if (!ps || !Array.isArray(ps.nodes) || ps.totalCount === 0) {
-      return { supported: false, why: 'this repository offers no issue statuses' };
-    }
+    if (!ps || ps.totalCount === 0) return { supported: false, why: 'this repository offers no issue statuses' };
+    if (!Array.isArray(ps.nodes)) return { why: `the repository counts ${ps.totalCount} statuses and listed none of them` };
     if (ps.pageInfo && ps.pageInfo.hasNextPage) return { why: `the repository lists ${ps.totalCount} statuses, more than one page reads` };
     const statuses = ps.nodes.filter(Boolean).map(ghStatus);
     if (statuses.length !== ps.totalCount) return { why: `${statuses.length} of the repository's ${ps.totalCount} statuses came back` };
@@ -366,7 +365,7 @@ if (forge === 'glab' && (opts.dup !== null || opts.set === 'duplicate')) {
   settle('unsupported', 'GitLab marks no duplicate through a status: its work items take no duplicate link here');
 }
 // …nor takes one off through it: a status written would leave the item reading as the duplicate it is.
-if (forge === 'glab' && opts.set === 'not_planned' && current && current.key === 'duplicate') {
+if (forge === 'glab' && opts.set === 'not_planned' && issue.duplicateOf) {
   settle('unsupported', 'the work item is a duplicate, and GitLab takes that link off through no status');
 }
 let chosen = null;
@@ -380,18 +379,20 @@ if (opts.setName !== null) {
   chosen = loose[0];
   set.chosen = chosen.name;
   set.others = before.statuses.filter((s) => s.key === chosen.key && s !== chosen).map((s) => s.name);
-  if (current && current.id === chosen.id) settle('already', `the issue is in ${chosen.name} already`);
+  if (current && current.id === chosen.id && (chosen.key !== 'duplicate' || issue.duplicateOf === `#${opts.dup}`)) {
+    settle('already', `the issue is in ${chosen.name} already`);
+  }
 } else {
   const key = opts.set;
   const inKey = before.statuses.filter((s) => s.key === key);
   set.others = inKey.map((s) => s.name);
-  if (!inKey.length) settle('refused', `this repository has no status in ${key}`);
   // A duplicate of another original is not the duplicate asked for: the status stays, the link moves.
   if (current && current.key === key && (key !== 'duplicate' || issue.duplicateOf === `#${opts.dup}`)) {
     set.chosen = current.name;
     set.others = inKey.filter((s) => s.id !== current.id).map((s) => s.name);
     settle('already', `the issue is in ${key} already: ${current.name}`);
   }
+  if (!inKey.length) settle('refused', `this repository has no status in ${key}`);
   // A closed issue stands past every open category, whatever status it reads in.
   const at = Math.max(current && Object.hasOwn(RANK, current.key) ? RANK[current.key] : -1, issue.state === 'closed' ? 3 : -1);
   if (!opts.back && RANK[key] < 3 && at > RANK[key]) {
@@ -436,7 +437,8 @@ const inStatus = Boolean(after.issue.status) && after.issue.status.id === chosen
 // A duplicate landed is the status and its original both.
 const linked = chosen.key !== 'duplicate' || after.issue.duplicateOf === `#${opts.dup}`;
 const landed = inStatus && linked;
-const moved = (after.issue.status && after.issue.status.id) !== (current && current.id) || after.issue.state !== issue.state;
+const moved = (after.issue.status && after.issue.status.id) !== (current && current.id) || after.issue.state !== issue.state
+  || after.issue.duplicateOf !== issue.duplicateOf;
 if (landed) {
   answer.wrote = true;
   set.result = 'written';
