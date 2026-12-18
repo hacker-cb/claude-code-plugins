@@ -1,0 +1,431 @@
+#!/usr/bin/env node
+// issue-status.mjs — the native status of one issue, read, and set where the caller asks: the
+// statuses the repository offers, the one the issue stands in, and a write read back. Prints JSON.
+//
+// usage: node issue-status.mjs [--number <n> [--set <key> [--back] | --set-name <name>]
+//          [--duplicate-of <n>]] [--forge gh|glab] [--repo <path>] [--host <host>] [--repo-dir <path>]
+//
+// Without `--number`, the repository's statuses alone. `--repo` names another repository than this
+// checkout's, and takes `--forge` with it: a path alone answers on whichever forge holds one of
+// that name.
+//
+// A status has a KEY, the category it belongs to, the same words on both forges:
+//   backlog  planned  started  completed  not_planned  duplicate
+// GitHub's categories are these keys. GitLab's are mapped — TRIAGE backlog, TO_DO planned,
+// IN_PROGRESS started, DONE completed, CANCELED not_planned, or duplicate where the work item
+// names what it duplicates. A key of a closed category closes the issue.
+//
+// `--set <key>` picks the status inside that category, and writes nothing where the issue
+// stands in that category already, or further on — the open categories run backlog, planned,
+// started, and a closed one is further than any of them — unless `--back` allows the move back.
+// Of several statuses in a category it takes, on GitHub, the one named as the category, else the
+// first the forge lists; on GitLab the work item type's default open or closed status where that
+// is in the category, else the first by position. `--set-name <name>` writes exactly the status
+// named, wherever the issue stands. `--duplicate-of` goes with a duplicate status, and only on
+// GitHub: GitLab marks no duplicate through a status.
+//
+// Exit: 0 whenever an answer is printed; 2 called wrong.
+//
+// Three answers about a status, each leading somewhere else:
+//   read: false                      nothing was read — `reason` says why. Not "no status".
+//   read: true, supported: false     read, and this server, tier or repository has no statuses.
+//   read: true, supported: true      `issue.status` is the status, or null: the issue has none.
+// `wrote`: true — the issue read back in the status chosen; false — nothing written: none was
+// needed, or the forge refused before anything landed; null — a write ran and the read-back does
+// not show it, or could not be read. `set` says what was asked, the status chosen, the other
+// statuses of its category, and `result`: written; already — the issue stood there; ahead — it
+// stood further on; refused; unsupported — this forge cannot take the ask; uncertain — a write ran
+// and its outcome did not read back. Null where the read itself failed.
+
+import { spawnSync } from 'node:child_process';
+import { dirOk, hostOk, projectPathOk, repoOk, resolveRepository, text, writeAll } from './lib/forge.mjs';
+
+const usage = 'usage: node issue-status.mjs [--number <n> [--set <key> [--back] | --set-name <name>]'
+  + ' [--duplicate-of <n>]] [--forge gh|glab] [--repo <path>] [--host <host>] [--repo-dir <path>]';
+const die = (msg) => { writeAll(2, `issue-status: ${msg}\n${usage}\n`); process.exit(2); };
+
+const KEYS = ['backlog', 'planned', 'started', 'completed', 'not_planned', 'duplicate'];
+// How far along a key is. Every closed category stands past every open one.
+const RANK = { backlog: 0, planned: 1, started: 2, completed: 3, not_planned: 3, duplicate: 3 };
+// GitLab's categories, which its API hands back in lower case though its schema spells them upper.
+const GL_KEY = { triage: 'backlog', to_do: 'planned', in_progress: 'started', done: 'completed', canceled: 'not_planned' };
+
+const FLAGS = {
+  '--number': 'number', '--set': 'set', '--set-name': 'setName', '--duplicate-of': 'dup',
+  '--forge': 'forge', '--repo': 'repo', '--host': 'host', '--repo-dir': 'dir',
+};
+const opts = { number: null, set: null, setName: null, dup: null, back: false, forge: null, repo: null, host: null, dir: null };
+const argv = process.argv.slice(2);
+for (let i = 0; i < argv.length; i += 1) {
+  if (argv[i] === '--back') {
+    if (opts.back) die('--back given twice');
+    opts.back = true;
+    continue;
+  }
+  const key = Object.hasOwn(FLAGS, argv[i]) ? FLAGS[argv[i]] : null;
+  if (!key) die(`unknown argument '${argv[i]}'`);
+  if (i + 1 >= argv.length || argv[i + 1] === '') die(`${argv[i]} takes a value`);
+  if (opts[key] !== null) die(`${argv[i]} given twice`);
+  opts[key] = argv[i += 1];
+}
+opts.dir ??= process.cwd();
+// A GraphQL `Int` is 32-bit, and a number past it fails the whole request.
+const intOk = (w) => /^[1-9][0-9]{0,9}$/.test(w) && Number(w) <= 2147483647;
+if (opts.number !== null && !intOk(opts.number)) die('--number takes an issue number');
+if (opts.set !== null && opts.setName !== null) die('--set takes a key and --set-name a name: give one');
+if ((opts.set !== null || opts.setName !== null) && opts.number === null) die('a status is set on an issue: give --number');
+if (opts.set !== null && !KEYS.includes(opts.set)) die(`--set takes a key: ${KEYS.join(', ')} — a status by its name is --set-name`);
+// A name is the forge's own text, compared whole: one with padding is another status.
+if (opts.setName !== null && (opts.setName.trim() !== opts.setName || [...opts.setName].length > 255)) {
+  die('--set-name takes a status name as the forge spells it');
+}
+if (opts.back && opts.set === null) die('--back goes with --set: a status named with --set-name is written wherever the issue stands');
+if (opts.dup !== null) {
+  if (!intOk(opts.dup)) die('--duplicate-of takes an issue number');
+  if (opts.set === null && opts.setName === null) die('--duplicate-of goes with the duplicate status being set');
+  if (opts.set !== null && opts.set !== 'duplicate') die('--duplicate-of goes with --set duplicate');
+  if (opts.dup === opts.number) die('an issue is no duplicate of itself');
+}
+if (opts.set === 'duplicate' && opts.dup === null) die('--set duplicate takes --duplicate-of: the issue it duplicates');
+if (!dirOk(opts.dir)) die(`--repo-dir '${opts.dir}' is not a directory`);
+if (opts.forge !== null && opts.forge !== 'gh' && opts.forge !== 'glab') die('--forge takes gh or glab');
+if (opts.host !== null && !hostOk(opts.host)) die('--host takes a forge host');
+if (opts.repo !== null && !projectPathOk(opts.repo)) die(`--repo '${opts.repo}' is not a repository path`);
+if (opts.repo !== null && opts.forge === null) die('--repo takes --forge with it');
+if (opts.repo !== null && opts.forge === 'gh' && !repoOk(opts.repo)) die('--repo on GitHub takes owner/name');
+if (opts.forge === 'gh' && opts.host !== null && opts.repo === null) die('--host on GitHub takes --repo with it');
+
+const asked = opts.set !== null || opts.setName !== null;
+const answer = {
+  read: false,
+  supported: null,
+  forge: null,
+  host: null,
+  repo: null,
+  statuses: null,
+  issue: null,
+  set: asked ? { asked: opts.set ?? opts.setName, by: opts.set !== null ? 'key' : 'name', back: opts.back,
+    duplicateOf: opts.dup === null ? null : Number(opts.dup), chosen: null, others: [], result: null } : null,
+  wrote: false,
+  after: null,
+  reason: null,
+  notes: [],
+};
+const out = () => { writeAll(1, `${JSON.stringify(answer, null, 2)}\n`); process.exit(0); };
+const refuse = (msg) => { answer.reason = text(msg); out(); };
+// An ask settled without a write: `result` says which way, for a caller that branches on it.
+const settle = (result, msg) => { answer.set.result = result; refuse(msg); };
+
+const resolved = resolveRepository({ dir: opts.dir, forge: opts.forge, host: opts.host, repo: opts.repo });
+if (resolved.reason) refuse(resolved.reason);
+const { forge, host, path } = resolved;
+Object.assign(answer, { forge, host, repo: path });
+
+// --- one GraphQL request, the whole of it on stdin
+// `--input` alone sends no Content-Type, which GitLab reads as an empty document; a `-f` list
+// field is dropped by glab without a word. So the body is JSON and the header is named.
+const gql = (query, variables) => {
+  const r = spawnSync(forge, ['api', '--hostname', host, 'graphql', '-H', 'Content-Type: application/json', '--input', '-'], {
+    cwd: opts.dir,
+    encoding: 'utf8',
+    timeout: 60000,
+    maxBuffer: 32 * 1024 * 1024,
+    input: JSON.stringify({ query, variables }),
+    env: { ...process.env, LC_ALL: 'C', LANG: 'C', LC_MESSAGES: 'C' },
+  });
+  const line = (r.stderr || '').split(/[\r\n]+/).map((l) => l.trim()).filter(Boolean).pop() || 'no detail';
+  const timedOut = Boolean(r.error && r.error.code === 'ETIMEDOUT');
+  // Both CLIs exit 1 where part of an answer errored, the good part already on stdout: what was
+  // printed decides, never the status.
+  let json = null;
+  try { json = JSON.parse(r.stdout || ''); } catch { json = null; }
+  if (json && typeof json === 'object') return { json, why: null, answered: true };
+  const why = timedOut ? `${forge} timed out — that is no answer, not an empty one`
+    : r.error && r.error.code === 'ENOENT' ? `${forge} is not on PATH`
+      : line.startsWith(`${forge}:`) ? text(line) : text(`${forge}: ${line}`);
+  // Only the forge's own refusal of the request — a 4xx — says it will not land.
+  return { json: null, why, answered: !timedOut && /\bHTTP 4\d\d\b/.test(line) };
+};
+// GraphQL errors, and the bare `{"message": …}` an HTTP refusal carries instead.
+const errorsOf = (json) => [
+  ...(Array.isArray(json.errors) ? json.errors.filter(Boolean) : []),
+  ...(!json.data && typeof json.message === 'string' ? [{ message: json.message }] : []),
+];
+const said = (e) => text(typeof e.message === 'string' ? e.message : 'an error with no message');
+// A server without statuses refuses a query naming them as a schema error: the field or type is
+// not there. That is this server's answer, not a failed read. Any other schema error is a failed read.
+const STATUS_SCHEMA = new Set(['status', 'planningStatuses', 'viewerCanSetStatus', 'PlanningStatus', 'setIssueStatus',
+  'SetIssueStatusInput', 'WorkItemWidgetStatus', 'WorkItemWidgetDefinitionStatus', 'WorkItemStatus',
+  'WorkItemsStatusesStatusID', 'WorkItemWidgetStatusInput', 'statusWidget', 'allowedStatuses',
+  'defaultOpenStatus', 'defaultClosedStatus']);
+const lacking = (e) => {
+  const x = e && e.extensions;
+  return Boolean(x) && ['undefinedField', 'undefinedType', 'argumentNotAccepted'].includes(x.code)
+    && [x.fieldName, x.typeName, x.name, x.argumentName].some((n) => STATUS_SCHEMA.has(n));
+};
+
+// --- GitHub
+const ghStatus = (s) => ({
+  id: s.id,
+  name: s.name,
+  key: s.category && typeof s.category.key === 'string' ? s.category.key : null,
+  category: s.category && typeof s.category.key === 'string' ? s.category.key : null,
+  state: s.category && s.category.state === 'CLOSED' ? 'closed' : 'open',
+  // The category's own name: the status of that name is the one a key picks among several.
+  categoryName: s.category && typeof s.category.name === 'string' ? s.category.name : null,
+});
+const GH = {
+  read: (withIssue) => {
+    const [owner, repo] = path.split('/');
+    const dup = opts.dup !== null;
+    const query = `query($owner: String!, $repo: String!${withIssue ? ', $number: Int!' : ''}${dup ? ', $dup: Int!' : ''}) {
+  rateLimit { cost remaining }
+  repository(owner: $owner, name: $repo) {
+    planningStatuses(first: 100) { totalCount pageInfo { hasNextPage } nodes { id name category { key name state stateReason } } }
+    ${withIssue ? 'issue(number: $number) { id number state stateReason viewerCanSetStatus status { id name category { key name state } } duplicateOf { number url } }' : ''}
+    ${dup ? 'dup: issue(number: $dup) { id number }' : ''}
+  }
+}`;
+    const r = gql(query, { owner, repo, ...(withIssue ? { number: Number(opts.number) } : {}), ...(dup ? { dup: Number(opts.dup) } : {}) });
+    if (!r.json) return { why: r.why };
+    const errs = errorsOf(r.json);
+    if (errs.some(lacking)) return { supported: false, why: 'this server carries no issue statuses' };
+    const d = r.json.data && r.json.data.repository;
+    // A number that is no issue here comes back null with a NOT_FOUND naming it — a pull request's
+    // number among them.
+    const missing = (alias) => errs.some((e) => e.type === 'NOT_FOUND' && Array.isArray(e.path) && e.path[1] === alias);
+    if (!d) return { why: errs.length ? said(errs[0]) : 'the repository was not found, or this token cannot see it' };
+    if (withIssue && !d.issue) {
+      return { why: missing('issue') ? `there is no issue ${opts.number} here, or this token cannot see it`
+        : errs.length ? said(errs[0]) : `issue ${opts.number} did not come back` };
+    }
+    const other = errs.filter((e) => !(e.type === 'NOT_FOUND' && Array.isArray(e.path) && e.path[1] === 'dup'));
+    if (other.length) return { why: said(other[0]) };
+    const ps = d.planningStatuses;
+    // Statuses the repository does not offer — a preview switched off — read as none at all.
+    if (!ps || !Array.isArray(ps.nodes) || ps.totalCount === 0) {
+      return { supported: false, why: 'this repository offers no issue statuses' };
+    }
+    if (ps.pageInfo && ps.pageInfo.hasNextPage) return { why: `the repository lists ${ps.totalCount} statuses, more than one page reads` };
+    const statuses = ps.nodes.filter(Boolean).map(ghStatus);
+    let issue = null;
+    if (withIssue) {
+      const i = d.issue;
+      const dupOf = i.duplicateOf
+        ? (Number.isInteger(i.duplicateOf.number) && String(i.duplicateOf.url || '').includes(`/${path}/`)
+          ? `#${i.duplicateOf.number}` : text(i.duplicateOf.url)) : null;
+      issue = {
+        id: i.id,
+        number: i.number,
+        state: i.state === 'CLOSED' ? 'closed' : 'open',
+        reason: i.stateReason ? String(i.stateReason).toLowerCase() : null,
+        status: i.status ? (({ name, key, category }) => ({ id: i.status.id, name, key, category }))(ghStatus(i.status)) : null,
+        duplicateOf: dupOf,
+        canSet: i.viewerCanSetStatus !== false,
+      };
+    }
+    return { supported: true, statuses, issue, dup: dup ? (d.dup ? d.dup.id : null) : undefined };
+  },
+  write: (issue, status, dupId) => gql(
+    `mutation($issueId: ID!, $statusId: ID!${dupId ? ', $dupId: ID!' : ''}) {
+  setIssueStatus(input: {issueId: $issueId, statusId: $statusId${dupId ? ', duplicateIssueId: $dupId' : ''}}) { issue { id } }
+}`,
+    { issueId: issue.id, statusId: status.id, ...(dupId ? { dupId } : {}) },
+  ),
+};
+
+// --- GitLab
+const STATUS_DEF = '... on WorkItemWidgetDefinitionStatus { allowedStatuses { id name category position } defaultOpenStatus { id } defaultClosedStatus { id } }';
+const glStatus = (s, defaults = {}) => {
+  const cat = typeof s.category === 'string' ? s.category.toLowerCase() : null;
+  return {
+    id: s.id,
+    name: s.name,
+    key: cat && Object.hasOwn(GL_KEY, cat) ? GL_KEY[cat] : null,
+    category: cat,
+    state: cat === 'done' || cat === 'canceled' ? 'closed' : 'open',
+    position: Number.isInteger(s.position) ? s.position : null,
+    isDefault: s.id === defaults.open || s.id === defaults.closed,
+  };
+};
+const GL = {
+  read: (withIssue) => {
+    const query = withIssue
+      ? `query($path: ID!, $iid: String!) {
+  queryComplexity { score limit }
+  project(fullPath: $path) {
+    workItems(iid: $iid, first: 1) { nodes { id iid state duplicatedToWorkItemUrl
+      workItemType { name widgetDefinitions { type ${STATUS_DEF} } }
+      widgets { type ... on WorkItemWidgetStatus { status { id name category } } } } }
+  }
+}`
+      : `query($path: ID!) {
+  queryComplexity { score limit }
+  project(fullPath: $path) { workItemTypes(name: ISSUE) { nodes { name widgetDefinitions { type ${STATUS_DEF} } } } }
+}`;
+    const r = gql(query, { path, ...(withIssue ? { iid: opts.number } : {}) });
+    if (!r.json) return { why: r.why };
+    const errs = errorsOf(r.json);
+    if (errs.some(lacking)) return { supported: false, why: 'this server carries no work item statuses' };
+    if (errs.length) return { why: said(errs[0]) };
+    const p = r.json.data && r.json.data.project;
+    // GitLab answers a project it will not show with `null` and no error.
+    if (!p) return { why: 'the project was not found, or this token cannot see it' };
+    const w = withIssue ? (p.workItems && Array.isArray(p.workItems.nodes) ? p.workItems.nodes[0] : undefined) : null;
+    if (withIssue && !w) {
+      return { why: p.workItems ? `there is no issue ${opts.number} here, or this token cannot see it` : `issue ${opts.number} did not come back` };
+    }
+    const type = withIssue ? w.workItemType : (p.workItemTypes && Array.isArray(p.workItemTypes.nodes) ? p.workItemTypes.nodes[0] : null);
+    const def = type && Array.isArray(type.widgetDefinitions)
+      ? type.widgetDefinitions.find((x) => x && x.type === 'STATUS') : null;
+    // The widget belongs to a tier and to a type: a type without it has no status here.
+    if (!def || !Array.isArray(def.allowedStatuses)) {
+      return { supported: false, why: `${type && type.name ? `a work item of type ${text(type.name)}` : 'an issue'} carries no status here` };
+    }
+    const defaults = { open: def.defaultOpenStatus && def.defaultOpenStatus.id, closed: def.defaultClosedStatus && def.defaultClosedStatus.id };
+    const statuses = def.allowedStatuses.filter(Boolean).map((s) => glStatus(s, defaults));
+    let issue = null;
+    if (withIssue) {
+      const widget = (Array.isArray(w.widgets) ? w.widgets : []).find((x) => x && x.type === 'STATUS');
+      if (!widget) return { supported: false, why: 'this work item carries no status widget here' };
+      const s = widget.status ? glStatus(widget.status) : null;
+      // CANCELED is both not planned and duplicate: the work item naming what it duplicates says which.
+      const dupOf = typeof w.duplicatedToWorkItemUrl === 'string' && w.duplicatedToWorkItemUrl ? text(w.duplicatedToWorkItemUrl) : null;
+      const key = s && s.key === 'not_planned' && dupOf ? 'duplicate' : s && s.key;
+      issue = {
+        id: w.id,
+        number: Number(w.iid),
+        state: w.state === 'CLOSED' ? 'closed' : 'open',
+        reason: null,
+        status: s ? { id: s.id, name: s.name, key, category: s.category } : null,
+        duplicateOf: dupOf,
+        canSet: true,
+      };
+    }
+    return { supported: true, statuses, issue };
+  },
+  write: (issue, status) => gql(
+    `mutation($id: WorkItemID!, $status: WorkItemsStatusesStatusID!) {
+  workItemUpdate(input: {id: $id, statusWidget: {status: $status}}) { errors }
+}`,
+    { id: issue.id, status: status.id },
+  ),
+};
+const F = forge === 'gh' ? GH : GL;
+
+// What a reader is shown of a status and an issue: no forge ids, which nothing downstream takes.
+const shown = (s) => {
+  const { name, key, category, state } = s;
+  return { name, key, category, state };
+};
+const shownIssue = (i) => (i ? {
+  number: i.number, state: i.state, reason: i.reason,
+  status: i.status ? { name: i.status.name, key: i.status.key, category: i.status.category } : null,
+  duplicateOf: i.duplicateOf,
+} : null);
+
+const before = F.read(opts.number !== null);
+if (before.supported === false) {
+  answer.read = true;
+  answer.supported = false;
+  refuse(before.why);
+}
+if (!before.supported) refuse(before.why);
+answer.read = true;
+answer.supported = true;
+answer.statuses = before.statuses.map(shown);
+answer.issue = shownIssue(before.issue);
+if (!asked) out();
+
+// --- which status the ask names
+const issue = before.issue;
+const current = issue.status;
+const set = answer.set;
+// GitLab keeps duplicates in the canceled category beside every other cancellation, and marks the
+// duplicate itself elsewhere.
+if (forge === 'glab' && (opts.dup !== null || opts.set === 'duplicate')) {
+  settle('unsupported', 'GitLab marks no duplicate through a status: its work items take no duplicate link here');
+}
+let chosen = null;
+if (opts.setName !== null) {
+  const exact = before.statuses.filter((s) => s.name === opts.setName);
+  const loose = exact.length ? exact : before.statuses.filter((s) => s.name.toLowerCase() === opts.setName.toLowerCase());
+  if (loose.length !== 1) {
+    settle('refused', loose.length ? `${loose.length} statuses answer to '${opts.setName}': name one exactly`
+      : `there is no status named '${opts.setName}' here`);
+  }
+  chosen = loose[0];
+  set.chosen = chosen.name;
+  if (current && current.id === chosen.id) settle('already', `the issue is in ${chosen.name} already`);
+} else {
+  const key = opts.set;
+  const inKey = before.statuses.filter((s) => s.key === key);
+  set.others = inKey.map((s) => s.name);
+  if (!inKey.length) settle('refused', `this repository has no status in ${key}`);
+  if (current && current.key === key) {
+    set.chosen = current.name;
+    set.others = inKey.filter((s) => s.id !== current.id).map((s) => s.name);
+    settle('already', `the issue is in ${key} already: ${current.name}`);
+  }
+  // A closed issue with no status still stands past every open category.
+  const at = current && Object.hasOwn(RANK, current.key) ? RANK[current.key] : (issue.state === 'closed' ? 3 : -1);
+  if (!opts.back && RANK[key] < 3 && at > RANK[key]) {
+    settle('ahead', `the issue is ahead already: ${current ? `${current.name} (${current.key})` : 'closed'} — --back moves it back`);
+  }
+  if (inKey.length === 1) chosen = inKey[0];
+  else if (forge === 'gh') {
+    chosen = inKey.find((s) => s.categoryName && s.name.toLowerCase() === s.categoryName.toLowerCase()) || inKey[0];
+  } else {
+    const byPosition = [...inKey].sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity));
+    chosen = inKey.find((s) => s.isDefault) || byPosition[0];
+  }
+  set.chosen = chosen.name;
+  set.others = inKey.filter((s) => s !== chosen).map((s) => s.name);
+}
+if (chosen.key === 'duplicate' && opts.dup === null) settle('refused', `${chosen.name} marks a duplicate: give --duplicate-of`);
+if (chosen.key !== 'duplicate' && opts.dup !== null) settle('refused', `${chosen.name} is not a duplicate status, and --duplicate-of goes with one`);
+if (opts.dup !== null && !before.dup) settle('refused', `there is no issue ${opts.dup} here to be the original, or this token cannot see it`);
+if (!issue.canSet) settle('refused', 'this token may not set the status of this issue');
+
+// --- the write, and what landed
+const w = F.write(issue, chosen, before.dup);
+const failures = [];
+let unanswered = false;
+if (!w.json) {
+  failures.push(w.why);
+  if (!w.answered) unanswered = true;
+} else {
+  failures.push(...errorsOf(w.json).map(said));
+  // GitLab's mutation reports a refusal it applied none of in its own `errors` field.
+  const payload = w.json.data && w.json.data.workItemUpdate;
+  if (payload && Array.isArray(payload.errors)) failures.push(...payload.errors.map((e) => text(String(e))));
+}
+const after = F.read(true);
+if (!after.supported) {
+  answer.wrote = null;
+  settle('uncertain', `${failures.length ? `the forge answered: ${failures.join('; ')} — and ` : 'wrote, then '}could not read issue ${opts.number} back: ${after.why}`);
+}
+answer.after = shownIssue(after.issue);
+const landed = after.issue.status && after.issue.status.id === chosen.id;
+const moved = (after.issue.status && after.issue.status.id) !== (current && current.id) || after.issue.state !== issue.state;
+if (landed) {
+  answer.wrote = true;
+  set.result = 'written';
+  if (failures.length) answer.reason = text(`landed, though the forge answered: ${failures.join('; ')}`);
+  // What the status does beyond itself, said rather than judged: a closed category closes the
+  // issue, and a duplicate names its original.
+  if (after.issue.state !== chosen.state) answer.notes.push(`the issue reads ${after.issue.state} in ${chosen.name}, a status of a ${chosen.state} category`);
+  if (chosen.key === 'duplicate' && after.issue.duplicateOf !== `#${opts.dup}`) {
+    answer.notes.push(`the issue does not read back as a duplicate of #${opts.dup}`);
+  }
+} else if (!moved && !unanswered) {
+  answer.wrote = false;
+  set.result = 'refused';
+  answer.reason = text(failures.length ? `refused: ${failures.join('; ')}` : 'refused: the forge accepted the write and applied none of it');
+} else {
+  answer.wrote = null;
+  set.result = 'uncertain';
+  answer.reason = text(`${unanswered ? 'the write went unanswered and may land yet' : 'did not read back as written'}${
+    failures.length ? ` — ${failures.join('; ')}` : ''}`);
+}
+out();

@@ -1,0 +1,248 @@
+{
+ "gh_probe": "yes",
+ "graphql": [
+  {
+   "has": "planningStatuses",
+   "once": true,
+   "out": {
+    "data": {
+     "rateLimit": {
+      "cost": 1,
+      "remaining": 4000
+     },
+     "repository": {
+      "planningStatuses": {
+       "totalCount": 8,
+       "pageInfo": {
+        "hasNextPage": false
+       },
+       "nodes": [
+        {
+         "id": "S_DRAFT",
+         "name": "Draft",
+         "category": {
+          "key": "backlog",
+          "name": "Backlog",
+          "state": "OPEN"
+         }
+        },
+        {
+         "id": "S_BACKLOG",
+         "name": "Backlog",
+         "category": {
+          "key": "backlog",
+          "name": "Backlog",
+          "state": "OPEN"
+         }
+        },
+        {
+         "id": "S_TODO",
+         "name": "Todo",
+         "category": {
+          "key": "planned",
+          "name": "Planned",
+          "state": "OPEN"
+         }
+        },
+        {
+         "id": "S_PROG",
+         "name": "In progress",
+         "category": {
+          "key": "started",
+          "name": "Started",
+          "state": "OPEN"
+         }
+        },
+        {
+         "id": "S_REVIEW",
+         "name": "In review",
+         "category": {
+          "key": "started",
+          "name": "Started",
+          "state": "OPEN"
+         }
+        },
+        {
+         "id": "S_DONE",
+         "name": "Done",
+         "category": {
+          "key": "completed",
+          "name": "Completed",
+          "state": "CLOSED",
+          "stateReason": "COMPLETED"
+         }
+        },
+        {
+         "id": "S_NOTP",
+         "name": "Not planned",
+         "category": {
+          "key": "not_planned",
+          "name": "Not planned",
+          "state": "CLOSED",
+          "stateReason": "NOT_PLANNED"
+         }
+        },
+        {
+         "id": "S_DUP",
+         "name": "Duplicate",
+         "category": {
+          "key": "duplicate",
+          "name": "Duplicate",
+          "state": "CLOSED",
+          "stateReason": "DUPLICATE"
+         }
+        }
+       ]
+      },
+      "issue": {
+       "id": "I_5",
+       "number": 5,
+       "state": "OPEN",
+       "stateReason": null,
+       "viewerCanSetStatus": true,
+       "status": {
+        "id": "S_PROG",
+        "name": "In progress",
+        "category": {
+         "key": "started",
+         "name": "Started",
+         "state": "OPEN"
+        }
+       },
+       "duplicateOf": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "has": "setIssueStatus",
+   "match": {
+    "issueId": "I_5",
+    "statusId": "S_DONE"
+   },
+   "out": {
+    "data": {
+     "setIssueStatus": {
+      "issue": {
+       "id": "I_5"
+      }
+     }
+    }
+   }
+  },
+  {
+   "has": "planningStatuses",
+   "out": {
+    "data": {
+     "rateLimit": {
+      "cost": 1,
+      "remaining": 4000
+     },
+     "repository": {
+      "planningStatuses": {
+       "totalCount": 8,
+       "pageInfo": {
+        "hasNextPage": false
+       },
+       "nodes": [
+        {
+         "id": "S_DRAFT",
+         "name": "Draft",
+         "category": {
+          "key": "backlog",
+          "name": "Backlog",
+          "state": "OPEN"
+         }
+        },
+        {
+         "id": "S_BACKLOG",
+         "name": "Backlog",
+         "category": {
+          "key": "backlog",
+          "name": "Backlog",
+          "state": "OPEN"
+         }
+        },
+        {
+         "id": "S_TODO",
+         "name": "Todo",
+         "category": {
+          "key": "planned",
+          "name": "Planned",
+          "state": "OPEN"
+         }
+        },
+        {
+         "id": "S_PROG",
+         "name": "In progress",
+         "category": {
+          "key": "started",
+          "name": "Started",
+          "state": "OPEN"
+         }
+        },
+        {
+         "id": "S_REVIEW",
+         "name": "In review",
+         "category": {
+          "key": "started",
+          "name": "Started",
+          "state": "OPEN"
+         }
+        },
+        {
+         "id": "S_DONE",
+         "name": "Done",
+         "category": {
+          "key": "completed",
+          "name": "Completed",
+          "state": "CLOSED",
+          "stateReason": "COMPLETED"
+         }
+        },
+        {
+         "id": "S_NOTP",
+         "name": "Not planned",
+         "category": {
+          "key": "not_planned",
+          "name": "Not planned",
+          "state": "CLOSED",
+          "stateReason": "NOT_PLANNED"
+         }
+        },
+        {
+         "id": "S_DUP",
+         "name": "Duplicate",
+         "category": {
+          "key": "duplicate",
+          "name": "Duplicate",
+          "state": "CLOSED",
+          "stateReason": "DUPLICATE"
+         }
+        }
+       ]
+      },
+      "issue": {
+       "id": "I_5",
+       "number": 5,
+       "state": "OPEN",
+       "stateReason": "COMPLETED",
+       "viewerCanSetStatus": true,
+       "status": {
+        "id": "S_DONE",
+        "name": "Done",
+        "category": {
+         "key": "completed",
+         "name": "Completed",
+         "state": "CLOSED"
+        }
+       },
+       "duplicateOf": null
+      }
+     }
+    }
+   }
+  }
+ ]
+}

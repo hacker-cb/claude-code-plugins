@@ -1,0 +1,27 @@
+{
+ "gh_probe": "yes",
+ "graphql": [
+  {
+   "has": "planningStatuses",
+   "rc": 1,
+   "out": {
+    "errors": [
+     {
+      "path": [
+       "query",
+       "repository",
+       "issue",
+       "duplicateOf"
+      ],
+      "extensions": {
+       "code": "undefinedField",
+       "typeName": "Issue",
+       "fieldName": "duplicateOf"
+      },
+      "message": "Field 'duplicateOf' doesn't exist on type 'Issue'"
+     }
+    ]
+   }
+  }
+ ]
+}

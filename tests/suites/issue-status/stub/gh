@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# gh and glab, as issue-status.mjs calls them through the plugin's repository resolution and its
+# own GraphQL requests. See suite.conf for how an answer is picked.
+if [ -n "${STUB_MARKER_FILE:-}" ]; then
+  # The runner removes the marker before each case, so its absence is this case's first call.
+  [ -f "$STUB_MARKER_FILE" ] || rm -f "$STUB_MARKER_FILE.seen"
+  : > "$STUB_MARKER_FILE"
+fi
+env=${STUB_ENVELOPE:-}
+ask() { [ -n "$env" ] && jq -r "$1 // empty" "$env"; }
+me=${STUB_AS:-$(basename "$0")}
+
+if [ "$me" = gh ] && [ "$1 $2" = "repo view" ]; then
+  [ "$(ask '.gh_probe')" = yes ] || { echo "no GitHub repository here" >&2; exit 1; }
+  case "$3" in
+    */*/*) h=${3%%/*}; r=${3#*/}; echo "{\"url\":\"https://$h/$r\",\"nameWithOwner\":\"$r\"}" ;;
+    */*) echo "{\"url\":\"https://forge.example/$3\",\"nameWithOwner\":\"$3\"}" ;;
+    *) echo '{"url":"https://forge.example/team/app","nameWithOwner":"team/app"}' ;;
+  esac
+  exit 0
+fi
+[ "$1" = api ] || { echo "stub $me: unplanned call: $*" >&2; exit 3; }
+shift
+host="" input="" endpoint=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --hostname) host=$2; shift 2 ;;
+    -H) shift 2 ;;
+    --input) input=$2; shift 2 ;;
+    --paginate|--slurp|--jq|-q|-f|-F|--field|--raw-field|-X|--method)
+      echo "stub $me: $1 is not how issue-status calls" >&2; exit 3 ;;
+    *) endpoint=$1; shift ;;
+  esac
+done
+if [ "$me" = glab ] && [ "$endpoint" != graphql ]; then
+  [ "$(ask '.glab_probe')" = yes ] || { echo "glab: 404 Project Not Found (HTTP 404)" >&2; exit 1; }
+  echo '{"web_url":"https://lab.example/team/app","path_with_namespace":"team/app"}'; exit 0
+fi
+[ "$endpoint" = graphql ] && [ "$input" = - ] || { echo "stub $me: no answer for: api $endpoint" >&2; exit 3; }
+[ -n "$host" ] || { echo "stub $me: a request with no --hostname goes to the default host" >&2; exit 3; }
+
+body=$(cat)
+seen=${STUB_MARKER_FILE:+$STUB_MARKER_FILE.seen}
+[ -z "$seen" ] || [ -f "$seen" ] || : > "$seen"
+pick=$(jq -r --argjson body "$body" --rawfile seen "${seen:-/dev/null}" '
+  ($seen | split("\n") | map(select(. != ""))) as $used
+  | [(.graphql // []) | to_entries[]
+      | select((.value.once // false | not) or ((.key | tostring) as $k | $used | index($k) | not))
+      | select((.value.match // {}) | to_entries | all(.value == $body.variables[.key]))
+      | select((.value.has // "") as $h | $body.query | contains($h))
+    ][0].key // empty' "$env")
+[ -n "$pick" ] || { echo "stub $me: no envelope answer for this request" >&2; exit 3; }
+entry=$(jq -c ".graphql[$pick]" "$env")
+[ "$(jq -r '.once // false' <<<"$entry")" = true ] && [ -n "$seen" ] && echo "$pick" >> "$seen"
+jq -r 'if has("out") then (.out | if type == "string" then . else tojson end) else empty end' <<<"$entry"
+err=$(jq -r '.stderr // empty' <<<"$entry")
+[ -z "$err" ] || printf '%s\n' "$err" >&2
+exit "$(jq -r '.rc // 0' <<<"$entry")"

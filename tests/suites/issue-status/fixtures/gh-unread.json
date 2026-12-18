@@ -1,0 +1,10 @@
+{
+ "gh_probe": "yes",
+ "graphql": [
+  {
+   "has": "planningStatuses",
+   "rc": 1,
+   "stderr": "gh: Bad Gateway (HTTP 502)"
+  }
+ ]
+}

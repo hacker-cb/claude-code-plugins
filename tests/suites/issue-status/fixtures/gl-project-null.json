@@ -1,0 +1,13 @@
+{
+ "glab_probe": "yes",
+ "graphql": [
+  {
+   "has": "workItems(iid",
+   "out": {
+    "data": {
+     "project": null
+    }
+   }
+  }
+ ]
+}
