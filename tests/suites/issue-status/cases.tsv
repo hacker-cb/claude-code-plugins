@@ -42,6 +42,7 @@ gh-done-open	--number 5 --set completed	0	"result": "written"|reads open in Done
 gl-list	-	0	"forge": "glab"|"category": "triage"|"key": "backlog"|"category": "to_do"|"key": "planned"|"category": "in_progress"|"key": "started"|"category": "canceled"|"key": "not_planned"	GitLab's lower-case categories map onto the same keys as GitHub's
 gl-dup-read	--number 5	0	"key": "duplicate"|"category": "canceled"|"duplicateOf": "https://lab.example/group-level-0|group-level-11/app/-/work_items/123456"	a canceled work item that names its original reads as a duplicate — its coordinate whole, however long
 gl-cancel-read	--number 5	0	"key": "not_planned"|"duplicateOf": null	a canceled work item naming no original reads as not planned
+gl-cancel-blank	--number 5	0	"key": "not_planned"|"duplicateOf": null	a duplicate link of control characters alone names no original, so the canceled status is not planned — the rule issue-slice reads it by
 gl-no-def	--number 5	0	"supported": true|"key": "backlog"|its type lists none	a work item carrying a status reads it, even where its type lists no status it may take — which is said
 gl-no-type	--number 5	0	"read": true|"supported": false|no work item statuses	a server whose schema has no status widget answers unsupported, not a failed read
 gl-start	--number 5 --set started	0	"chosen": "Designing"|"Building"|"result": "written"|"reason": null	with no default in the category, the status first by position wins, whatever order the list came in

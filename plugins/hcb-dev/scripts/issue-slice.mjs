@@ -86,7 +86,7 @@
 
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { dirOk, hostOk, projectPathOk, repoOk, text, writeAll } from './lib/forge.mjs';
+import { dirOk, glStatusKey, hostOk, projectPathOk, repoOk, text, writeAll } from './lib/forge.mjs';
 
 const USAGE = 'usage: node issue-slice.mjs [--forge gh|glab] [--repo <path>] [--host <host>]'
   + ' [--repo-dir <path>] [--state open|closed|all] [--label <name>]'
@@ -554,18 +554,13 @@ const glWide = () => `iid title state updatedAt userDiscussionsCount workItemTyp
 const GL_NOTES = 'notes(filter: ONLY_COMMENTS, first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor }'
   + ' nodes { author { username } createdAt body } }';
 
-// GitLab's categories on the keys GitHub's are, lower case as the API hands them back; a canceled
-// status of a work item naming its original is a duplicate.
-const GL_KEY = { triage: 'backlog', to_do: 'planned', in_progress: 'started', done: 'completed', canceled: 'not_planned' };
 const glNoStatus = new Set();
 const glSt = (widget, w) => {
   if (!GL_STATUS) return null;
   if (!widget) { glNoStatus.add(Number(w.iid)); return null; }
   const s = widget.status;
   if (!s) return null;
-  const cat = String(s.category || '').toLowerCase();
-  const key = cat === 'canceled' && w.duplicatedToWorkItemUrl ? 'duplicate' : (Object.hasOwn(GL_KEY, cat) ? GL_KEY[cat] : cat);
-  return `${key}:${s.name}`;
+  return `${glStatusKey(s.category, w.duplicatedToWorkItemUrl) ?? ''}:${s.name}`;
 };
 const glLine = (w) => {
   const cut = [];
@@ -1198,19 +1193,25 @@ if (cli === 'glab') {
   // The blocking link types are Enterprise Edition's: a Community Edition server's enum holds
   // `RELATED` alone, and there an empty `bb` says the server cannot carry one, not that none
   // stands. EE lists both whatever its licence, so an unlicensed EE is not told apart here.
-  // The slice's query does not depend on the answer, so an enum that would not read costs the
-  // claim alone: nothing is named unavailable on a guess, and what the forge said goes into the
-  // note rather than `errors`, which would call a slice read whole incomplete.
-  const { json, reason } = gql({ query: 'query { queryComplexity { score limit } linkTypes: __type(name: "WorkItemRelatedLinkType") { enumValues { name } } }', variables: {} });
-  const types = json && json.data ? json.data.linkTypes : null;
+  // Each value is asked as a literal, as the status widget is: validation refuses a value the enum
+  // lacks, naming the field by its alias — not a `__type` probe, which gitlab.com answers with its
+  // whole schema. The slice's query does not depend on the answer, so a probe that would not read
+  // costs the claim alone: nothing is named unavailable on a guess, and what the forge said goes
+  // into the note rather than `errors`, which would call a slice read whole incomplete.
+  const LINK_TYPES = [['bb', 'BLOCKED_BY'], ['bl', 'BLOCKS']];
+  const probe = LINK_TYPES.map(([key, value]) => `${key}: linkedItems(filter: ${value}, first: 0) { pageInfo { hasNextPage } }`).join(' ');
+  const { json, reason } = gql({ query: `query($fullPath: ID!) { queryComplexity { score limit } project(fullPath: $fullPath) { workItems(first: 0) { nodes { widgets { ... on WorkItemWidgetLinkedItems { ${probe} } } } } } }`, variables: { fullPath: head.repo } });
   if (json) WIDE.glab.spend(json.data);
-  if (types && Array.isArray(types.enumValues)) {
-    const names = new Set(types.enumValues.map((e) => e && e.name));
-    for (const [key, value] of [['bb', 'BLOCKED_BY'], ['bl', 'BLOCKS']]) {
-      if (!names.has(value)) head.unavailable.push(key);
-    }
-  } else {
-    head.notes.push(`the link types this server carries were not read (${(json && messages(json)[0]) || reason || 'no enum came back'}),`
+  const errs = json && Array.isArray(json.errors) ? json.errors : [];
+  // The value refused, read off the error's code and the path ending at the alias's argument.
+  const refusedAs = (e) => (e && e.extensions && e.extensions.code === 'argumentLiteralsIncompatible'
+    && e.extensions.argumentName === 'filter' && Array.isArray(e.path) && e.path.at(-1) === 'filter'
+    ? LINK_TYPES.find(([key]) => e.path.at(-2) === key) : null);
+  const refused = new Set(errs.map(refusedAs).filter(Boolean).map(([key]) => key));
+  for (const [key] of LINK_TYPES) if (refused.has(key)) head.unavailable.push(key);
+  const other = errs.filter((e) => !refusedAs(e));
+  if (!json || other.length || (!errs.length && !json.data)) {
+    head.notes.push(`the link types this server carries were not read (${(json && messages({ ...json, errors: other })[0]) || reason || 'no answer came back'}),`
       + ' so an empty bb or bl says nothing about whether a blocker could stand here');
   }
   // GitLab's hierarchy carries no moment at all, so nothing counts a parent set or removed there.

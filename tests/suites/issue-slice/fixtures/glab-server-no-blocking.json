@@ -3,21 +3,61 @@
  "glab_project": "{\"path\":\"example-project\",\"namespace\":{\"full_path\":\"example-group/example-sub\"},\"web_url\":\"https://gitlab.example/example-group/example-sub/example-project\"}",
  "graphql": [
   {
-   "has": "WorkItemRelatedLinkType",
+   "has": "filter: BLOCKED_BY",
    "out": {
-    "data": {
-     "queryComplexity": {
-      "score": 1,
-      "limit": 250
-     },
-     "linkTypes": {
-      "enumValues": [
+    "errors": [
+     {
+      "message": "Argument 'filter' on Field 'bb' has an invalid value (BLOCKED_BY). Expected type 'WorkItemRelatedLinkType'.",
+      "locations": [
        {
-        "name": "RELATED"
+        "line": 1,
+        "column": 200
        }
-      ]
+      ],
+      "path": [
+       "query",
+       "project",
+       "workItems",
+       "nodes",
+       "widgets",
+       "... on WorkItemWidgetLinkedItems",
+       "bb",
+       "filter"
+      ],
+      "extensions": {
+       "code": "argumentLiteralsIncompatible",
+       "typeName": "Field",
+       "argumentName": "filter"
+      }
+     },
+     {
+      "message": "Argument 'filter' on Field 'bl' has an invalid value (BLOCKS). Expected type 'WorkItemRelatedLinkType'.",
+      "locations": [
+       {
+        "line": 1,
+        "column": 200
+       }
+      ],
+      "path": [
+       "query",
+       "project",
+       "workItems",
+       "nodes",
+       "widgets",
+       "... on WorkItemWidgetLinkedItems",
+       "bl",
+       "filter"
+      ],
+      "extensions": {
+       "code": "argumentLiteralsIncompatible",
+       "typeName": "Field",
+       "argumentName": "filter"
+      }
      }
-    }
+    ]
+   },
+   "match": {
+    "fullPath": "example-group/example-sub/example-project"
    }
   },
   {

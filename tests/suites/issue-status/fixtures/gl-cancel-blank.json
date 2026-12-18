@@ -1,0 +1,111 @@
+{
+ "glab_probe": "yes",
+ "graphql": [
+  {
+   "has": "workItems(iid",
+   "match": {
+    "iid": "5"
+   },
+   "out": {
+    "data": {
+     "queryComplexity": {
+      "score": 10,
+      "limit": 300
+     },
+     "project": {
+      "workItems": {
+       "nodes": [
+        {
+         "id": "gid://x/WorkItem/50",
+         "iid": "5",
+         "state": "CLOSED",
+         "duplicatedToWorkItemUrl": "\u0007\n",
+         "workItemType": {
+          "name": "Issue",
+          "widgetDefinitions": [
+           {
+            "type": "LABELS"
+           },
+           {
+            "type": "STATUS",
+            "allowedStatuses": [
+             {
+              "id": "gid://x/Status/1",
+              "name": "New",
+              "category": "triage",
+              "position": 0
+             },
+             {
+              "id": "gid://x/Status/2",
+              "name": "Ready",
+              "category": "to_do",
+              "position": 1
+             },
+             {
+              "id": "gid://x/Status/3",
+              "name": "Building",
+              "category": "in_progress",
+              "position": 4
+             },
+             {
+              "id": "gid://x/Status/4",
+              "name": "Designing",
+              "category": "in_progress",
+              "position": 3
+             },
+             {
+              "id": "gid://x/Status/5",
+              "name": "Shipped",
+              "category": "done",
+              "position": 5
+             },
+             {
+              "id": "gid://x/Status/6",
+              "name": "Finished",
+              "category": "done",
+              "position": 6
+             },
+             {
+              "id": "gid://x/Status/7",
+              "name": "Won't do",
+              "category": "canceled",
+              "position": 7
+             },
+             {
+              "id": "gid://x/Status/8",
+              "name": "Duplicate",
+              "category": "canceled",
+              "position": 8
+             }
+            ],
+            "defaultOpenStatus": {
+             "id": "gid://x/Status/1"
+            },
+            "defaultClosedStatus": {
+             "id": "gid://x/Status/6"
+            }
+           }
+          ]
+         },
+         "widgets": [
+          {
+           "type": "LABELS"
+          },
+          {
+           "type": "STATUS",
+           "status": {
+            "id": "gid://x/Status/7",
+            "name": "Won't do",
+            "category": "canceled"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     }
+    }
+   }
+  }
+ ]
+}

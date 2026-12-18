@@ -59,9 +59,9 @@ if [ -z "$ctype" ]; then
 fi
 # The link-type probe is answered as an Enterprise server answers it, unless the envelope carries
 # an answer of its own for it — only the cases about that probe do.
-if jq -e '.query | contains("WorkItemRelatedLinkType")' <<<"$body" >/dev/null \
-  && [ -z "$(ask '[.graphql[]? | select(.has == "WorkItemRelatedLinkType")][0].has')" ]; then
-  printf '%s\n' '{"data":{"queryComplexity":{"score":1,"limit":250},"linkTypes":{"enumValues":[{"name":"BLOCKED_BY"},{"name":"BLOCKS"},{"name":"RELATED"}]}}}'
+if jq -e '.query | contains("filter: BLOCKED_BY")' <<<"$body" >/dev/null \
+  && [ -z "$(ask '[.graphql[]? | select(.has == "filter: BLOCKED_BY")][0].has')" ]; then
+  printf '%s\n' '{"data":{"queryComplexity":{"score":1,"limit":250},"project":{"workItems":{"nodes":[]}}}}'
   exit 0
 fi
 over=$(jq -r '[.query | scan("refs: \\[[^]]*\\]") | [scan("\"#[0-9]+\"")] | length | select(. > 10)] | length' <<<"$body")
