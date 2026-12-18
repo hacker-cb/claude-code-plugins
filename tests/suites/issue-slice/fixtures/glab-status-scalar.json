@@ -12,7 +12,16 @@
        "code": "selectionMismatch",
        "nodeName": "field 'status'",
        "typeName": "String"
-      }
+      },
+      "path": [
+       "query",
+       "project",
+       "workItems",
+       "nodes",
+       "widgets",
+       "... on WorkItemWidgetStatus",
+       "status"
+      ]
      }
     ]
    }

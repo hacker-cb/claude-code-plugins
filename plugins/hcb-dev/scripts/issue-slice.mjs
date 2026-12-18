@@ -540,7 +540,8 @@ const ghLine = (i) => {
 // server says it has neither: one unknown type in a fragment fails the whole query, and that answer
 // — not a `__type` probe, which gitlab.com answers with its whole schema — is how it is told.
 let GL_STATUS = true;
-const glWide = () => `iid title state updatedAt userDiscussionsCount workItemType { name }${GL_STATUS ? ' duplicatedToWorkItemUrl' : ''}
+let GL_DUP = true;
+const glWide = () => `iid title state updatedAt userDiscussionsCount workItemType { name }${GL_STATUS && GL_DUP ? ' duplicatedToWorkItemUrl' : ''}
   widgets {
     type${GL_STATUS ? '\n    ... on WorkItemWidgetStatus { status { name category } }' : ''}
     ... on WorkItemWidgetHierarchy { hasParent parent { reference(full: true) state } hasChildren children(first: 20) { count nodes { state${opts.since === null ? '' : ' reference(full: true)'} } } }
@@ -739,23 +740,28 @@ const WIDE = {
   },
 };
 
-// A slice request refused as a whole by validation — no data, every error a validation code, which
-// GraphQL spells in camel case where a server's own failures are upper case — is sent once more
-// without the status widget. Where that one brings data, the widget was what the server could not
-// take — an older one may know the type in another shape — and `st` is unavailable, whatever errors
-// ride beside the data; where it brings none, the refusal stands as it came, and the statuses
-// already read stand with it.
+// A slice request refused as a whole by validation, every error inside the status fragment or about
+// the duplicate link, is sent once more without what was refused: the widget — which an older server
+// may know in another shape — with the link, or the link alone. Where that one brings data, `st` is
+// unavailable, or a canceled status is not told a duplicate there; whatever errors ride beside the
+// data are the slice's. Any other refusal, and a second one, stands as it came.
+const inStatus = (e) => e && e.extensions && (e.extensions.typeName === 'WorkItemWidgetStatus'
+  || (Array.isArray(e.path) && e.path.some((x) => String(x).includes('WorkItemWidgetStatus'))));
+const onDupLink = (e) => e && e.extensions && e.extensions.fieldName === 'duplicatedToWorkItemUrl';
 const sliceGql = (build) => {
   const r = gql(build());
   const errs = cli === 'glab' && GL_STATUS && r.json && !r.json.data && Array.isArray(r.json.errors) ? r.json.errors : [];
-  if (!errs.length || !errs.every((e) => e && e.extensions && /^[a-z][A-Za-z]+$/.test(String(e.extensions.code)))) return r;
-  GL_STATUS = false;
+  if (!errs.length || !errs.every((e) => inStatus(e) || onDupLink(e))) return r;
+  const widget = errs.some(inStatus);
+  if (widget) GL_STATUS = false; else GL_DUP = false;
   const again = gql(build());
   if (again.json && again.json.data) {
-    head.unavailable.push('st');
+    if (widget) head.unavailable.push('st');
+    else head.notes.push('this server has no duplicate link on a work item, so a canceled st is never told a duplicate here');
     return again;
   }
   GL_STATUS = true;
+  GL_DUP = true;
   return r;
 };
 const wide = () => {
