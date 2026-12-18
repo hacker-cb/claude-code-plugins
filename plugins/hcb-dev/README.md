@@ -81,7 +81,8 @@ form: you paste every one of them yourself.
   takes, the shape of the issue body, and the three moments worth consulting open
   issues at. Classification against the
   mechanism you adopted, else against what the repository itself defines and
-  uses, is `references/classification.md`; when each label is written, `references/label-lifecycle.md`.
+  uses, is `references/classification.md`; when each label is written, `references/label-lifecycle.md`;
+  when a status, `references/status-lifecycle.md`.
   Asked whether one issue still holds, it rules it by
   `references/issue-currency.md`'s four verdicts; a whole slice is `backlog-survey`'s. An issue
   that waits on another carries the forge's own dependency link — or, where the forge has none, a
@@ -93,8 +94,10 @@ form: you paste every one of them yourself.
   [`skills/label-taxonomy/scripts/labels.mjs`](skills/label-taxonomy/scripts/labels.mjs), a set
   proposed from `references/label-model.md` and approved as a file, every carrier classified in
   batches with the doubtful ones read twice, the exact plan checked and approved, then renames,
-  creates, edits, relabels and deletions written in that order — each read back, recorded in a
-  journal a later run resumes from — and verified against a fresh read. Labelling one issue or one
+  creates, edits, native statuses, relabels and deletions written in that order — each read back,
+  recorded in a journal a later run resumes from — and verified against a fresh read. A family of
+  labels meaning a stage of work moves to the forge's native statuses where it offers them, each
+  issue into the status its label meant through `scripts/issue-status.mjs`. Labelling one issue or one
   change request as it is filed or closed stays `issue-tracking`'s.
 - **`findings-pass`** — `/hcb-dev:findings-pass`
   The pass that rules a run's findings cold and together, once the work is done: every
@@ -228,7 +231,8 @@ work is **done** — not how the ask is worded.
   (`references/issue-currency.md` gives the one form), and verified against the
   code, not against the tracker: each issue ruled current, stale, needing a
   rewrite or unverifiable, with the coordinate that shows it. Reports
-  tiers of importance beside the priority the tracker declares, the dependency
+  tiers of importance beside the priority the tracker declares — an issue someone already works on,
+  by its native status, kept out of the ready ones — the dependency
   graph and critical path, parallel lanes per
   `references/wave-planning.md`, and one recommendation for what to take next.
   A verdict past current on an issue its lanes hold is written beside that
@@ -322,8 +326,9 @@ the plan stages them.
 - **`wave-refresh`** — `/hcb-dev:wave-refresh`
   What can start right now, recomputed rather than recalled: pin and refresh the
   base and read every fact through that ref rather than through a working tree,
-  measure the ground that is occupied from three sources at once (the rows of
-  every epic's waves and of the record's standalone orders, the live registry, the files every open change request touches, each
+  measure the ground that is occupied from four sources at once (the rows of
+  every epic's waves and of the record's standalone orders, the live registry, the files every open change request touches,
+  the issues the forge shows in progress, each
   list checked against its own count) and read a zone they disagree about the
   safer way, take the delta in both its halves — what landed since the last pin,
   and what the tracker did since the moment that reading read it, links included:
@@ -358,7 +363,8 @@ the plan stages them.
   report that precedes the build, the status milestones and the return
   protocol. Pins one base for the batches sent out together and again at each step
   of a staged wave, reports held
-  batches instead of sending them out, and withdraws chips the plan obsoleted.
+  batches instead of sending them out, withdraws chips the plan obsoleted, and puts each issue a
+  batch takes into Todo before it goes out (`references/status-lifecycle.md`).
   A chip's click stays with you, a launch follows your word on the wave; how
   many batches go out at once is the plan's launch order. The launch reaches you as a wave report, led by whatever the preflight
   had to correct in the layout you approved.
@@ -366,8 +372,8 @@ the plan stages them.
   The receiving side of a batch or a standalone order, governing the engagement around the build: wear the title
   the order's first line carries, re-verify the order's premises before anything
   rests on them, report the scope it found — and the model, effort and
-  configuration it runs at — to the master before the first write,
-  route "agree first" forks there before building, push statuses with their
+  configuration it runs at — to the master before the first write, move its issues to In progress
+  once that report is sent, route "agree first" forks there before building, push statuses with their
   coordinates at the named milestones, finish a landing even where
   another session took it, and close with the return —
   staying engaged until the master accepts. The building itself runs through
@@ -378,7 +384,8 @@ the plan stages them.
 - **`status`** — `/hcb-dev:status`
   Where the work stands right now, read again rather than recalled, in whichever
   role the session holds: for a master, its project — the master's record first,
-  then every epic the record lists with its open waves and batches, grouped by
+  then every epic the record lists with its open waves and batches — each batch's issues with
+  their native status — grouped by
   epic, then the standalone orders it has out; one batch of a wave, or one
   standalone order of a master — its row in the record and its return; or a run
   and its slices on its own — and, given an epic number, that epic's state from any
@@ -480,7 +487,7 @@ name stands for.
   and on which side. The local half and the published half fail separately and are
   answered separately; it reads and judges, and deletes nothing.
 - [`scripts/branch-publish.mjs`](scripts/branch-publish.mjs) — the name a branch ships
-  under, put on the remote, and the names it used to carry taken off it. **One of the four scripts
+  under, put on the remote, and the names it used to carry taken off it. **One of the five scripts
   here that act**, because the order of its three steps is the hazard: a rename is refused
   where a request pins the name, the publish is unconditional, and a name comes off the
   remote only after the new one is up. What each push did is read off the remote rather
@@ -503,6 +510,16 @@ name stands for.
   in a JSON body — never on a command line, never through a CLI flag that splits them on commas.
   It refuses a name the repository's set does not hold, since a forge would create it, and says
   from the carrier read back whether the write landed.
+- [`scripts/issue-status.mjs`](scripts/issue-status.mjs) — an issue's native status on either
+  forge: the statuses the repository offers, each under one key of six, and the one the issue
+  stands in — unread, unsupported and no status told apart, each status saying whether it is the
+  one GitLab gives an item by itself — and, asked, **another that acts**:
+  sets one by key or by name and says from the issue read back whether it landed. A key picks the
+  status the forge singles out in its category, else the one carrying that key's name in the
+  forge's own default set, and refuses where neither holds — never by position; it never moves an
+  issue back across the open ones, nor rewrites a close, unless `--back` says so; a name is written
+  as named, and only where the issue and the status still stand as the caller read them when it
+  says so (`--expect`, `--as`).
 - [`scripts/epics.mjs`](scripts/epics.mjs) — which epics are open: every issue carrying
   the `epic` label, across every owner the account reaches — its own by default, any
   author's under owners named, or any author's in the one repository `--repo` names, closed
@@ -519,7 +536,7 @@ name stands for.
   named in full; `--since` reads the slice again against an earlier reading of it and says
   what entered, left, was edited or moved a link — each edge once, the forge's own count of
   link events beside it as a cross-check. `--skip-label` leaves an epic's own structure
-  out of the slice it reads.
+  out of the slice it reads. Each line carries the issue's native status where the server has one.
 
 - [`scripts/review-round.mjs`](scripts/review-round.mjs) — the one writer of a round's work
   directory, outside the repository: candidates, groups and verdicts go in only through it,
@@ -670,16 +687,23 @@ the run to ask the user.
   or a change request gets classified — the roles in three layers (goal, outcome,
   queue) and how many of each a leaf, a parent and a request carry, against the
   mechanism the user adopted, else against what the repository itself defines and
-  actually uses — and what to do with one classified outside it. Read wherever an
+  actually uses, a stage of work giving way to native statuses where the forge offers
+  them — and what to do with one classified outside it. Read wherever an
   issue is classified or a backlog is read by what its tracker declares.
 - [`references/label-model.md`](references/label-model.md) — the families this
-  plugin proposes, their colours and description form, where their values come
+  plugin proposes — none for a stage of work where the forge offers native
+  statuses —, their colours and description form, where their values come
   from, and how a label is renamed or deleted. Read wherever a label set is
   proposed or a label leaves one.
 - [`references/label-lifecycle.md`](references/label-lifecycle.md) — when each label
   on an issue or a change request is written, from what, and on which authority:
   filing, taking up, opening a request, re-deriving it before the merge, and
   aligning an issue at its close. Read by whatever does any of those.
+- [`references/status-lifecycle.md`](references/status-lifecycle.md) — when the plugin writes an
+  issue's native status and on which authority: Todo when the master takes the work, In progress
+  when a batch or order starts it, a close as not planned or a duplicate through the status — never
+  In review or Done, which the forge sets, and never a status moved back — and what a status read
+  says. Read by whatever takes, starts, closes or surveys work.
 - [`references/findings.md`](references/findings.md) — how a finding is rated,
   whether it is fixed in the work that found it, whether it is work put off and so
   worth a tracker entry at all, and the closed list of outcomes one can end in. Read wherever a

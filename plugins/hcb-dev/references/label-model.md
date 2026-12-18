@@ -52,7 +52,9 @@ Only where a role has no vocabulary and the work in hand needs it.
 
 1. **Strike off what the platform already carries** — the native fields the repository runs a
    role in, and anything the tracker models as a field of its own: assignee, milestone or
-   iteration, open/closed state and its reason.
+   iteration, open/closed state and its reason, and the stage of work wherever the forge offers
+   native statuses (`classification.md`). No family above carries a stage: where the forge offers
+   none, a stage family is proposed only where the user asks for one.
 2. **Propose only the roles the work needs**, in order: the kind of work, the component it lands
    in, then a parked reason, a concern or a resource where one is true. A priority family only
    where the user asks for one.
@@ -65,7 +67,8 @@ Only where a role has no vocabulary and the work in hand needs it.
 5. **Create it in the forge's own spelling** — six hex digits, bare on GitHub and `#`-led on
    GitLab, and always explicit: an omitted colour is chosen at random.
 
-Never create a label that duplicates a native field the repository runs that role in, a variant
+Never create a label that duplicates a native field the repository runs that role in or the native
+status the forge offers, a variant
 spelling of one the forge's own tooling matches by exact string, a component that neither exists
 nor has a milestone, or anything as a side effect of applying a label.
 
@@ -82,6 +85,9 @@ Only on the user's explicit word, naming the labels:
 - **Rename rather than delete and create** — what a rename carries is `forge-behaviour.md`'s.
 - **Delete last**, and only a label no carrier holds beyond the ones the approved plan relabels;
   a carrier found outside the plan stops the deletion.
+- **A stage label leaving for a native status** comes off an issue only once that issue stands
+  in the status the label meant or further on — a closed issue past every stage; a change request
+  holding one loses it with nothing in its place, the plan saying so.
 - **A label a GitLab group passes down** is the group's: a rename or deletion from the project is
   refused. The plugin's own `epic`, `wave` and `master` are [`epic-structure.md`](epic-structure.md)'s.
 - **Read back** the set and the carriers once written.

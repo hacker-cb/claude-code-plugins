@@ -1,0 +1,181 @@
+{
+ "snapshot": {
+  "forge": "gh",
+  "host": "forge.example",
+  "path": "team/app",
+  "defaultBranch": "main",
+  "complete": true,
+  "set": [
+   {
+    "name": "status: todo",
+    "id": 1,
+    "color": "ededed",
+    "description": "",
+    "archived": false,
+    "inherited": false
+   },
+   {
+    "name": "status: in review",
+    "id": 2,
+    "color": "ededed",
+    "description": "",
+    "archived": false,
+    "inherited": false
+   },
+   {
+    "name": "status: done",
+    "id": 3,
+    "color": "ededed",
+    "description": "",
+    "archived": false,
+    "inherited": false
+   },
+   {
+    "name": "type:bug",
+    "id": 4,
+    "color": "ededed",
+    "description": "",
+    "archived": false,
+    "inherited": false
+   }
+  ],
+  "issues": [
+   {
+    "number": 4,
+    "id": null,
+    "state": "open",
+    "reason": null,
+    "bot": false,
+    "labels": [
+     "status: todo"
+    ],
+    "children": 0,
+    "parent": false,
+    "type": null,
+    "closedBy": [],
+    "status": {
+     "name": "In review",
+     "key": "started"
+    }
+   }
+  ],
+  "requests": [],
+  "discussions": [],
+  "statuses": [
+   {
+    "name": "Backlog",
+    "key": "backlog",
+    "state": "open"
+   },
+   {
+    "name": "Todo",
+    "key": "planned",
+    "state": "open"
+   },
+   {
+    "name": "In review",
+    "key": "started",
+    "state": "open"
+   },
+   {
+    "name": "Done",
+    "key": "completed",
+    "state": "closed"
+   }
+  ],
+  "statusRead": {
+   "read": true,
+   "supported": true,
+   "count": 4,
+   "reason": null
+  },
+  "unavailable": []
+ },
+ "state": {
+  "set": [
+   {
+    "name": "status: todo",
+    "id": 1,
+    "color": "ededed",
+    "description": ""
+   },
+   {
+    "name": "status: in review",
+    "id": 2,
+    "color": "ededed",
+    "description": ""
+   },
+   {
+    "name": "status: done",
+    "id": 3,
+    "color": "ededed",
+    "description": ""
+   },
+   {
+    "name": "type:bug",
+    "id": 4,
+    "color": "ededed",
+    "description": ""
+   }
+  ],
+  "carriers": {
+   "issue 4": [
+    "status: todo"
+   ]
+  },
+  "statuses": [
+   {
+    "id": "PS_1",
+    "name": "Backlog",
+    "key": "backlog",
+    "state": "open"
+   },
+   {
+    "id": "PS_2",
+    "name": "Todo",
+    "key": "planned",
+    "state": "open"
+   },
+   {
+    "id": "PS_3",
+    "name": "In review",
+    "key": "started",
+    "state": "open"
+   },
+   {
+    "id": "PS_4",
+    "name": "Done",
+    "key": "completed",
+    "state": "closed"
+   }
+  ],
+  "status": {
+   "issue 4": "In review"
+  },
+  "status_move": {
+   "issue": "issue 4",
+   "at": 2,
+   "to": "Backlog"
+  }
+ },
+ "plan": {
+  "status": [],
+  "relabel": [
+   {
+    "kind": "issue",
+    "number": 4,
+    "add": [],
+    "remove": [
+     "status: todo"
+    ]
+   }
+  ],
+  "delete": [],
+  "stages": [
+   {
+    "label": "status: todo",
+    "name": "Todo"
+   }
+  ]
+ }
+}

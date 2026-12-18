@@ -63,6 +63,7 @@ reference is large enough to crowd out the context you needed it for.
 | issue hierarchy | sub-issues, one parent per issue | work items — epic → issue → task |
 | issue dependencies | issue dependencies: *blocked by* / *blocking* | linked issues: *blocks* / *is blocked by* |
 | issue classification | issue types, defined per organization | work item types |
+| where an issue stands | issue statuses, each in a category: `backlog`, `planned`, `started`, `completed`, `not_planned`, `duplicate` | work item statuses, each in a category: `TRIAGE`, `TO_DO`, `IN_PROGRESS`, `DONE`, `CANCELED` |
 | time-boxing | milestones | milestones, iterations |
 
 The issue rows are where the two stop lining up: GitHub keeps hierarchy and
@@ -77,8 +78,8 @@ implies one mechanism per forge will be wrong on both.
 | the request itself | [REST](https://docs.github.com/en/rest/pulls/pulls.md) | [REST](https://docs.gitlab.com/api/merge_requests/index.md) |
 | review comments | [reviews](https://docs.github.com/en/rest/pulls/reviews.md), [comments](https://docs.github.com/en/rest/pulls/comments.md) | [discussions REST](https://docs.gitlab.com/api/discussions/index.md) |
 | what a gate can demand | [the rules a ruleset can carry](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets.md), [rules REST](https://docs.github.com/en/rest/repos/rules.md) | [approval rules](https://docs.gitlab.com/user/project/merge_requests/approvals/index.md), [protected branches](https://docs.gitlab.com/user/project/repository/branches/protected/index.md), [REST](https://docs.gitlab.com/api/protected_branches/index.md) |
-| the automated reviewer | [Copilot code review](https://docs.github.com/en/copilot/concepts/agents/code-review.md) | [Duo Code Review](https://docs.gitlab.com/user/gitlab_duo/code_review/index.md) |
-| a reply to the automated reviewer's comment | [not seen by it, and never answered](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/request-a-code-review/use-code-review.md) | answered where it mentions `@GitLabDuo` — [a follow-up question in the thread](https://docs.gitlab.com/user/gitlab_duo/code_review/index.md) |
+| the automated reviewer | [Copilot code review](https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/code-review.md) | [Duo Code Review](https://docs.gitlab.com/user/gitlab_duo/code_review/index.md) |
+| a reply to the automated reviewer's comment | [not seen by it, and never answered](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-code-review.md) | answered where it mentions `@GitLabDuo` — [a follow-up question in the thread](https://docs.gitlab.com/user/gitlab_duo/code_review/index.md) |
 | the reviewer's handle written into the conversation | `@copilot` [starts the cloud agent](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-on-github.md) on any pull request, from anyone with write access, and it pushes commits to the branch | `@GitLabDuo` answers in the thread and changes nothing |
 
 ## Issues: what each CLI reads and writes
@@ -98,12 +99,13 @@ what REST does not.
 | write dependencies | `gh issue create --blocked-by`, `--blocking`; `gh issue edit --add-blocked-by`, `--remove-blocked-by`, `--add-blocking`, `--remove-blocking` | `glab issue create`, then `glab api` against issue links — not `--linked-issues --link-type` at creation (`forge-behaviour.md`) |
 | write the native type | `gh issue create --type`; `gh issue edit --type`, `--remove-type` | none — `glab api` |
 | write the milestone | `-m` on create and edit, `--remove-milestone` | `-m` on `glab issue create` and `glab issue update` |
+| read and write the native status | the plugin's [`../scripts/issue-status.mjs`](../scripts/issue-status.mjs) — `gh` carries no status flag or JSON field, so it goes through `gh api`: REST `status` on an issue and `status` when creating or updating one, `repos/{owner}/{repo}/planning-statuses`; GraphQL `Issue.status`, `Repository.planningStatuses`, `setIssueStatus` | the same script — `glab` carries none, so `glab api graphql`: the work item's `STATUS` widget, the type's `allowedStatuses`, `workItemUpdate` with `statusWidget` |
 | an issue's or a change request's labels | the plugin's `label-write.mjs` ([`label-lifecycle.md`](label-lifecycle.md)) — `--label`, `--add-label` and `--remove-label` split a name on its commas | the same — `--label` and `--unlabel` split it too |
 | writing labels by name, from a script | `repos/{owner}/{repo}/issues/<n>/labels` — POST a JSON body `{"labels": […]}`, DELETE `…/labels/<name>` URL-encoded; a pull request is an issue here | PUT `projects/<id>/issues/<n>` or `…/merge_requests/<n>`, a JSON body with `add_labels` and `remove_labels`, each comma-separated |
 | the label set — every name read in, never pasted (`label-lifecycle.md`) | `gh label create`; `gh label edit <name> --name` (a rename), `--color`, `--description`; `gh label delete <name> --yes` | `glab label create`; `glab label edit --label-id <id> --new-name`, `--color`, `--description`; `glab label delete <name>` |
-| close as a duplicate | `gh issue close --reason duplicate --duplicate-of <n>` — closing is the only route, the schema has no mutation that marks a duplicate on its own | none — `glab issue close` takes no reason |
+| close as a duplicate | `gh issue close --reason duplicate --duplicate-of <n or URL>`, or the duplicate status with its original (`setIssueStatus` takes `duplicateIssueId`) | none — `glab issue close` takes no reason, and a status marks no duplicate |
 | the CLI build it needs | `gh` 2.94.0 for every hierarchy, dependency and type field and flag; 2.88.0 for `--duplicate-of`; 2.73.0 for `closedByPullRequestsReferences`; 2.48.0 for `gh api --slurp` | `glab` 1.64.0 for a working `glab api graphql`; 1.77.0 for `glab milestone list --include-ancestors` |
-| the server it needs | GHES 3.17 for types, `parent` and `subIssues`; 3.19 for `blockedBy`, `blocking`, `issueDependenciesSummary` and the dependencies REST; the sub-issues REST is absent on GHES through 3.22 | the tier: `relates_to` on Free; `blocks` / `is_blocked_by`, epics, iterations and weight on Premium and up |
+| the server it needs | GHES 3.17 for types, `parent` and `subIssues`; 3.19 for `blockedBy`, `blocking`, `issueDependenciesSummary` and the dependencies REST; the sub-issues REST is absent on GHES through 3.22; statuses are a public preview of GitHub.com | the tier: `relates_to` on Free; `blocks` / `is_blocked_by`, epics, iterations, weight and statuses on Premium and up — statuses from 18.2 |
 
 What a write does beyond its flag, and the cost and the silent failures of these
 reads, are `forge-behaviour.md`'s.
@@ -116,6 +118,7 @@ reads, are `forge-behaviour.md`'s.
 | dependencies | [issue dependencies REST](https://docs.github.com/en/rest/issues/issue-dependencies.md) | [linked issues](https://docs.gitlab.com/user/project/issues/related_issues/index.md), [issue links REST](https://docs.gitlab.com/api/issue_links/index.md) |
 | labels | [labels REST](https://docs.github.com/en/rest/issues/labels.md) — a description of 100 characters or fewer; [managing labels](https://docs.github.com/en/issues/using-labels-and-milestones-to-track-work/managing-labels.md) — one set for issues and pull requests, a deleted label gone from both | [labels REST](https://docs.gitlab.com/api/labels/index.md); [scoped labels](https://docs.gitlab.com/user/project/labels/index.md) |
 | time-boxing | [milestones REST](https://docs.github.com/en/rest/issues/milestones.md) | [milestones REST](https://docs.gitlab.com/api/milestones/index.md) |
+| statuses | [about issue statuses](https://docs.github.com/en/issues/tracking-your-work-with-issues/learning-about-issues/about-issue-statuses.md) — its table the default set by key: Backlog, Todo, In progress and In review, Done, Not planned, Duplicate; [planning statuses REST](https://docs.github.com/en/rest/repos/planning-statuses.md) — `404` where the repository has none | [status](https://docs.gitlab.com/user/work_items/status/index.md) — configured on the top-level group, GraphQL only; its default statuses To do, In progress, Done, Won't do, Duplicate |
 | the schema, where REST falls short | [issues](https://docs.github.com/en/graphql/reference/issues.md) | [GraphQL](https://docs.gitlab.com/api/graphql/index.md) |
 
 ## Closing an issue from a change request

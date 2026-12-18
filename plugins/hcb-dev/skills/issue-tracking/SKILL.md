@@ -45,12 +45,11 @@ Closed ones too — a finding already decided against must not return under a ne
 number, with the decision left behind on the old one.
 
 Both answer a page, and a cap they do not announce
-([`../../references/forge-behaviour.md`](../../references/forge-behaviour.md)) — a
-search that silently ends at the first page reads as "nothing covers this". Read
-on past a full page, and narrow the terms of a search that came back at its cap.
-Each hit arrives with its state, and on GitHub its state reason, in that same
-call; what closed a closed one, which the table below turns on, is read for that
-hit alone.
+([`../../references/forge-behaviour.md`](../../references/forge-behaviour.md)) — a search that
+silently ends at the first page reads as "nothing covers this". Read on past a full page, and
+narrow the terms of a search that came back at its cap. Each hit arrives with its state, and on
+GitHub its state reason, in that same call; what closed a closed one, which the table below turns
+on, is read for that hit alone.
 
 ```bash
 # GitHub — --state all, or gh adds state:open itself; 1 000 hits is the cap, not a total
@@ -61,10 +60,9 @@ HITS="$(glab issue list -A -P 100 -p <page> --search "<terms>" --output json)" \
   && jq -c '.[] | {iid, title, state, web_url}' <<<"$HITS"   # captured: jq alone exits 0 on nothing
 ```
 
-Three outcomes — **covered** → cite it and open nothing; **covered, but the
-finding adds something** (new facts, wider scope, a changed trigger) → update it;
-**not covered** → open one. The first two are for an open issue; a closed one goes
-by the table below.
+Three outcomes — **covered** → cite it and open nothing; **covered, but the finding adds something**
+(new facts, wider scope, a changed trigger) → update it; **not covered** → open one. The first two
+are for an open issue; a closed one goes by the table below.
 
 ## What a closed issue takes
 
@@ -123,7 +121,7 @@ where the forge carries none is [`../../references/issue-links.md`](../../refere
   find into the conversation; issues carry prior decisions and deferred scope.
 - **When asked what to pick up** — surface the candidates with reasoning instead
   of choosing one. An issue whose parked reason still holds, or that an open blocker
-  holds, is waiting, not ready. This is the single-pick question; a whole slice is
+  holds, is waiting, not ready; one keyed `started` is someone's already (`status-lifecycle.md`). This is the single-pick question; a whole slice is
   `hcb-dev:backlog-survey`.
 
 ## Is it still true?
@@ -141,30 +139,32 @@ Where a bare `#N` would not autolink — documentation, code comments, anything 
 outside its own issue or change request — write `[#N](<url>)`.
 
 The closing keyword goes into the change request body per
-[`../../references/merge-message.md`](../../references/merge-message.md), and closes
-the issue **only where the forge acts on it** (`../../references/forge-docs.md`).
-Where it will not, and wherever the work completes with no change request at all,
-close or link the issue explicitly once the work lands, with the user's go-ahead —
-the close carrying what settled it, which the table above reads back, and the labels
-an issue takes at close (`label-lifecycle.md`):
+[`../../references/merge-message.md`](../../references/merge-message.md), and closes the issue
+**only where the forge acts on it** (`../../references/forge-docs.md`).
+Where it will not, and wherever the work completes with no change request at all, close or link
+the issue explicitly once the work lands, on the user's go-ahead — carrying what settled it, which
+the table above reads back, and the labels it takes at close (`label-lifecycle.md`); not planned or
+a duplicate closes through its status ([`../../references/status-lifecycle.md`](../../references/status-lifecycle.md)):
 
 ```bash
-# The comment goes from a file: inline in quotes, the shell runs the backquotes it holds.
-# GitHub — completed | not planned; a duplicate: --reason duplicate --duplicate-of <m>
-gh issue comment <n> --body-file "<file>" && gh issue close <n> --reason "<reason>"
-# GitLab — the close takes no reason, so the comment carries it; -F reads the file, -f not
-glab api "projects/<project>/issues/<n>/notes" -F body=@"<file>" && glab issue close <n>
-# Either: its labels at close — the parked reason off, the settling change's reading on
-node "${CLAUDE_PLUGIN_ROOT}/scripts/label-write.mjs" --number <n> --kind issue --forge <gh|glab> \
+# The comment goes from a file: inline in quotes, the shell runs the backquotes it holds. Nothing
+# below runs unless it posted. Not planned or a duplicate: its status next, by that file's command.
+gh issue comment <n> --body-file "<file>"                          # GitHub
+glab api "projects/<project>/issues/<n>/notes" -F body=@"<file>"   # GitLab: -F reads the file, -f not
+# Still open: GitHub completed | not planned; a duplicate --reason duplicate --duplicate-of <n or URL>
+gh issue close <n> --reason "<reason>"
+glab issue close <n>                    # GitLab takes no reason: the comment carries it
+# Its labels at close only once it reads closed, by that close or its status; open or unread, none
+CLOSED=$(gh issue view <n> --json state --jq '.state == "CLOSED"')               # GitHub
+CLOSED=$(glab issue view <n> --output json | jq '.state == "closed"')            # GitLab
+[ "$CLOSED" = true ] && node "${CLAUDE_PLUGIN_ROOT}/scripts/label-write.mjs" --number <n> --kind issue --forge <gh|glab> \
   --remove "<file: its parked reason>" [--add "<file: the reading>"] | jq -e '., .wrote == true'
 ```
 
-In a set, each child
-closes as its slice lands on its parent branch. The issue the whole set settles
-closes with the change request that integrates the set
-([`../../references/slice-completion.md`](../../references/slice-completion.md)),
-never with the last slice to land. A follow-up the
-work raised is opened in the same effort, on the answer below.
+In a set, each child closes as its slice lands on its parent branch. The issue the whole set
+settles closes with the change request that integrates the set
+([`../../references/slice-completion.md`](../../references/slice-completion.md)), never with the
+last slice to land. A follow-up the work raised is opened in the same effort, on the answer below.
 
 ## Only the authorized answer writes to the tracker
 
@@ -174,7 +174,7 @@ addressee named for its forks is not that, and an order naming none leaves the u
 updating anything waits for it, every time. **A standing instruction to work autonomously is not
 that answer** — it authorizes the work, not the tracker — and an approval covers the batch it
 was given for, never what turns up afterwards. The label writes `label-lifecycle.md`'s
-authority table names ride on another answer instead.
+authority table names ride on another answer instead, as do the status writes `status-lifecycle.md` names.
 
 **The answer takes the form the person gives it**, and three forms answer: agreement with what
 was recommended; a bar — "file the important ones" — settling every candidate of that pass which

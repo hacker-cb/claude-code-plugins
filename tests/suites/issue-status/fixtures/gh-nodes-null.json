@@ -1,0 +1,42 @@
+{
+ "gh_probe": "yes",
+ "graphql": [
+  {
+   "has": "planningStatuses",
+   "out": {
+    "data": {
+     "rateLimit": {
+      "cost": 1,
+      "remaining": 1
+     },
+     "repository": {
+      "planningStatuses": {
+       "totalCount": 8,
+       "pageInfo": {
+        "hasNextPage": false
+       },
+       "nodes": null
+      },
+      "issue": {
+       "id": "I_5",
+       "number": 5,
+       "state": "OPEN",
+       "stateReason": null,
+       "viewerCanSetStatus": true,
+       "status": {
+        "id": "S_BACKLOG",
+        "name": "Backlog",
+        "category": {
+         "key": "backlog",
+         "name": "Backlog",
+         "state": "OPEN"
+        }
+       },
+       "duplicateOf": null
+      }
+     }
+    }
+   }
+  }
+ ]
+}

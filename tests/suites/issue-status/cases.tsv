@@ -1,0 +1,91 @@
+# fixture	args	want	expect	note
+-	--set started	2	a status is set on an issue	a write names the issue it writes to
+-	--number 5 --set started-ish	2	--set takes a key	a key is one of six words, and a name goes through --set-name instead
+-	--number 5 --set started --set-name Todo	2	give one	a key and a name at once would ask for two statuses
+-	--number 5 --set-name Todo --back	2	--back goes with --set	a named status is written wherever the issue stands, so --back has nothing to allow
+-	--number 5 --duplicate-of 7	2	goes with the duplicate status	an original with nothing being set is no ask
+-	--number 5 --set duplicate	2	takes --duplicate-of	a duplicate without its original is refused before any call
+-	--number 5 --set started --duplicate-of 7	2	goes with --set duplicate	an original beside another key is a contradiction
+-	--number 5 --set duplicate --duplicate-of 5	2	no duplicate of itself	an issue cannot be its own original
+-	--number 0	2	--number takes an issue number	a number reaches the query, so anything else is refused first
+-	--repo team/app	2	--repo takes --forge	a path alone answers on whichever forge holds one of that name
+-	--status 5	2	unknown argument	an argument nobody reads is refused, never ignored
+both-answer	-	0	"read": false|both forges answer	a mirror answering on the other forge is an ambiguity, not a race the first one wins
+gh-list	-	0	"supported": true|"issue": null|"name": "Draft"|"key": "backlog"|"name": "Duplicate"|"key": "duplicate"|"state": "closed"	without a number the repository's statuses come back, each with its key and the state its category leaves an issue in
+gh-list	-	0	"isDefault": null|NOT:"isDefault": true|NOT:"isDefault": false	GitHub names no default status, so every status says null rather than a guess
+gh-read	--number 5	0	"read": true|"supported": true|"name": "Backlog"|"key": "backlog"|"set": null|"wrote": false|NOT:"id"	an issue's status reads with its key, and no forge id travels to the reader
+gh-read-none	--number 5	0	"supported": true|"status": null|"reason": null	an old issue with no status is read whole: no status, apart from unread and from unsupported
+gh-no-schema	--number 5	0	"read": true|"supported": false|carries no issue statuses	a server whose schema lacks the status fields answers unsupported, not a failed read
+gh-other-schema	--number 5	0	"read": false|"supported": null|duplicateOf	a schema error about a field that is not a status's is a failed read, never taken for a server without statuses
+gh-none-offered	--number 5	0	"read": true|"supported": false|offers no issue statuses	a repository listing no statuses — a preview switched off — is unsupported, not an issue without one
+gh-unread	--number 5	0	"read": false|"supported": null|"statuses": null|Bad Gateway	a call that failed is unread, which is neither unsupported nor no status
+gh-not-found	--number 5	0	"read": false|there is no issue 5 here	a number that is no issue — a pull request's among them — is named, not read as an issue without a status
+gh-start	--number 5 --set started	0	"chosen": "In progress"|"others": [|"In review"|"result": "written"|"wrote": true|"after": {|"name": "In progress"|NOT:landed, though	of two started statuses with no category-named one, the one carrying its name in GitHub's default set is written and the other is named
+gh-backlog	--number 5 --set backlog	0	"chosen": "Backlog"|"Draft"|"result": "written"|"reason": null	the status named as its category wins over the first one listed
+gh-ahead	--number 5 --set planned	0	"result": "ahead"|"wrote": false|In review|--back moves it back	a key never moves an issue back across the open categories, and nothing is sent
+gh-ahead	--number 5 --set started	0	"result": "already"|"chosen": "In review"|"wrote": false	an issue already in the category asked is left in the status it holds there
+gh-back	--number 5 --set planned --back	0	"chosen": "Todo"|"result": "written"|"wrote": true|"reason": null	--back is the one way a key moves an issue back
+gh-closed-none	--number 5 --set started	0	"result": "ahead"|closed	a closed issue with no status stands past every open category: a key does not reopen it
+gh-name-back	--number 5 --set-name Todo	0	"by": "name"|"chosen": "Todo"|"result": "written"|"reason": null	a status named is written wherever the issue stands — the caller named it
+gh-name-back	--number 5 --set-name todo	0	"chosen": "Todo"|"result": "written"|"reason": null	a name matches whatever its case where only one status answers to it
+gh-read	--number 5 --set-name Blocked	0	"result": "refused"|no status named 'Blocked'|"wrote": false	a name the repository does not offer is refused, never created
+gh-read	--number 5 --set-name Backlog	0	"result": "already"	a status the issue holds already is not written again
+gh-dup	--number 5 --set duplicate --duplicate-of 7	0	"chosen": "Duplicate"|"result": "written"|"duplicateOf": "#7"|"notes": []|"reason": null	a duplicate is written with its original's id, and reads back closed as a duplicate of it
+gh-dup-missing	--number 5 --set duplicate --duplicate-of 7	0	"result": "refused"|no issue 7 here	an original that is not there refuses the write instead of marking a duplicate of nothing
+gh-read	--number 5 --set-name Todo --duplicate-of 7	0	"result": "refused"|not a duplicate status	an original beside a named status that marks no duplicate is refused
+gh-cannot-set	--number 5 --set started	0	"result": "refused"|may not set	a token the forge says cannot set the status is refused before anything is sent
+gh-refused	--number 5 --set started	0	"result": "refused"|"wrote": false|Resource not accessible	a write the forge refused, the issue unchanged, is refused — not uncertain
+gh-unanswered	--number 5 --set started	0	"result": "uncertain"|"wrote": null|may land yet	a write with no answer may land later, so it is not reported refused
+gh-readback-lost	--number 5 --set started	0	"result": "uncertain"|"wrote": null|could not read issue 5 back	a write whose read-back failed is not reported as landed on the strength of its exit
+gh-landed-other	--number 5 --set started	0	"result": "uncertain"|"wrote": null|did not read back as written	an issue that moved, but not to the status written, is not taken for the write landing
+gh-done	--number 5 --set completed	0	"chosen": "Done"|"result": "written"|"state": "closed"|"notes": []|"reason": null	a closed category's status closes the issue, and reading back closed says nothing more
+gh-done-open	--number 5 --set completed	0	"result": "written"|reads open in Done	a closed category's status that leaves the issue open is said, not hidden
+gl-list	-	0	"forge": "glab"|"category": "triage"|"key": "backlog"|"category": "to_do"|"key": "planned"|"category": "in_progress"|"key": "started"|"category": "canceled"|"key": "not_planned"	GitLab's lower-case categories map onto the same keys as GitHub's
+gl-dup-read	--number 5	0	"key": "duplicate"|"category": "canceled"|"duplicateOf": "https://lab.example/group-level-0|group-level-11/app/-/work_items/123456"	a canceled work item that names its original reads as a duplicate — its coordinate whole, however long
+gl-cancel-read	--number 5	0	"key": "not_planned"|"duplicateOf": null	a canceled work item naming no original reads as not planned
+gl-cancel-blank	--number 5	0	"duplicateOf": null|NOT:"key": "duplicate"	a duplicate link of control characters and blanks alone names no original, so the canceled status is not planned — the rule issue-slice reads it by
+gl-no-def	--number 5	0	"supported": true|"key": "backlog"|its type lists none	a work item carrying a status reads it, even where its type lists no status it may take — which is said
+gl-default	--number 5	0	"name": "Opened by the forge"|"isDefault": true|BEFORE:"isDefault": false<<"isDefault": true	the issue's own status says whether it is its type's default — the one GitLab gives an item by itself — beside every status of the list saying the same
+gl-no-def	--number 5	0	"isDefault": null|NOT:"isDefault": true|NOT:"isDefault": false	a type that lists no statuses names no default, so whether the issue's status is one is null, not false
+gl-no-type	--number 5	0	"read": true|"supported": false|no work item statuses	a server whose schema has no status widget answers unsupported, not a failed read
+gl-start	--number 5 --set started	0	"result": "refused"|"wrote": false|"chosen": null|"Building"|"Designing"|--set-name|NOT:"others": []	with no default in the category and none carrying GitLab's default name, position decides nothing: refused, the candidates named, nothing sent
+gl-done	--number 5 --set completed	0	"chosen": "Finished"|"Shipped"|"result": "written"|"reason": null	the work item type's default closed status wins in its own category
+gl-refused	--number 5 --set started	0	"result": "refused"|Status not allowed	a refusal GitLab reports inside its mutation's payload is a refusal
+gl-cancel-read	--number 5 --set duplicate --duplicate-of 7	0	"result": "unsupported"|marks no duplicate through a status|"wrote": false	GitLab takes no duplicate link through a status, so the ask is unsupported and nothing is sent
+gl-project-null	--number 5	0	"read": false|the project was not found	a project GitLab will not show answers null with no error, which is unread and not empty
+gl-not-found	--number 5	0	"read": false|there is no issue 5 here	a number GitLab finds no work item for is named, not read as one without a status
+gl-no-widget	--number 5	0	"read": true|"supported": false|carries no status here	a work item without the status widget — a tier, or a type — is unsupported, not an issue without a status
+gh-dup-other	--number 5 --set duplicate --duplicate-of 7	0	"result": "ahead"|"wrote": false|closed in Duplicate (duplicate of #9)|--back writes over the close|NOT:"result": "already"	a duplicate of another original is closed already: the key neither rewrites its original nor answers already, and nothing is sent
+gh-dup-other	--number 5 --set duplicate --duplicate-of 7 --back	0	"result": "written"|"duplicateOf": "#7"|"reason": null	--back writes a duplicate of another original over the close, the link moved
+gh-dup-unlinked	--number 5 --set duplicate --duplicate-of 7	0	"result": "uncertain"|"wrote": null|not as a duplicate of #7	a duplicate status that reads back without its original is not reported written
+gh-gateway	--number 5 --set started	0	"result": "uncertain"|"wrote": null|may land yet	a gateway's 5xx carrying a JSON body is no verdict on the write, which may land yet
+gh-closed-backlog	--number 5 --set started	0	"result": "ahead"|ahead already: closed	a closed issue reading an open status still stands past every open category: a key does not reopen it
+gh-no-schema	--number 5 --set started	0	"result": "unsupported"|"supported": false	an ask on a server without statuses settles unsupported, apart from a read that failed
+gh-mixed-schema	--number 5	0	"read": false|duplicateOf|NOT:"supported": false	a schema error about another field beside the status ones is a failed read, never hidden behind unsupported
+gh-status-elsewhere	--number 5	0	"read": false|CheckRun	a field called status missing from another type says nothing about issue statuses
+gh-short-list	--number 5	0	"read": false|7 of the repository's 8 statuses	a status list short of its own count is not read as the whole list a key is picked from
+gh-read	--number 5 --set-name Backlog	0	"result": "already"|NOT:"others": []	a status set by name names the other statuses of its category too
+gl-dup-read	--number 5 --set not_planned	0	"result": "unsupported"|takes that link off through no status|"wrote": false	a GitLab duplicate stays one whatever canceled status is written, so not planned is not reported written
+gh-dup-other	--number 5 --set-name Duplicate --duplicate-of 7	0	"result": "written"|"duplicateOf": "#7"	a duplicate status named, with another original than the one standing, is written too, never answered already
+gh-dup-moved	--number 5 --set duplicate --duplicate-of 7 --back	0	"result": "uncertain"|"wrote": null	an original that moved, but not to the one asked, is a write that did something: uncertain, never refused
+gh-gateway-lines	--number 5 --set started	0	"result": "uncertain"|may land yet	a 5xx named anywhere in what the CLI printed, not on its last line alone, leaves the write uncertain
+gh-nodes-null	--number 5	0	"read": false|counts 8 statuses|NOT:"supported": false	a repository counting statuses it did not list is unread, never a repository without statuses
+gl-no-def	--number 5 --set backlog	0	"result": "already"	an issue already in the category asked is already there, even where its type lists no status
+gl-done-dup	--number 5 --set not_planned	0	"result": "unsupported"|"wrote": false	a GitLab item naming an original reads as a duplicate in any canceled status, whatever category it stands in now
+gl-cancel-raced	--number 5 --set not_planned	0	"result": "uncertain"|"wrote": null|it reads Won't do, but as duplicate of https://lab.example/team/app/-/work_items/3|NOT:"result": "written"	a canceled status written while a duplicate link was made reads back a duplicate, which is not the not planned asked
+gl-dup-field	--number 5	0	"read": false|duplicatedToWorkItemUrl|NOT:"supported": false	a server lacking the duplicate link alone is a failed read, not a server without statuses
+gh-closed-done	--number 5 --set not_planned	0	"result": "ahead"|"wrote": false|closed in Done (completed)|--back writes over the close	an issue closed as done is not closed again as not planned by a key: the close stands and nothing is sent
+gh-closed-done	--number 5 --set not_planned --back	0	"chosen": "Not planned"|"result": "written"|"wrote": true|NOT:landed, though	--back is the one way a key rewrites a close already made
+gh-closed-done	--number 5 --set completed	0	"result": "already"|"wrote": false	a closed issue in the closed category asked is already there, not ahead
+gh-start-custom	--number 5 --set started	0	"result": "refused"|"wrote": false|"chosen": null|2 statuses in started, and none singled out|Coding, Reviewing|--set-name|NOT:"others": []	two started statuses, none named as the category or carrying GitHub's default name: refused, the forge's order decides nothing and nothing is sent
+gh-planned-gl-name	--number 5 --set planned	0	"result": "refused"|"wrote": false|To do, Ready|NOT:"others": []	GitHub picks by its own default name alone: a status carrying GitLab's name for the key is not singled out there
+gl-review-first	--number 5 --set started	0	"chosen": "In progress"|"others": [|"In review"|"result": "written"|"wrote": true|NOT:landed, though	a namespace listing In review first, with no default in the category, gets the status carrying GitLab's default name, never the first by position
+gh-closed-started	--number 5 --set started	0	"result": "ahead"|"state": "closed"|"wrote": false|ahead already: closed|NOT:"result": "already"	a closed issue still reading the open status asked is ahead, never already: the close holds the work, and nothing is sent
+gl-no-def-closed	--number 5 --set started	0	"result": "ahead"|"state": "closed"|"wrote": false|ahead already: closed|NOT:"result": "refused"	a closed issue whose type lists no status in the category asked is ahead, not refused for the missing status
+gh-closed-done	--number 5 --set started	0	"result": "ahead"|"state": "closed"|ahead already: closed	a closed issue answers ahead to an open key whatever closed status it reads
+gh-start	--number 5 --set-name Todo --expect Todo --as planned	0	"result": "moved"|"wrote": false|stands in Backlog, not Todo as expected	a status named with what the caller read is not written where this read finds the issue elsewhere, and nothing is sent
+gh-start	--number 5 --set-name Done --expect Backlog --as planned	0	"result": "moved"|"wrote": false|Done is completed now, not planned as expected	a status named under the key the caller approved is not written where it is of another key now
+-	--number 5 --set started --expect Backlog	2	--expect and --as go with --set-name	a key decides by its own read: --expect does not go with it
+-	--number 5 --set-name Todo --as started-ish	2	--as takes a key	--as names a key of six
+gh-closed-backlog	--number 5 --set-name Todo --expect Backlog --as planned	0	"result": "moved"|"wrote": false|stands in Backlog, closed, not Backlog as expected	an issue closed since the caller read it open has moved, whatever status name it kept: nothing is sent
+gl-cancel-raced-named	--number 5 --set-name Canceled --expect Ready --as not_planned	0	"result": "uncertain"|"wrote": null|NOT:"result": "written"	a status named under --as that reads back under another key — a duplicate link made meanwhile — is not reported written

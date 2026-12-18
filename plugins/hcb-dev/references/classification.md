@@ -16,6 +16,7 @@ Setting up or reworking the whole set is `hcb-dev:label-taxonomy`'s.
 | concern | outcome | any | none | any | a property of the result across components — security among them |
 | resource | outcome | any | none | any | a budget the result changes: its use, its peak, what happens when it runs out |
 | parked reason | queue | at most one, while open | at most one, while open | none | the pending trigger that should reopen attention — a decision, an upstream release, a dependency the tracker cannot link ([`issue-links.md`](issue-links.md)). **Absence means ready to pick up**, unless an open blocker holds it |
+| stage of work | queue | at most one | at most one | none | where the work stands on its way — not yet planned, planned, under way, in review. **A native status where the forge offers them** (below); a parked reason is never a stage, and stays a label beside one |
 | priority | queue | at most one | at most one | none | how far up the queue the work is wanted, ordinal within the family. **Absence means normal** |
 
 **A label goes by what the result changes, never by what the text mentions**; in doubt, none. A
@@ -48,7 +49,11 @@ glab api --paginate "projects/<project>/labels?per_page=100"
 glab api --paginate "projects/<project>/milestones?include_ancestors=true&per_page=100"
 NEW="$(glab api "projects/<project>/issues?state=all&order_by=created_at&per_page=<n up to 100>")" \
   && jq -c '.[] | {iid, title, type, labels, milestone: .milestone.title}' <<<"$NEW"
+node "<plugin root>/scripts/issue-status.mjs"   # either forge: `supported` false is none, `read` false unread
 ```
+
+Each issue's own status is `st` on its line of the slice
+[`issue-currency.md`](issue-currency.md) reads.
 
 Map the roles onto the prefixes that set already uses, reading the descriptions and not only the
 names. Where a family is ordinal, its order comes from what the descriptions and the values mean,
@@ -80,11 +85,20 @@ issues carry it in one, or where it was adopted for them. Resolve role by role.
    inventing one silently. An available native field is not vocabulary until rung 1 adopts it; until
    then it is offered where a set is proposed (`label-model.md`) rather than applied for being there.
 
-What each forge's native type field is, and what its definitions endpoint does and does not prove,
-are `forge-behaviour.md`'s; [`forge-docs.md`](forge-docs.md) has the entry points — a GitLab type
+What each forge's native type field and native status are, and what the type's definitions
+endpoint does and does not prove, are `forge-behaviour.md`'s; [`forge-docs.md`](forge-docs.md) has the entry points — a GitLab type
 configured on the group among them, which only GraphQL carries. What this file adds: a field whose
 values nothing available can read is **not** a field the issues carry nothing in — say so and leave
 the role unresolved, rather than settle it a rung down on evidence nobody could read.
+
+**Stage of work, where the forge offers native statuses**: a label family meaning a stage gives
+way to them — `hcb-dev:label-taxonomy` proposes the move, each carrier into the status its label
+means, and the user's word on it is rung 1 adopting the field. Until that word the family stands
+where the rungs put it, and nothing proposes a new one (`label-model.md`). Where
+the forge offers none, or they are unread, the family stays. Read at rung 2, a status the forge gave
+an issue by itself — the one it opens or closes it in — names no stage. A label reads as a stage by its
+meaning alone: a parked reason, a priority or a closing reason — `wontfix`, `duplicate` — is not
+one, whatever its prefix.
 
 Reading one issue, the role is what that issue carries it in, whatever the repository runs: where
 field and label disagree the role is unresolved there — say so rather than pick one.
