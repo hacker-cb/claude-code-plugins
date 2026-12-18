@@ -8,11 +8,13 @@ an issue's labels are [`label-lifecycle.md`](label-lifecycle.md)'s. It lives out
 because the master taking work, a batch starting it and a close settling it write the same field,
 and every reader of a backlog reads it.
 
-**The plugin makes three moves and no other**: Todo when the work goes out, In progress when it
-starts, and the close of an issue no change settled. In review and Done are the forge's own, from a
-linked change request carrying a closing keyword: the plugin never writes either, and never moves a
-status back. **A status is no evidence of a landing** — what landed is read off the merge and the
-ledgers, never off a status.
+**Through the work's lifecycle the plugin makes three moves and no other**: Todo when the work goes
+out, In progress when it starts, and the close of an issue no change settled. In review and Done are
+the forge's own, from a linked change request carrying a closing keyword: the plugin never writes
+either, and never moves a status back. A stage-of-work label moved onto its status is another thing
+— `hcb-dev:label-taxonomy`'s migration, on the user's word ([`classification.md`](classification.md)).
+**A status is no evidence of a landing** — what landed is read off the merge and the ledgers, never
+off a status.
 
 ## Writing one
 
