@@ -1,0 +1,21 @@
+{
+ "gh_probe": "yes",
+ "graphql": [
+  {
+   "has": "planningStatuses",
+   "rc": 1,
+   "out": {
+    "errors": [
+     {
+      "extensions": {
+       "code": "undefinedField",
+       "typeName": "CheckRun",
+       "fieldName": "status"
+      },
+      "message": "Field 'status' doesn't exist on type 'CheckRun'"
+     }
+    ]
+   }
+  }
+ ]
+}

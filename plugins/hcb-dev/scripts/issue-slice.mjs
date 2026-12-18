@@ -433,6 +433,13 @@ const offered = (d) => {
   const ps = d.repository.planningStatuses;
   if (!ps || !ps.totalCount) head.unavailable.push('st');
 };
+// An error about that question alone is its answer, never an error of the slice.
+const aboutStatuses = (e) => Boolean(GH_PS) && e && Array.isArray(e.path) && e.path[0] === 'repository' && e.path[1] === 'planningStatuses';
+const sliceErrors = (json) => {
+  if (!Array.isArray(json.errors) || !json.errors.some(aboutStatuses)) return json;
+  if (!head.unavailable.includes('st')) head.unavailable.push('st');
+  return { ...json, errors: json.errors.filter((e) => !aboutStatuses(e)) };
+};
 // The delta's count: every link event on an issue's timeline since the moment, one connection
 // asking nothing but `filteredCount` — `totalCount` there ignores `since` and counts the whole
 // history. An event lands on both ends of its edge. Each kind is counted by both of its events,
@@ -546,12 +553,10 @@ const GL_NOTES = 'notes(filter: ONLY_COMMENTS, first: 100, after: $endCursor) { 
 // GitLab's categories on the keys GitHub's are, lower case as the API hands them back; a canceled
 // status of a work item naming its original is a duplicate.
 const GL_KEY = { triage: 'backlog', to_do: 'planned', in_progress: 'started', done: 'completed', canceled: 'not_planned' };
-let glNoStatus = 0;
-let glStRead = 0;
+const glNoStatus = new Set();
 const glSt = (widget, w) => {
   if (!GL_STATUS) return null;
-  glStRead += 1;
-  if (!widget) { glNoStatus += 1; return null; }
+  if (!widget) { glNoStatus.add(Number(w.iid)); return null; }
   const s = widget.status;
   if (!s) return null;
   const cat = String(s.category || '').toLowerCase();
@@ -731,15 +736,20 @@ const WIDE = {
   },
 };
 
-// A slice request, sent again without the status widget where the server refused it for that alone.
+// A slice request refused as a whole by the schema — no data, every error a validation code — is
+// sent once more without the status widget. Where that one comes back clean, the widget was what
+// the server could not take — an older one may know the type with another shape — and `st` is
+// unavailable; where it does not, the refusal was the slice's own and stands as it came — the slice
+// unread on it either way.
 const sliceGql = (build) => {
-  let r = gql(build());
-  const errs = cli === 'glab' && GL_STATUS && r.json && Array.isArray(r.json.errors) ? r.json.errors : [];
-  if (errs.length && errs.every((e) => e && e.extensions && ['undefinedType', 'undefinedField'].includes(e.extensions.code)
-    && (e.extensions.typeName === 'WorkItemWidgetStatus' || e.extensions.fieldName === 'duplicatedToWorkItemUrl'))) {
-    GL_STATUS = false;
+  const r = gql(build());
+  const errs = cli === 'glab' && GL_STATUS && r.json && !r.json.data && Array.isArray(r.json.errors) ? r.json.errors : [];
+  if (!errs.length || !errs.every((e) => e && e.extensions && typeof e.extensions.code === 'string')) return r;
+  GL_STATUS = false;
+  const again = gql(build());
+  if (again.json && again.json.data && !(Array.isArray(again.json.errors) && again.json.errors.length)) {
     head.unavailable.push('st');
-    r = gql(build());
+    return again;
   }
   return r;
 };
@@ -756,7 +766,7 @@ const wide = () => {
       head.reason = `page ${head.pages + 1} could not be read (${reason})`;
       break;
     }
-    const errs = messages(json);
+    const errs = messages(sliceErrors(json));
     head.errors.push(...errs);
     w.spend(json.data);
     if (cli === 'gh') offered(json.data);
@@ -932,7 +942,8 @@ const deep = () => {
     const items = w.items(json.data);
     // GitHub answers a number that is not an issue with `null` and an error naming it; that
     // one is missing, not a failure of the read. Every other error stands as one.
-    const errs = (Array.isArray(json.errors) ? json.errors : []).filter((e) => !w.miss(e, json.data));
+    const errs = (Array.isArray(json.errors) ? json.errors : []).filter((e) => !w.miss(e, json.data) && !aboutStatuses(e));
+    if ((Array.isArray(json.errors) ? json.errors : []).some(aboutStatuses) && !head.unavailable.includes('st')) head.unavailable.push('st');
     // The response as it came, the missing numbers' own errors taken out: a bare HTTP refusal
     // carries its message outside `errors`, and dropping the rest of the response drops it.
     head.errors.push(...messages({ ...json, errors: errs }));
@@ -1202,8 +1213,9 @@ else {
 }
 // A work item without the status widget says nothing about a status: its type or the tier carries
 // none. None of them carrying it is the server's answer; some of them, a note.
-if (cli === 'glab' && GL_STATUS && glNoStatus) {
-  if (glNoStatus >= glStRead) head.unavailable.push('st');
-  else head.notes.push(`${glNoStatus} of the work items read carry no status widget — their type has none here — so no st on them is no status`);
+if (cli === 'glab' && GL_STATUS && lines.length) {
+  const bare = lines.filter((l) => glNoStatus.has(l.n)).map((l) => `#${l.n}`);
+  if (bare.length === lines.length) head.unavailable.push('st');
+  else if (bare.length) head.notes.push(`${bare.join(', ')}: no status widget — the type has none here — so no st there is no status`);
 }
 finish();

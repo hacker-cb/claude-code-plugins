@@ -13,7 +13,8 @@
 //   backlog  planned  started  completed  not_planned  duplicate
 // GitHub's categories are these keys. GitLab's are mapped — TRIAGE backlog, TO_DO planned,
 // IN_PROGRESS started, DONE completed, CANCELED not_planned, or duplicate where the work item
-// names what it duplicates. A key of a closed category closes the issue.
+// names what it duplicates. A category neither maps is passed on as the forge spells it. A key of a
+// closed category closes the issue.
 //
 // `--set <key>` picks the status inside that category, and writes nothing where the issue
 // stands in that category already, or further on — the open categories run backlog, planned,
@@ -34,11 +35,11 @@
 // needed, or the forge refused before anything landed; null — a write ran and the read-back does
 // not show it, or could not be read. `set` says what was asked, the status chosen, the other
 // statuses of its category, and `result`: written; already — the issue stood there; ahead — it
-// stood further on; refused; unsupported — this forge cannot take the ask; uncertain — a write ran
+// stood further on; refused; unsupported — this server, or this forge, cannot take the ask; uncertain — a write ran
 // and its outcome did not read back. Null where the read itself failed.
 
 import { spawnSync } from 'node:child_process';
-import { dirOk, hostOk, projectPathOk, repoOk, resolveRepository, text, writeAll } from './lib/forge.mjs';
+import { coord, dirOk, hostOk, projectPathOk, repoOk, resolveRepository, text, writeAll } from './lib/forge.mjs';
 
 const usage = 'usage: node issue-status.mjs [--number <n> [--set <key> [--back] | --set-name <name>]'
   + ' [--duplicate-of <n>]] [--forge gh|glab] [--repo <path>] [--host <host>] [--repo-dir <path>]';
@@ -139,7 +140,9 @@ const gql = (query, variables) => {
   // printed decides, never the status.
   let json = null;
   try { json = JSON.parse(r.stdout || ''); } catch { json = null; }
-  if (json && typeof json === 'object') return { json, why: null, answered: true };
+  // A body that parses is still no verdict on a write where a gateway sent it: a 5xx or a timeout
+  // leaves the write free to land.
+  if (json && typeof json === 'object') return { json, why: null, answered: !timedOut && !/\bHTTP 5\d\d\b/.test(line) };
   const why = timedOut ? `${forge} timed out — that is no answer, not an empty one`
     : r.error && r.error.code === 'ENOENT' ? `${forge} is not on PATH`
       : line.startsWith(`${forge}:`) ? text(line) : text(`${forge}: ${line}`);
@@ -154,15 +157,23 @@ const errorsOf = (json) => [
 const said = (e) => text(typeof e.message === 'string' ? e.message : 'an error with no message');
 // A server without statuses refuses a query naming them as a schema error: the field or type is
 // not there. That is this server's answer, not a failed read. Any other schema error is a failed read.
-const STATUS_SCHEMA = new Set(['status', 'planningStatuses', 'viewerCanSetStatus', 'PlanningStatus', 'setIssueStatus',
-  'SetIssueStatusInput', 'WorkItemWidgetStatus', 'WorkItemWidgetDefinitionStatus', 'WorkItemStatus',
-  'WorkItemsStatusesStatusID', 'WorkItemWidgetStatusInput', 'statusWidget', 'allowedStatuses',
-  'defaultOpenStatus', 'defaultClosedStatus']);
+// Named by the type a field is missing on, so a `status` missing from some other type is no answer.
+const STATUS_TYPES = new Set(['PlanningStatus', 'PlanningStatusCategory', 'SetIssueStatusInput', 'WorkItemWidgetStatus',
+  'WorkItemWidgetDefinitionStatus', 'WorkItemStatus', 'WorkItemsStatusesStatusID', 'WorkItemWidgetStatusInput']);
+const STATUS_FIELDS = new Set(['Issue.status', 'Issue.viewerCanSetStatus', 'Repository.planningStatuses',
+  'Mutation.setIssueStatus', 'WorkItem.duplicatedToWorkItemUrl', 'WorkItemUpdateInput.statusWidget']);
 const lacking = (e) => {
   const x = e && e.extensions;
-  return Boolean(x) && ['undefinedField', 'undefinedType', 'argumentNotAccepted'].includes(x.code)
-    && [x.fieldName, x.typeName, x.name, x.argumentName].some((n) => STATUS_SCHEMA.has(n));
+  if (!x) return false;
+  if (x.code === 'undefinedType') return STATUS_TYPES.has(x.typeName);
+  if (x.code === 'undefinedField') return STATUS_TYPES.has(x.typeName) || STATUS_FIELDS.has(`${x.typeName}.${x.fieldName}`);
+  if (x.code === 'argumentNotAccepted') return [x.name, x.argumentName].includes('statusWidget');
+  return false;
 };
+// Unsupported only where every error says so: one beside them about anything else is a failed read.
+const unsupportedBy = (errs) => errs.length > 0 && errs.every(lacking);
+// What a failed read says: the error that is not about statuses, where one is.
+const firstSaid = (errs) => said(errs.find((e) => !lacking(e)) || errs[0]);
 
 // --- GitHub
 const ghStatus = (s) => ({
@@ -189,15 +200,15 @@ const GH = {
     const r = gql(query, { owner, repo, ...(withIssue ? { number: Number(opts.number) } : {}), ...(dup ? { dup: Number(opts.dup) } : {}) });
     if (!r.json) return { why: r.why };
     const errs = errorsOf(r.json);
-    if (errs.some(lacking)) return { supported: false, why: 'this server carries no issue statuses' };
+    if (unsupportedBy(errs)) return { supported: false, why: 'this server carries no issue statuses' };
     const d = r.json.data && r.json.data.repository;
     // A number that is no issue here comes back null with a NOT_FOUND naming it — a pull request's
     // number among them.
     const missing = (alias) => errs.some((e) => e.type === 'NOT_FOUND' && Array.isArray(e.path) && e.path[1] === alias);
-    if (!d) return { why: errs.length ? said(errs[0]) : 'the repository was not found, or this token cannot see it' };
+    if (!d) return { why: errs.length ? firstSaid(errs) : 'the repository was not found, or this token cannot see it' };
     if (withIssue && !d.issue) {
       return { why: missing('issue') ? `there is no issue ${opts.number} here, or this token cannot see it`
-        : errs.length ? said(errs[0]) : `issue ${opts.number} did not come back` };
+        : errs.length ? firstSaid(errs) : `issue ${opts.number} did not come back` };
     }
     const other = errs.filter((e) => !(e.type === 'NOT_FOUND' && Array.isArray(e.path) && e.path[1] === 'dup'));
     if (other.length) return { why: said(other[0]) };
@@ -208,12 +219,16 @@ const GH = {
     }
     if (ps.pageInfo && ps.pageInfo.hasNextPage) return { why: `the repository lists ${ps.totalCount} statuses, more than one page reads` };
     const statuses = ps.nodes.filter(Boolean).map(ghStatus);
+    if (statuses.length !== ps.totalCount) return { why: `${statuses.length} of the repository's ${ps.totalCount} statuses came back` };
     let issue = null;
     if (withIssue) {
       const i = d.issue;
-      const dupOf = i.duplicateOf
-        ? (Number.isInteger(i.duplicateOf.number) && String(i.duplicateOf.url || '').includes(`/${path}/`)
-          ? `#${i.duplicateOf.number}` : text(i.duplicateOf.url)) : null;
+      let dupOf = null;
+      if (i.duplicateOf) {
+        let m = null;
+        try { m = new URL(i.duplicateOf.url).pathname.match(/^\/([^/]+)\/([^/]+)\/issues\/(\d+)$/); } catch { m = null; }
+        dupOf = m && `${m[1]}/${m[2]}`.toLowerCase() === path.toLowerCase() ? `#${m[3]}` : coord(i.duplicateOf.url);
+      }
       issue = {
         id: i.id,
         number: i.number,
@@ -241,7 +256,7 @@ const glStatus = (s, defaults = {}) => {
   return {
     id: s.id,
     name: s.name,
-    key: cat && Object.hasOwn(GL_KEY, cat) ? GL_KEY[cat] : null,
+    key: cat && Object.hasOwn(GL_KEY, cat) ? GL_KEY[cat] : cat,
     category: cat,
     state: cat === 'done' || cat === 'canceled' ? 'closed' : 'open',
     position: Number.isInteger(s.position) ? s.position : null,
@@ -266,8 +281,8 @@ const GL = {
     const r = gql(query, { path, ...(withIssue ? { iid: opts.number } : {}) });
     if (!r.json) return { why: r.why };
     const errs = errorsOf(r.json);
-    if (errs.some(lacking)) return { supported: false, why: 'this server carries no work item statuses' };
-    if (errs.length) return { why: said(errs[0]) };
+    if (unsupportedBy(errs)) return { supported: false, why: 'this server carries no work item statuses' };
+    if (errs.length) return { why: firstSaid(errs) };
     const p = r.json.data && r.json.data.project;
     // GitLab answers a project it will not show with `null` and no error.
     if (!p) return { why: 'the project was not found, or this token cannot see it' };
@@ -278,19 +293,21 @@ const GL = {
     const type = withIssue ? w.workItemType : (p.workItemTypes && Array.isArray(p.workItemTypes.nodes) ? p.workItemTypes.nodes[0] : null);
     const def = type && Array.isArray(type.widgetDefinitions)
       ? type.widgetDefinitions.find((x) => x && x.type === 'STATUS') : null;
-    // The widget belongs to a tier and to a type: a type without it has no status here.
-    if (!def || !Array.isArray(def.allowedStatuses)) {
+    // The widget belongs to a tier and to a type: a work item without it has no status here, and
+    // one carrying it has one whatever its type's definition lists.
+    const widget = withIssue ? (Array.isArray(w.widgets) ? w.widgets : []).find((x) => x && x.type === 'STATUS') : null;
+    const listed = Boolean(def && Array.isArray(def.allowedStatuses));
+    if (withIssue ? !widget : !listed) {
       return { supported: false, why: `${type && type.name ? `a work item of type ${text(type.name)}` : 'an issue'} carries no status here` };
     }
-    const defaults = { open: def.defaultOpenStatus && def.defaultOpenStatus.id, closed: def.defaultClosedStatus && def.defaultClosedStatus.id };
-    const statuses = def.allowedStatuses.filter(Boolean).map((s) => glStatus(s, defaults));
+    const defaults = listed ? { open: def.defaultOpenStatus && def.defaultOpenStatus.id, closed: def.defaultClosedStatus && def.defaultClosedStatus.id } : {};
+    const statuses = listed ? def.allowedStatuses.filter(Boolean).map((s) => glStatus(s, defaults)) : [];
+    const notes = listed ? [] : ['the work item carries a status, and its type lists none it may take'];
     let issue = null;
     if (withIssue) {
-      const widget = (Array.isArray(w.widgets) ? w.widgets : []).find((x) => x && x.type === 'STATUS');
-      if (!widget) return { supported: false, why: 'this work item carries no status widget here' };
       const s = widget.status ? glStatus(widget.status) : null;
       // CANCELED is both not planned and duplicate: the work item naming what it duplicates says which.
-      const dupOf = typeof w.duplicatedToWorkItemUrl === 'string' && w.duplicatedToWorkItemUrl ? text(w.duplicatedToWorkItemUrl) : null;
+      const dupOf = coord(w.duplicatedToWorkItemUrl);
       const key = s && s.key === 'not_planned' && dupOf ? 'duplicate' : s && s.key;
       issue = {
         id: w.id,
@@ -302,7 +319,7 @@ const GL = {
         canSet: true,
       };
     }
-    return { supported: true, statuses, issue };
+    return { supported: true, statuses, issue, notes };
   },
   write: (issue, status) => gql(
     `mutation($id: WorkItemID!, $status: WorkItemsStatusesStatusID!) {
@@ -328,6 +345,7 @@ const before = F.read(opts.number !== null);
 if (before.supported === false) {
   answer.read = true;
   answer.supported = false;
+  if (asked) settle('unsupported', before.why);
   refuse(before.why);
 }
 if (!before.supported) refuse(before.why);
@@ -335,6 +353,7 @@ answer.read = true;
 answer.supported = true;
 answer.statuses = before.statuses.map(shown);
 answer.issue = shownIssue(before.issue);
+answer.notes.push(...(before.notes || []));
 if (!asked) out();
 
 // --- which status the ask names
@@ -346,6 +365,10 @@ const set = answer.set;
 if (forge === 'glab' && (opts.dup !== null || opts.set === 'duplicate')) {
   settle('unsupported', 'GitLab marks no duplicate through a status: its work items take no duplicate link here');
 }
+// …nor takes one off through it: a status written would leave the item reading as the duplicate it is.
+if (forge === 'glab' && opts.set === 'not_planned' && current && current.key === 'duplicate') {
+  settle('unsupported', 'the work item is a duplicate, and GitLab takes that link off through no status');
+}
 let chosen = null;
 if (opts.setName !== null) {
   const exact = before.statuses.filter((s) => s.name === opts.setName);
@@ -356,21 +379,23 @@ if (opts.setName !== null) {
   }
   chosen = loose[0];
   set.chosen = chosen.name;
+  set.others = before.statuses.filter((s) => s.key === chosen.key && s !== chosen).map((s) => s.name);
   if (current && current.id === chosen.id) settle('already', `the issue is in ${chosen.name} already`);
 } else {
   const key = opts.set;
   const inKey = before.statuses.filter((s) => s.key === key);
   set.others = inKey.map((s) => s.name);
   if (!inKey.length) settle('refused', `this repository has no status in ${key}`);
-  if (current && current.key === key) {
+  // A duplicate of another original is not the duplicate asked for: the status stays, the link moves.
+  if (current && current.key === key && (key !== 'duplicate' || issue.duplicateOf === `#${opts.dup}`)) {
     set.chosen = current.name;
     set.others = inKey.filter((s) => s.id !== current.id).map((s) => s.name);
     settle('already', `the issue is in ${key} already: ${current.name}`);
   }
-  // A closed issue with no status still stands past every open category.
-  const at = current && Object.hasOwn(RANK, current.key) ? RANK[current.key] : (issue.state === 'closed' ? 3 : -1);
+  // A closed issue stands past every open category, whatever status it reads in.
+  const at = Math.max(current && Object.hasOwn(RANK, current.key) ? RANK[current.key] : -1, issue.state === 'closed' ? 3 : -1);
   if (!opts.back && RANK[key] < 3 && at > RANK[key]) {
-    settle('ahead', `the issue is ahead already: ${current ? `${current.name} (${current.key})` : 'closed'} — --back moves it back`);
+    settle('ahead', `the issue is ahead already: ${issue.state === 'closed' ? 'closed' : `${current.name} (${current.key})`} — --back moves it back`);
   }
   if (inKey.length === 1) chosen = inKey[0];
   else if (forge === 'gh') {
@@ -388,13 +413,14 @@ if (opts.dup !== null && !before.dup) settle('refused', `there is no issue ${opt
 if (!issue.canSet) settle('refused', 'this token may not set the status of this issue');
 
 // --- the write, and what landed
+// The read above and this write are two calls, and the write names no status it expects: a move
+// made between them — GitHub's own, after a linked pull request — is overwritten.
 const w = F.write(issue, chosen, before.dup);
 const failures = [];
 let unanswered = false;
-if (!w.json) {
-  failures.push(w.why);
-  if (!w.answered) unanswered = true;
-} else {
+if (!w.answered) unanswered = true;
+if (!w.json) failures.push(w.why);
+else {
   failures.push(...errorsOf(w.json).map(said));
   // GitLab's mutation reports a refusal it applied none of in its own `errors` field.
   const payload = w.json.data && w.json.data.workItemUpdate;
@@ -406,7 +432,10 @@ if (!after.supported) {
   settle('uncertain', `${failures.length ? `the forge answered: ${failures.join('; ')} — and ` : 'wrote, then '}could not read issue ${opts.number} back: ${after.why}`);
 }
 answer.after = shownIssue(after.issue);
-const landed = after.issue.status && after.issue.status.id === chosen.id;
+const inStatus = Boolean(after.issue.status) && after.issue.status.id === chosen.id;
+// A duplicate landed is the status and its original both.
+const linked = chosen.key !== 'duplicate' || after.issue.duplicateOf === `#${opts.dup}`;
+const landed = inStatus && linked;
 const moved = (after.issue.status && after.issue.status.id) !== (current && current.id) || after.issue.state !== issue.state;
 if (landed) {
   answer.wrote = true;
@@ -415,9 +444,6 @@ if (landed) {
   // What the status does beyond itself, said rather than judged: a closed category closes the
   // issue, and a duplicate names its original.
   if (after.issue.state !== chosen.state) answer.notes.push(`the issue reads ${after.issue.state} in ${chosen.name}, a status of a ${chosen.state} category`);
-  if (chosen.key === 'duplicate' && after.issue.duplicateOf !== `#${opts.dup}`) {
-    answer.notes.push(`the issue does not read back as a duplicate of #${opts.dup}`);
-  }
 } else if (!moved && !unanswered) {
   answer.wrote = false;
   set.result = 'refused';
@@ -425,7 +451,8 @@ if (landed) {
 } else {
   answer.wrote = null;
   set.result = 'uncertain';
-  answer.reason = text(`${unanswered ? 'the write went unanswered and may land yet' : 'did not read back as written'}${
+  answer.reason = text(`${inStatus ? `it reads ${chosen.name}, but not as a duplicate of #${opts.dup}`
+    : unanswered ? 'the write went unanswered and may land yet' : 'did not read back as written'}${
     failures.length ? ` — ${failures.join('; ')}` : ''}`);
 }
 out();
