@@ -74,6 +74,7 @@ closed on the role's authority; and the epic's body and header mark the wave clo
 
 ```bash
 N="<the wave>"; REASON="<completed | not planned>"   # not planned where the wave was called off whole
+# Called off whole, where the forge offers statuses: the not planned status first (status-lifecycle.md)
 # GitHub
 gh issue close "$N" --reason "$REASON"
 # GitLab — no reason to give: the outcome stands in the closing comment

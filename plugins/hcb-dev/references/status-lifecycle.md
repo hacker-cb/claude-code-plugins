@@ -28,11 +28,11 @@ node "<plugin root>/scripts/issue-status.mjs" --number <n> --set duplicate --dup
 | the answer | what follows |
 |---|---|
 | `set.result` `written`, `already` | done |
-| `set.result` `ahead` | nothing written, and no error — save on `planned`, where someone moved it on already: the reading below |
+| `set.result` `ahead` | nothing written, and no error — save where `issue.state` reads closed, the issue closed meanwhile: named, and its batch or order holds on the master; and save on `planned`, where someone moved it on already: the reading below |
 | `supported: false` | the forge has no statuses here: nothing is written — the line below |
 | `set.result` `unsupported`, `supported` true | this forge cannot take the ask, `reason` saying which — a duplicate link GitLab's statuses do not carry: a close goes on without the status |
 | `set.result` `refused` | not written: named in the report with its `reason`, and the work goes on |
-| `set.result` `uncertain` | a write ran and did not read back: read the issue again (`--number <n>` alone) before anything else; still not what was asked, it is named in the report as not landed |
+| `set.result` `uncertain` | a write ran and did not read back: read the issue again (`--number <n>` alone) before anything else; still not what was asked, it is named in the report as unsettled — it may land yet — and not written again |
 | `read: false` | nothing was read, so nothing was written: named as unread, never as no status |
 
 **The check and the write are two calls**, and the forge offers no conditional write: a move the
@@ -50,19 +50,19 @@ repository keeps the status it has, and the report says so.
 | `started` — In progress | a batch or a standalone order, at its start, for each issue it settles | its order: this write, like the label writes `label-lifecycle.md` names, needs no other answer |
 | `not_planned`, `duplicate` | an issue the read shows still open, closed with no change behind it | the go-ahead for that close (`hcb-dev:issue-tracking`). A duplicate names its original — one in another repository closes by the CLI, which takes its URL (`forge-docs.md`), not by the status |
 
-Each write stands in the report's `## Without your word` — a batch's in its return — with what
-undoes it: the status the issue stood in before, which only the user's word sets back, and none
+Each write is named in the report that carries its move — under `## Without your word` where that
+report has blocks, a batch's in its return — with what undoes it: the status the issue stood in before, which only the user's word sets back, and none
 where it had none, since a status cannot be taken off ([`report-format.md`](report-format.md)).
 
 ## Reading one
 
 `issue-slice` carries an issue's status on its line as `st` (`<key>:<name>`); `issue-status.mjs
 --number <n>` alone reads one. The answers stay apart: no statuses here — `st` among the slice's
-`unavailable`, or `supported: false`; unread — the slice or the script not read, or a note naming
-statuses or an issue without them; none — no `st` on a line where neither holds, or
+`unavailable`, or `supported: false`; unread — the slice or the script not read, or a line a note
+names as read without its status; none — no `st` on a line where neither holds, or
 `issue.status: null`. **An issue keyed `started`** — In progress or In review on GitHub — is being
-worked on: by a running batch or order, or by a set whose slices landed on its feature branch,
-where a ledger names it; by someone the plugin never sent, where none does.
+worked on: by the batch or order whose live row holds it, or by a set of an open epic whose slice
+for it landed on the feature branch; by someone the plugin never sent, where neither holds it.
 
 ## Where the forge has none
 
