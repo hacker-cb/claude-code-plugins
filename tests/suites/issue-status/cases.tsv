@@ -20,7 +20,7 @@ gh-other-schema	--number 5	0	"read": false|"supported": null|duplicateOf	a schem
 gh-none-offered	--number 5	0	"read": true|"supported": false|offers no issue statuses	a repository listing no statuses — a preview switched off — is unsupported, not an issue without one
 gh-unread	--number 5	0	"read": false|"supported": null|"statuses": null|Bad Gateway	a call that failed is unread, which is neither unsupported nor no status
 gh-not-found	--number 5	0	"read": false|there is no issue 5 here	a number that is no issue — a pull request's among them — is named, not read as an issue without a status
-gh-start	--number 5 --set started	0	"chosen": "In progress"|"others": [|"In review"|"result": "written"|"wrote": true|"after": {|"name": "In progress"|"reason": null	of two started statuses with no category-named one, the first the forge lists is written and the other is named
+gh-start	--number 5 --set started	0	"chosen": "In progress"|"others": [|"In review"|"result": "written"|"wrote": true|"after": {|"name": "In progress"|"reason": null	of two started statuses with no category-named one, the one carrying its name in GitHub's default set is written and the other is named
 gh-backlog	--number 5 --set backlog	0	"chosen": "Backlog"|"Draft"|"result": "written"|"reason": null	the status named as its category wins over the first one listed
 gh-ahead	--number 5 --set planned	0	"result": "ahead"|"wrote": false|In review|--back moves it back	a key never moves an issue back across the open categories, and nothing is sent
 gh-ahead	--number 5 --set started	0	"result": "already"|"chosen": "In review"|"wrote": false	an issue already in the category asked is left in the status it holds there
@@ -48,14 +48,15 @@ gl-no-def	--number 5	0	"supported": true|"key": "backlog"|its type lists none	a 
 gl-default	--number 5	0	"name": "Opened by the forge"|"isDefault": true|BEFORE:"isDefault": false<<"isDefault": true	the issue's own status says whether it is its type's default — the one GitLab gives an item by itself — beside every status of the list saying the same
 gl-no-def	--number 5	0	"isDefault": null|NOT:"isDefault": true|NOT:"isDefault": false	a type that lists no statuses names no default, so whether the issue's status is one is null, not false
 gl-no-type	--number 5	0	"read": true|"supported": false|no work item statuses	a server whose schema has no status widget answers unsupported, not a failed read
-gl-start	--number 5 --set started	0	"chosen": "Designing"|"Building"|"result": "written"|"reason": null	with no default in the category, the status first by position wins, whatever order the list came in
+gl-start	--number 5 --set started	0	"result": "refused"|"wrote": false|"chosen": null|"Building"|"Designing"|--set-name	with no default in the category and none carrying GitLab's default name, position decides nothing: refused, the candidates named, nothing sent
 gl-done	--number 5 --set completed	0	"chosen": "Finished"|"Shipped"|"result": "written"|"reason": null	the work item type's default closed status wins in its own category
 gl-refused	--number 5 --set started	0	"result": "refused"|Status not allowed	a refusal GitLab reports inside its mutation's payload is a refusal
 gl-cancel-read	--number 5 --set duplicate --duplicate-of 7	0	"result": "unsupported"|marks no duplicate through a status|"wrote": false	GitLab takes no duplicate link through a status, so the ask is unsupported and nothing is sent
 gl-project-null	--number 5	0	"read": false|the project was not found	a project GitLab will not show answers null with no error, which is unread and not empty
 gl-not-found	--number 5	0	"read": false|there is no issue 5 here	a number GitLab finds no work item for is named, not read as one without a status
 gl-no-widget	--number 5	0	"read": true|"supported": false|carries no status here	a work item without the status widget — a tier, or a type — is unsupported, not an issue without a status
-gh-dup-other	--number 5 --set duplicate --duplicate-of 7	0	"result": "written"|"duplicateOf": "#7"|"reason": null	a duplicate of another original is not the duplicate asked for: the link is written, never answered already
+gh-dup-other	--number 5 --set duplicate --duplicate-of 7	0	"result": "ahead"|"wrote": false|closed in Duplicate (duplicate of #9)|--back writes over the close|NOT:"result": "already"	a duplicate of another original is closed already: the key neither rewrites its original nor answers already, and nothing is sent
+gh-dup-other	--number 5 --set duplicate --duplicate-of 7 --back	0	"result": "written"|"duplicateOf": "#7"|"reason": null	--back writes a duplicate of another original over the close, the link moved
 gh-dup-unlinked	--number 5 --set duplicate --duplicate-of 7	0	"result": "uncertain"|"wrote": null|not as a duplicate of #7	a duplicate status that reads back without its original is not reported written
 gh-gateway	--number 5 --set started	0	"result": "uncertain"|"wrote": null|may land yet	a gateway's 5xx carrying a JSON body is no verdict on the write, which may land yet
 gh-closed-backlog	--number 5 --set started	0	"result": "ahead"|ahead already: closed	a closed issue reading an open status still stands past every open category: a key does not reopen it
@@ -66,10 +67,16 @@ gh-short-list	--number 5	0	"read": false|7 of the repository's 8 statuses	a stat
 gh-read	--number 5 --set-name Backlog	0	"result": "already"|NOT:"others": []	a status set by name names the other statuses of its category too
 gl-dup-read	--number 5 --set not_planned	0	"result": "unsupported"|takes that link off through no status|"wrote": false	a GitLab duplicate stays one whatever canceled status is written, so not planned is not reported written
 gh-dup-other	--number 5 --set-name Duplicate --duplicate-of 7	0	"result": "written"|"duplicateOf": "#7"	a duplicate status named, with another original than the one standing, is written too, never answered already
-gh-dup-moved	--number 5 --set duplicate --duplicate-of 7	0	"result": "uncertain"|"wrote": null	an original that moved, but not to the one asked, is a write that did something: uncertain, never refused
+gh-dup-moved	--number 5 --set duplicate --duplicate-of 7 --back	0	"result": "uncertain"|"wrote": null	an original that moved, but not to the one asked, is a write that did something: uncertain, never refused
 gh-gateway-lines	--number 5 --set started	0	"result": "uncertain"|may land yet	a 5xx named anywhere in what the CLI printed, not on its last line alone, leaves the write uncertain
 gh-nodes-null	--number 5	0	"read": false|counts 8 statuses|NOT:"supported": false	a repository counting statuses it did not list is unread, never a repository without statuses
 gl-no-def	--number 5 --set backlog	0	"result": "already"	an issue already in the category asked is already there, even where its type lists no status
 gl-done-dup	--number 5 --set not_planned	0	"result": "unsupported"|"wrote": false	a GitLab item naming an original reads as a duplicate in any canceled status, whatever category it stands in now
 gl-cancel-raced	--number 5 --set not_planned	0	"result": "uncertain"|"wrote": null|it reads Won't do, but as duplicate of https://lab.example/team/app/-/work_items/3|NOT:"result": "written"	a canceled status written while a duplicate link was made reads back a duplicate, which is not the not planned asked
 gl-dup-field	--number 5	0	"read": false|duplicatedToWorkItemUrl|NOT:"supported": false	a server lacking the duplicate link alone is a failed read, not a server without statuses
+gh-closed-done	--number 5 --set not_planned	0	"result": "ahead"|"wrote": false|closed in Done (completed)|--back writes over the close	an issue closed as done is not closed again as not planned by a key: the close stands and nothing is sent
+gh-closed-done	--number 5 --set not_planned --back	0	"chosen": "Not planned"|"result": "written"|"wrote": true|"reason": null	--back is the one way a key rewrites a close already made
+gh-closed-done	--number 5 --set completed	0	"result": "already"|"wrote": false	a closed issue in the closed category asked is already there, not ahead
+gh-start-custom	--number 5 --set started	0	"result": "refused"|"wrote": false|"chosen": null|2 statuses in started, and none singled out|Coding, Reviewing|--set-name	two started statuses, none named as the category or carrying GitHub's default name: refused, the forge's order decides nothing and nothing is sent
+gh-planned-gl-name	--number 5 --set planned	0	"result": "refused"|"wrote": false|To do, Ready	GitHub picks by its own default name alone: a status carrying GitLab's name for the key is not singled out there
+gl-review-first	--number 5 --set started	0	"chosen": "In progress"|"others": [|"In review"|"result": "written"|"reason": null	a namespace listing In review first, with no default in the category, gets the status carrying GitLab's default name, never the first by position
