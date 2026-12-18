@@ -41,7 +41,7 @@ node "<plugin root>/scripts/issue-status.mjs" --number <n> --set duplicate --dup
 | `read: false` | nothing was read, so nothing was written: named as unread, never as no status |
 
 **The check and the write are two calls**, and the forge offers no conditional write
-([`forge-behaviour.md`](forge-behaviour.md)): a move the forge makes between them is overwritten.
+(`forge-behaviour.md`): a move the forge makes between them is overwritten.
 So whatever writes a status — a move of the work, a close, `hcb-dev:label-taxonomy`'s migration —
 writes it before any change request is linked to the issue, and never repeats a write without a
 fresh read of the issue. A status named rather than keyed carries what its caller read
@@ -54,7 +54,7 @@ repository keeps the status it has, and the report says so.
 
 | move | when | rides on |
 |---|---|---|
-| `planned` — Todo | as the batch or standalone order taking the issue goes out | the word that approved the plan, or the order — the one that takes the issue's parked reason off ([`label-lifecycle.md`](label-lifecycle.md), *Taken into work*), never a fork's answer alone |
+| `planned` — Todo | as the batch or standalone order taking the issue goes out | the word that approved the plan, or the order — the one that takes the issue's parked reason off (`label-lifecycle.md`, *Taken into work*), never a fork's answer alone |
 | `started` — In progress | a batch or a standalone order, at its start, for each issue it settles | its order: this write, like the label writes `label-lifecycle.md` names, needs no other answer |
 | `not_planned`, `duplicate` | an issue the read shows still open, closed with no change behind it | the go-ahead for that close (`hcb-dev:issue-tracking`). A duplicate names its original — one in another repository closes by the CLI, which takes its URL (`forge-docs.md`), not by the status |
 

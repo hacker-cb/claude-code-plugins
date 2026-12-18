@@ -556,12 +556,16 @@ function setProblems(snap, plan) {
     // where the issue stands once that row is written.
     const row = plan.status.find((x) => x.number === r.number);
     const rowStatus = row && Array.isArray(snap.statuses) ? snap.statuses.find((x) => x.name === row.name) : undefined;
-    for (const l of (r.remove ?? []).filter(stageFor)) {
-      if (row && same(row.label, l)) continue;
-      const target = Array.isArray(snap.statuses) ? snap.statuses.find((x) => x.name === stageFor(l).name) : undefined;
+    // Labels as the plan's renames leave them, the way apply and verify read them.
+    const stageOf = (l) => plan.stages.find((g) => same(rename(g.label), rename(l)));
+    for (const l of (r.remove ?? []).filter(stageOf)) {
+      if (row && same(rename(row.label), rename(l))) continue;
+      const target = Array.isArray(snap.statuses) ? snap.statuses.find((x) => x.name === stageOf(l).name) : undefined;
       const known = Boolean(rowStatus) || Object.hasOwn(issue, 'status');
-      if (target && known && reaches(rowStatus ?? issue.status, issue.state, target)) continue;
-      flag('relabel', l, `taken off issue ${r.number}, which stands short of ${stageFor(l).name}${known ? '' : ' as far as its unread status shows'}${row ? ` once in ${row.name}` : ', with no status row'}`);
+      // A row into a closed category closes the issue: it stands there closed once written.
+      const state = rowStatus?.state === 'closed' ? 'closed' : issue.state;
+      if (target && known && reaches(rowStatus ?? issue.status, state, target)) continue;
+      flag('relabel', l, `taken off issue ${r.number}, which stands short of ${stageOf(l).name}${known ? '' : ' as far as its unread status shows'}${row ? ` once in ${row.name}` : ', with no status row'}`);
     }
   }
   // A status goes on an issue the snapshot read in a status, only forward, and never on a closed one.
@@ -747,7 +751,7 @@ function verify() {
   }
   for (const d of plan.delete) {
     if (!held(d)) continue;
-    const holders = [...snap.issues, ...snap.requests].filter((c) => c.labels.some((l) => same(l, d)));
+    const holders = [...snap.issues, ...snap.requests, ...snap.discussions].filter((c) => c.labels.some((l) => same(l, d)));
     if (holders.length && holders.every((c) => keptOn.some(([k, n]) => k === c && same(n, d)))) kept.push({ what: d, label: d, why: 'held only where it was kept' });
     else want(d, 'not deleted');
   }

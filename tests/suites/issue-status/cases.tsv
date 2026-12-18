@@ -87,3 +87,5 @@ gh-start	--number 5 --set-name Todo --expect Todo --as planned	0	"result": "move
 gh-start	--number 5 --set-name Done --expect Backlog --as planned	0	"result": "moved"|"wrote": false|Done is completed now, not planned as expected	a status named under the key the caller approved is not written where it is of another key now
 -	--number 5 --set started --expect Backlog	2	--expect and --as go with --set-name	a key decides by its own read: --expect does not go with it
 -	--number 5 --set-name Todo --as started-ish	2	--as takes a key	--as names a key of six
+gh-closed-backlog	--number 5 --set-name Todo --expect Backlog --as planned	0	"result": "moved"|"wrote": false|stands in Backlog, closed, not Backlog as expected	an issue closed since the caller read it open has moved, whatever status name it kept: nothing is sent
+gl-cancel-raced-named	--number 5 --set-name Canceled --expect Ready --as not_planned	0	"result": "uncertain"|"wrote": null|NOT:"result": "written"	a status named under --as that reads back under another key — a duplicate link made meanwhile — is not reported written

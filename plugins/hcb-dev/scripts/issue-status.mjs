@@ -29,8 +29,9 @@
 // `set.others`, for the caller to name one with `--set-name`. Position and the forge's order
 // decide nothing. `--set-name <name>` writes exactly the status named, wherever the issue stands —
 // unless the caller says what it read: `--expect <name>` (`-` for no status) writes only where this
-// script's own read finds the issue in that status, and `--as <key>` only where the status named is
-// still of that key; either missed answers `moved` and sends nothing. The window between this
+// script's own read finds the issue open in that status, and `--as <key>` only where the status
+// named, spelled exactly, is still of that key — and reads back under it; either missed answers
+// `moved` and sends nothing. The window between this
 // script's read and its write stays: the forge takes no expected status.
 // `--duplicate-of` goes with a duplicate status, and only on GitHub: GitLab marks no duplicate
 // through a status.
@@ -396,7 +397,9 @@ if (forge === 'glab' && opts.set === 'not_planned' && issue.duplicateOf) {
 let chosen = null;
 if (opts.setName !== null) {
   const exact = before.statuses.filter((s) => s.name === opts.setName);
-  const loose = exact.length ? exact : before.statuses.filter((s) => s.name.toLowerCase() === opts.setName.toLowerCase());
+  // A caller saying what it read names the status as it read it: no other spelling stands in.
+  const guarded = opts.expect !== null || opts.as !== null;
+  const loose = exact.length || guarded ? exact : before.statuses.filter((s) => s.name.toLowerCase() === opts.setName.toLowerCase());
   if (loose.length !== 1) {
     settle('refused', loose.length ? `${loose.length} statuses answer to '${opts.setName}': name one exactly`
       : `there is no status named '${opts.setName}' here`);
@@ -405,8 +408,9 @@ if (opts.setName !== null) {
   set.chosen = chosen.name;
   set.others = before.statuses.filter((s) => s.key === chosen.key && s !== chosen).map((s) => s.name);
   // What the caller read, before anything here: a move since is not this write's to overwrite.
-  if (opts.expect !== null && (current ? current.name : '-') !== opts.expect) {
-    settle('moved', `the issue stands in ${current ? current.name : 'no status'}, not ${opts.expect === '-' ? 'no status' : opts.expect} as expected`);
+  // What the caller read was an open issue: one closed since has moved too.
+  if (opts.expect !== null && ((current ? current.name : '-') !== opts.expect || issue.state === 'closed')) {
+    settle('moved', `the issue stands in ${current ? current.name : 'no status'}${issue.state === 'closed' ? ', closed' : ''}, not ${opts.expect === '-' ? 'no status' : opts.expect} as expected`);
   }
   if (opts.as !== null && chosen.key !== opts.as) settle('moved', `${chosen.name} is ${chosen.key ?? 'of no category'} now, not ${opts.as} as expected`);
   if (current && current.id === chosen.id && (chosen.key !== 'duplicate' || issue.duplicateOf === `#${opts.dup}`)) {
@@ -477,7 +481,7 @@ const inStatus = Boolean(after.issue.status) && after.issue.status.id === chosen
 // A duplicate landed is the status and its original both; a key asked, the status under that key —
 // a canceled one turned duplicate by a link made meanwhile is not the not planned asked.
 const linked = chosen.key === 'duplicate' ? after.issue.duplicateOf === `#${opts.dup}`
-  : opts.set === null || (Boolean(after.issue.status) && after.issue.status.key === chosen.key);
+  : (opts.set === null && opts.as === null) || (Boolean(after.issue.status) && after.issue.status.key === chosen.key);
 const landed = inStatus && linked;
 const moved = (after.issue.status && after.issue.status.id) !== (current && current.id) || after.issue.state !== issue.state
   || after.issue.duplicateOf !== issue.duplicateOf;
