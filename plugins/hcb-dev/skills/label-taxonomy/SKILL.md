@@ -128,9 +128,10 @@ the user with both readings.
 ## 6. Approval 2 — the exact plan
 
 Fold the rows into `plan.json` beside the set's part — one `relabel` row a carrier that changes —
-and, for a stage family moving to statuses, a `status` row for each issue holding one of its labels —
-the status `set.md` gave that label, and the label itself — with the label in that issue's `remove`.
-An issue holding two of them goes to the user. Check both:
+and, for a stage family moving to statuses, `stages` — the status `set.md` gave each of its labels —
+and a `status` row for each issue holding one, naming the label, with the label in that issue's
+`remove`. An issue holding two of them goes to the user; one whose status the snapshot left unread
+keeps its label, and the label stays in the set. Check both:
 
 ```bash
 D="$HOME/.claude/plans/<repository>-labels-<date>"

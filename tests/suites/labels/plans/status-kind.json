@@ -1,1 +1,1 @@
-{"status": [{"kind": "request", "number": 3, "name": "In review", "label": "status: in review"}]}
+{"status": [{"kind": "request", "number": 3, "name": "In review", "label": "status: in review"}], "stages": [{"label": "status: in review", "name": "In review"}]}

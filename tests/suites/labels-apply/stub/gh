@@ -5,7 +5,8 @@
 # write landing first where `landed` says so. GitHub reads names without regard to case. Native statuses,
 # as issue-status.mjs reads and sets them on GitHub: `statuses` [{id, name, key, state}], `status`
 # {"issue 3": name}, `closed` ["issue 2"]; `status_refuse` refuses the next status write; `status_move`
-# {issue, at, to} moves an issue's status at its `at`-th read.
+# {issue, at, to} moves an issue's status at its `at`-th read, `status_recat` {issue, at, name, key, state}
+# moves a status into another category then; `no_close` leaves an issue open in a closed-category status.
 me=${STUB_AS:-$(basename "$0")}
 st=${STUB_STATE:?}
 [ -n "${STUB_MARKER_FILE:-}" ] && : > "$STUB_MARKER_FILE"
@@ -21,6 +22,32 @@ for a in "$@"; do
   case "$a" in repos/*|projects/*|graphql) endpoint=$a ;; esac
   prev=$a
 done
+# issue-status.mjs on GitLab: the Issue type's statuses, a work item's, and a write — the same state,
+# each status's category spelled as GitLab's API does.
+if [ "$me" = glab ] && [ "$input" = - ] && [ "$endpoint" = graphql ]; then
+  req=$(cat)
+  G='def cat: {backlog: "triage", planned: "to_do", started: "in_progress", completed: "done", not_planned: "canceled"}[.key];
+     def sdef($all): {type: "STATUS", allowedStatuses: [$all | to_entries[] | {id: .value.id, name: .value.name, category: (.value | cat), position: .key}],
+       defaultOpenStatus: null, defaultClosedStatus: null};'
+  if jq -e '.query | contains("workItemUpdate")' <<<"$req" >/dev/null; then
+    n=$(jq -r '.variables.id | split("/") | last' <<<"$req"); sid=$(jq -r '.variables.status' <<<"$req")
+    put --arg k "issue $n" --arg s "$sid" 'first(.statuses[] | select(.id == $s)) as $t
+      | .status[$k] = $t.name | .log += ["workItemUpdate " + $k + " " + $t.name]
+      | if $t.state == "closed" then .closed = ((.closed // []) + [$k] | unique) else . end'
+    echo '{"data":{"workItemUpdate":{"errors":[]}}}'; exit 0
+  fi
+  n=$(jq -r '.variables.iid // empty' <<<"$req")
+  if [ -z "$n" ]; then
+    jq -c "$G"'{data: {queryComplexity: {score: 1, limit: 300}, project: {workItemTypes: {nodes: [{name: "Issue", widgetDefinitions: [sdef(.statuses)]}]}}}}' "$st"
+  else
+    jq -c --arg k "issue $n" --arg n "$n" "$G"'.statuses as $all | (.status[$k] // null) as $now
+      | {data: {queryComplexity: {score: 1, limit: 300}, project: {workItems: {nodes: [{id: ("gid://gitlab/WorkItem/" + $n), iid: $n,
+          state: (if ((.closed // []) | index($k)) then "CLOSED" else "OPEN" end), duplicatedToWorkItemUrl: null,
+          workItemType: {name: "Issue", widgetDefinitions: [sdef($all)]},
+          widgets: [{type: "STATUS", status: (if $now then first($all[] | select(.name == $now)) | {id, name, category: cat} else null end)}]}]}}}}' "$st"
+  fi
+  exit 0
+fi
 # issue-status.mjs: its GraphQL body on stdin.
 if [ "$me" = gh ] && [ "$input" = - ] && [ "$endpoint" = graphql ]; then
   req=$(cat)
@@ -31,13 +58,15 @@ if [ "$me" = gh ] && [ "$input" = - ] && [ "$endpoint" = graphql ]; then
     fi
     put --arg k "issue $n" --arg s "$sid" 'first(.statuses[] | select(.id == $s)) as $t
       | .status[$k] = $t.name | .log += ["setIssueStatus " + $k + " " + $t.name]
-      | if $t.state == "closed" then .closed = ((.closed // []) + [$k] | unique) else . end'
+      | if $t.state == "closed" and (.no_close | not) then .closed = ((.closed // []) + [$k] | unique) else . end'
     echo '{"data":{"setIssueStatus":{"issue":{"id":"x"}}}}'; exit 0
   fi
   # `status_move`: another hand moves the issue's status at its `at`-th read by number.
   n=$(jq -r '.variables.number // empty' <<<"$req")
-  [ -n "$n" ] && put --arg k "issue $n" '.status_reads[$k] += 1
-    | if .status_move and .status_move.issue == $k and .status_reads[$k] == .status_move.at then .status[$k] = .status_move.to else . end'
+  [ -n "$n" ] && put --arg k "issue $n" --argjson s "$(jq -c '.status_recat // {}' "$st")" '.status_reads[$k] += 1
+    | if .status_move and .status_move.issue == $k and .status_reads[$k] == .status_move.at then .status[$k] = .status_move.to else . end
+    | if .status_recat and .status_recat.issue == $k and .status_reads[$k] == .status_recat.at
+      then .statuses |= map(if .name == $s.name then .key = $s.key | .state = $s.state else . end) else . end'
   jq -c --argjson r "$req" '
     def cat($s): {key: $s.key, name: $s.key, state: ($s.state | ascii_upcase), stateReason: null};
     (.statuses // []) as $all

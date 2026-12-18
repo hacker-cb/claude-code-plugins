@@ -1,1 +1,1 @@
-{"status": [{"number": 5, "name": "Todo", "label": "status: todo"}], "relabel": [{"kind": "issue", "number": 5, "add": [], "remove": ["status: todo"]}]}
+{"status": [{"number": 5, "name": "Todo", "label": "status: todo"}], "relabel": [{"kind": "issue", "number": 5, "add": [], "remove": ["status: todo"]}], "stages": [{"label": "status: todo", "name": "Todo"}]}

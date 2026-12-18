@@ -1,1 +1,1 @@
-{"status": [{"number": 3, "name": "Todo", "label": "status: in review"}, {"number": 3, "name": "In review", "label": "status: in review"}]}
+{"status": [{"number": 3, "name": "Todo", "label": "status: in review"}, {"number": 3, "name": "In review", "label": "status: in review"}], "stages": [{"label": "status: in review", "name": "Todo"}]}

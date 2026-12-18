@@ -1,1 +1,1 @@
-{"status": [{"number": 3, "name": "Done", "label": "status: in review"}], "relabel": [{"kind": "issue", "number": 3, "add": [], "remove": ["status: in review"]}]}
+{"status": [{"number": 3, "name": "Done", "label": "status: in review"}], "relabel": [{"kind": "issue", "number": 3, "add": [], "remove": ["status: in review"]}], "stages": [{"label": "status: in review", "name": "Done"}]}
