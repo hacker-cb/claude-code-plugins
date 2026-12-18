@@ -60,7 +60,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  dirOk, hostOk, labelNameOk, parsePages, projectPathOk, repoOk, resolveRepository, runner, sameLabel, text, why, writeAll,
+  STATUS_RANK, dirOk, glStatusKey, hostOk, labelNameOk, parsePages, projectPathOk, repoOk, resolveRepository, runner, sameLabel, text, why, writeAll,
 } from '../../../scripts/lib/forge.mjs';
 
 const usage = 'usage: node labels.mjs <snapshot|check-set|check-roles|verify|apply> [flags] — see the header of this file';
@@ -88,9 +88,6 @@ const out = (answer) => { writeAll(1, `${JSON.stringify(answer, null, 2)}\n`); p
 const readJson = (file, flag) => {
   try { return JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); } catch { return die(`${flag} '${file}' is not a JSON file`); }
 };
-// How far along a status key stands: the open categories in turn, every closed one past them. A copy
-// of `scripts/issue-status.mjs`'s, under the name `scripts/lib/forge.mjs` is to export it by.
-const STATUS_RANK = { backlog: 0, planned: 1, started: 2, completed: 3, not_planned: 3, duplicate: 3 };
 const ranked = (s) => Boolean(s) && Object.hasOwn(STATUS_RANK, s.key ?? '');
 // Whether an issue in `status` and `state` stands where `target` takes it, or further on: in that
 // status, of the same category still, or in a category past it — and a closed issue past every stage.
@@ -303,7 +300,7 @@ function snapshot() {
       workItems(first:100,after:$after,sort:CREATED_ASC){count pageInfo{hasNextPage endCursor}
       nodes{iid id state workItemType{name} author{bot} widgets{type ... on WorkItemWidgetLabels{${labels}}
       ... on WorkItemWidgetHierarchy{hasChildren children(first:1){count}}
-      ${withStatus ? '... on WorkItemWidgetStatus{status{name}}' : ''}
+      ${withStatus ? '... on WorkItemWidgetStatus{status{name category}}' : ''}
       ${closing ? '... on WorkItemWidgetDevelopment{closingMergeRequests(first:100){count nodes{mergeRequest{reference(full:true)}}}}' : ''}}}}}}`,
     vars, (d) => d?.project?.workItems, withStatus ? (e) => e?.extensions?.typeName === 'WorkItemWidgetStatus'
       || (Array.isArray(e?.path) && e.path.some((x) => String(x).includes('WorkItemWidgetStatus'))) : null);
@@ -326,10 +323,10 @@ function snapshot() {
         // A type without the hierarchy widget leaves its children unread, not absent.
         children: h ? (h.children?.count ?? null) : null, parent: h ? h.hasChildren === true : null,
         type: w.workItemType?.name ?? null,
-        // The repository's list is the Issue type's: the key is the one it gives the name, on an issue
-        // alone. Another type, or one without the widget, has its status unread.
+        // The repository's list is the Issue type's: an issue's status is read against it, and another
+        // type's, or one without the widget, is unread.
         ...(withStatus && by.STATUS && !w.statusUnread && w.workItemType?.name === 'Issue' ? { status: by.STATUS.status ? {
-          name: by.STATUS.status.name, key: snap.statuses.find((s) => s.name === by.STATUS.status.name)?.key ?? null,
+          name: by.STATUS.status.name, key: glStatusKey(by.STATUS.status.category),
         } : null } : {}),
         closedBy: closers(closing && by.DEVELOPMENT !== undefined, by.DEVELOPMENT?.closingMergeRequests, `work item ${w.iid}`,
           (m) => (typeof m?.mergeRequest?.reference === 'string' ? m.mergeRequest.reference : null)),
