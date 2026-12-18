@@ -57,9 +57,6 @@ and the calls the host makes for it [`../../references/host.md`](../../reference
   read": an issue ruled `needs rewrite` whose body still says otherwise holds its batch exactly as
   the blocker above does — **not sent out**, reported with that rewrite as the condition that
   releases it. Nothing else releases it, a verdict carried in the order included.
-- **Put each issue a batch takes in Todo** as the batch goes out, on the word that approved it
-  ([`../../references/status-lifecycle.md`](../../references/status-lifecycle.md)); one someone
-  works on, that no live batch or order row holds, **holds its batch**, reported to the user.
 - **Check the round that cleared this wave's gate is closed** — returns accepted, candidates ruled,
   and the tracker writes this wave stands on executed or deferred by the user's word
   (`hcb-dev:master-session`). An epic's first wave, and ground a capacity pass freed, have no round
@@ -103,7 +100,9 @@ and the calls the host makes for it [`../../references/host.md`](../../reference
 
 ## Launching
 
-One way per batch, as the preflight settled it:
+One way per batch, as the preflight settled it — and first, once nothing above holds it, each issue
+it takes put in Todo ([`../../references/status-lifecycle.md`](../../references/status-lifecycle.md)):
+one someone works on, that no live batch or order row holds, **holds the batch**, reported to the user.
 
 - **As a session under this one**, started per `batch-launch.md`. Its launch record
   goes into the batch's row before anything else is sent.

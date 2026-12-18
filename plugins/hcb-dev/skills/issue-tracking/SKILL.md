@@ -149,7 +149,7 @@ a duplicate closes through its status ([`../../references/status-lifecycle.md`](
 
 ```bash
 # The comment goes from a file: inline in quotes, the shell runs the backquotes it holds. Nothing
-# below runs unless it posted. Not planned or a duplicate then takes its status, as that file says.
+# below runs unless it posted. Not planned or a duplicate: its status next, by that file's command.
 gh issue comment <n> --body-file "<file>"                          # GitHub
 glab api "projects/<project>/issues/<n>/notes" -F body=@"<file>"   # GitLab: -F reads the file, -f not
 # Still open: GitHub completed | not planned; a duplicate --reason duplicate --duplicate-of <n or URL>
