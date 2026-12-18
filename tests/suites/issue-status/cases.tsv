@@ -12,6 +12,7 @@
 -	--status 5	2	unknown argument	an argument nobody reads is refused, never ignored
 both-answer	-	0	"read": false|both forges answer	a mirror answering on the other forge is an ambiguity, not a race the first one wins
 gh-list	-	0	"supported": true|"issue": null|"name": "Draft"|"key": "backlog"|"name": "Duplicate"|"key": "duplicate"|"state": "closed"	without a number the repository's statuses come back, each with its key and the state its category leaves an issue in
+gh-list	-	0	"isDefault": null|NOT:"isDefault": true|NOT:"isDefault": false	GitHub names no default status, so every status says null rather than a guess
 gh-read	--number 5	0	"read": true|"supported": true|"name": "Backlog"|"key": "backlog"|"set": null|"wrote": false|NOT:"id"	an issue's status reads with its key, and no forge id travels to the reader
 gh-read-none	--number 5	0	"supported": true|"status": null|"reason": null	an old issue with no status is read whole: no status, apart from unread and from unsupported
 gh-no-schema	--number 5	0	"read": true|"supported": false|carries no issue statuses	a server whose schema lacks the status fields answers unsupported, not a failed read
@@ -44,6 +45,8 @@ gl-dup-read	--number 5	0	"key": "duplicate"|"category": "canceled"|"duplicateOf"
 gl-cancel-read	--number 5	0	"key": "not_planned"|"duplicateOf": null	a canceled work item naming no original reads as not planned
 gl-cancel-blank	--number 5	0	"duplicateOf": null|NOT:"key": "duplicate"	a duplicate link of control characters and blanks alone names no original, so the canceled status is not planned — the rule issue-slice reads it by
 gl-no-def	--number 5	0	"supported": true|"key": "backlog"|its type lists none	a work item carrying a status reads it, even where its type lists no status it may take — which is said
+gl-default	--number 5	0	"name": "Opened by the forge"|"isDefault": true|BEFORE:"isDefault": false<<"isDefault": true	the issue's own status says whether it is its type's default — the one GitLab gives an item by itself — beside every status of the list saying the same
+gl-no-def	--number 5	0	"isDefault": null|NOT:"isDefault": true|NOT:"isDefault": false	a type that lists no statuses names no default, so whether the issue's status is one is null, not false
 gl-no-type	--number 5	0	"read": true|"supported": false|no work item statuses	a server whose schema has no status widget answers unsupported, not a failed read
 gl-start	--number 5 --set started	0	"chosen": "Designing"|"Building"|"result": "written"|"reason": null	with no default in the category, the status first by position wins, whatever order the list came in
 gl-done	--number 5 --set completed	0	"chosen": "Finished"|"Shipped"|"result": "written"|"reason": null	the work item type's default closed status wins in its own category

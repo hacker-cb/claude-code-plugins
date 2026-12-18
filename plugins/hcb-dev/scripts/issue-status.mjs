@@ -25,6 +25,10 @@
 // named, wherever the issue stands. `--duplicate-of` goes with a duplicate status, and only on
 // GitHub: GitLab marks no duplicate through a status.
 //
+// Every status shown carries `isDefault`: on GitLab whether it is the work item type's default open
+// or closed status — the one the forge gives an item by itself — and null where the type lists none;
+// on GitHub null always, since the forge names no default.
+//
 // Exit: 0 whenever an answer is printed; 2 called wrong.
 //
 // Three answers about a status, each leading somewhere else:
@@ -181,6 +185,7 @@ const ghStatus = (s) => ({
   state: s.category && s.category.state === 'CLOSED' ? 'closed' : 'open',
   // The category's own name: the status of that name is the one a key picks among several.
   categoryName: s.category && typeof s.category.name === 'string' ? s.category.name : null,
+  isDefault: null,
 });
 const GH = {
   read: (withIssue) => {
@@ -230,7 +235,7 @@ const GH = {
         number: i.number,
         state: i.state === 'CLOSED' ? 'closed' : 'open',
         reason: i.stateReason ? String(i.stateReason).toLowerCase() : null,
-        status: i.status ? (({ name, key, category }) => ({ id: i.status.id, name, key, category }))(ghStatus(i.status)) : null,
+        status: i.status ? (({ name, key, category, isDefault }) => ({ id: i.status.id, name, key, category, isDefault }))(ghStatus(i.status)) : null,
         duplicateOf: dupOf,
         canSet: i.viewerCanSetStatus !== false,
       };
@@ -247,7 +252,8 @@ const GH = {
 
 // --- GitLab
 const STATUS_DEF = '... on WorkItemWidgetDefinitionStatus { allowedStatuses { id name category position } defaultOpenStatus { id } defaultClosedStatus { id } }';
-const glStatus = (s, defaults = {}) => {
+// `defaults` null where the type lists no statuses, and so names no default either.
+const glStatus = (s, defaults = null) => {
   const cat = typeof s.category === 'string' && s.category !== '' ? s.category.toLowerCase() : null;
   return {
     id: s.id,
@@ -256,7 +262,7 @@ const glStatus = (s, defaults = {}) => {
     category: cat,
     state: cat === 'done' || cat === 'canceled' ? 'closed' : 'open',
     position: Number.isInteger(s.position) ? s.position : null,
-    isDefault: s.id === defaults.open || s.id === defaults.closed,
+    isDefault: defaults ? Boolean(s.id) && (s.id === defaults.open || s.id === defaults.closed) : null,
   };
 };
 const GL = {
@@ -296,12 +302,12 @@ const GL = {
     if (withIssue ? !widget : !listed) {
       return { supported: false, why: `${type && type.name ? `a work item of type ${text(type.name)}` : 'an issue'} carries no status here` };
     }
-    const defaults = listed ? { open: def.defaultOpenStatus && def.defaultOpenStatus.id, closed: def.defaultClosedStatus && def.defaultClosedStatus.id } : {};
+    const defaults = listed ? { open: def.defaultOpenStatus && def.defaultOpenStatus.id, closed: def.defaultClosedStatus && def.defaultClosedStatus.id } : null;
     const statuses = listed ? def.allowedStatuses.filter(Boolean).map((s) => glStatus(s, defaults)) : [];
     const notes = listed ? [] : ['the work item carries a status, and its type lists none it may take'];
     let issue = null;
     if (withIssue) {
-      const s = widget.status ? glStatus(widget.status) : null;
+      const s = widget.status ? glStatus(widget.status, defaults) : null;
       const dupOf = glDuplicateOf(w.duplicatedToWorkItemUrl);
       const key = s && glStatusKey(widget.status.category, w.duplicatedToWorkItemUrl);
       issue = {
@@ -309,7 +315,7 @@ const GL = {
         number: Number(w.iid),
         state: w.state === 'CLOSED' ? 'closed' : 'open',
         reason: null,
-        status: s ? { id: s.id, name: s.name, key, category: s.category } : null,
+        status: s ? { id: s.id, name: s.name, key, category: s.category, isDefault: s.isDefault } : null,
         duplicateOf: dupOf,
         canSet: true,
       };
@@ -327,12 +333,12 @@ const F = forge === 'gh' ? GH : GL;
 
 // What a reader is shown of a status and an issue: no forge ids, which nothing downstream takes.
 const shown = (s) => {
-  const { name, key, category, state } = s;
-  return { name, key, category, state };
+  const { name, key, category, state, isDefault } = s;
+  return { name, key, category, state, isDefault };
 };
 const shownIssue = (i) => (i ? {
   number: i.number, state: i.state, reason: i.reason,
-  status: i.status ? { name: i.status.name, key: i.status.key, category: i.status.category } : null,
+  status: i.status ? { name: i.status.name, key: i.status.key, category: i.status.category, isDefault: i.status.isDefault } : null,
   duplicateOf: i.duplicateOf,
 } : null);
 

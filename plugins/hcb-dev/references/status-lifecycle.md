@@ -37,9 +37,11 @@ node "<plugin root>/scripts/issue-status.mjs" --number <n> --set duplicate --dup
 | `set.result` `uncertain` | a write ran and did not read back: read the issue again (`--number <n>` alone) before anything else; still not what was asked, it is named in the report as unsettled — it may land yet — and not written again |
 | `read: false` | nothing was read, so nothing was written: named as unread, never as no status |
 
-**The check and the write are two calls**, and the forge offers no conditional write: a move the
-forge makes between them is overwritten. So a status is written before any change request is linked
-to the issue, and a write is never repeated without a fresh read of the issue.
+**The check and the write are two calls**, and the forge offers no conditional write
+([`forge-behaviour.md`](forge-behaviour.md)): a move the forge makes between them is overwritten.
+So whatever writes a status — a move of the work, a close, `hcb-dev:label-taxonomy`'s migration —
+writes it before any change request is linked to the issue, and never repeats a write without a
+fresh read of the issue.
 
 A status is written only in the repository the work runs in. An issue the work tracks in another
 repository keeps the status it has, and the report says so.

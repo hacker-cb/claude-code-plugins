@@ -512,7 +512,8 @@ name stands for.
   from the carrier read back whether the write landed.
 - [`scripts/issue-status.mjs`](scripts/issue-status.mjs) — an issue's native status on either
   forge: the statuses the repository offers, each under one key of six, and the one the issue
-  stands in — unread, unsupported and no status told apart — and, asked, **another that acts**:
+  stands in — unread, unsupported and no status told apart, each status saying whether it is the
+  one GitLab gives an item by itself — and, asked, **another that acts**:
   sets one by key or by name and says from the issue read back whether it landed. A key picks the
   status inside its category and never moves an issue back across the open ones unless `--back`
   says so; a name is written as named.
