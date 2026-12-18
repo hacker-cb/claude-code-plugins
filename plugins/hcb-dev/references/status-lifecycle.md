@@ -22,7 +22,7 @@ Every write goes through one script, which reads the issue first, writes nothing
 the category asked or further on among the open ones — nor, on an issue already closed, in a closed
 category it does not stand in, so a close is never rewritten — and reads it back. A key names a
 category, and the script picks the status inside it (`set.chosen`) by the rule
-[`forge-behaviour.md`](forge-behaviour.md) gives, or refuses where nothing singles one out:
+`forge-behaviour.md` gives, or refuses where nothing singles one out:
 
 ```bash
 node "<plugin root>/scripts/issue-status.mjs" --number <n> --set <planned|started|not_planned>
@@ -35,7 +35,7 @@ node "<plugin root>/scripts/issue-status.mjs" --number <n> --set duplicate --dup
 | `set.result` `ahead` | nothing written, and no error — save where `issue.state` reads closed, the issue closed meanwhile: named, and its batch or order holds on the master; and save on `planned`, where someone moved it on already: the reading below |
 | `supported: false` | the forge has no statuses here: nothing is written — the line below |
 | `set.result` `unsupported`, `supported` true | this forge cannot take the ask, `reason` saying which — a duplicate link GitLab's statuses do not carry: a close goes on without the status |
-| `set.result` `refused` | not written: named in the report with its `reason`, and the work goes on — at a batch's start and as an issue is taken as much as anywhere. Where the category holds several statuses and none is singled out, `set.others` names them: the status goes by `--set-name` only on the word that rides its move |
+| `set.result` `refused` | not written: named in the report with its `reason`, and the work goes on — at a batch's start and as an issue is taken as much as anywhere. Where the category holds several statuses and none is singled out, `set.others` names them for the report. `--set-name` guards neither a move back nor a close: a status named goes only on the word that rides its move, after a fresh read shows the issue still short of it |
 | `set.result` `uncertain` | a write ran and did not read back: read the issue again (`--number <n>` alone) before anything else; still not what was asked, it is named in the report as unsettled — it may land yet — and not written again |
 | `read: false` | nothing was read, so nothing was written: named as unread, never as no status |
 

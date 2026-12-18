@@ -43,16 +43,16 @@
               "position": 1
              },
              {
-              "id": "gid://x/Status/3",
-              "name": "In progress",
-              "category": "in_progress",
-              "position": 3
-             },
-             {
               "id": "gid://x/Status/4",
               "name": "In review",
               "category": "in_progress",
               "position": 2
+             },
+             {
+              "id": "gid://x/Status/3",
+              "name": "In progress",
+              "category": "in_progress",
+              "position": 3
              },
              {
               "id": "gid://x/Status/5",
@@ -163,16 +163,16 @@
               "position": 1
              },
              {
-              "id": "gid://x/Status/3",
-              "name": "In progress",
-              "category": "in_progress",
-              "position": 3
-             },
-             {
               "id": "gid://x/Status/4",
               "name": "In review",
               "category": "in_progress",
               "position": 2
+             },
+             {
+              "id": "gid://x/Status/3",
+              "name": "In progress",
+              "category": "in_progress",
+              "position": 3
              },
              {
               "id": "gid://x/Status/5",

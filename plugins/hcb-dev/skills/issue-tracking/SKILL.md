@@ -154,10 +154,10 @@ glab api "projects/<project>/issues/<n>/notes" -F body=@"<file>"   # GitLab: -F 
 # Still open: GitHub completed | not planned; a duplicate --reason duplicate --duplicate-of <n or URL>
 gh issue close <n> --reason "<reason>"
 glab issue close <n>                    # GitLab takes no reason: the comment carries it
-# Once it reads closed — by that close or its status — its labels at close: parked reason off, reading on
-[ "$(gh issue view <n> --json state --jq .state)" = CLOSED ] &&               # GitHub
-[ "$(glab issue view <n> --output json | jq -r .state)" = closed ] &&        # GitLab
-node "${CLAUDE_PLUGIN_ROOT}/scripts/label-write.mjs" --number <n> --kind issue --forge <gh|glab> \
+# Its labels at close only once it reads closed, by that close or its status; open or unread, none
+CLOSED=$(gh issue view <n> --json state --jq '.state == "CLOSED"')               # GitHub
+CLOSED=$(glab issue view <n> --output json | jq '.state == "closed"')            # GitLab
+[ "$CLOSED" = true ] && node "${CLAUDE_PLUGIN_ROOT}/scripts/label-write.mjs" --number <n> --kind issue --forge <gh|glab> \
   --remove "<file: its parked reason>" [--add "<file: the reading>"] | jq -e '., .wrote == true'
 ```
 

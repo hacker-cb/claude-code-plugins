@@ -18,7 +18,8 @@
 //
 // `--set <key>` picks the status inside that category, and writes nothing where the issue
 // stands in that category already, or further on — the open categories run backlog, planned,
-// started, and a closed one is further than any of them; on an issue already closed, a closed
+// started, and a closed category, or a closed issue whatever status it reads, is further than any
+// of them, so a closed issue answers `ahead` to an open key first; on an issue already closed, a closed
 // key it does not stand in is further on too, since writing it would rewrite the close — unless
 // `--back` allows the move. Of several statuses in a category it takes the one the forge singles
 // out — on GitHub named as the category, on GitLab the work item type's default open or closed
@@ -399,17 +400,17 @@ if (opts.setName !== null) {
   const key = opts.set;
   const inKey = before.statuses.filter((s) => s.key === key);
   set.others = inKey.map((s) => s.name);
+  // A closed issue stands past every open category, whatever status it reads in — one closed in an
+  // open status of the category asked included: a key does not reopen it.
+  const at = Math.max(current && Object.hasOwn(RANK, current.key) ? RANK[current.key] : -1, issue.state === 'closed' ? 3 : -1);
+  if (!opts.back && RANK[key] < 3 && at > RANK[key]) {
+    settle('ahead', `the issue is ahead already: ${issue.state === 'closed' ? 'closed' : `${current.name} (${current.key})`} — --back moves it back`);
+  }
   // A duplicate of another original is not the duplicate asked for: the status stays, the link moves.
   if (current && current.key === key && (key !== 'duplicate' || issue.duplicateOf === `#${opts.dup}`)) {
     set.chosen = current.name;
     set.others = inKey.filter((s) => s.id !== current.id).map((s) => s.name);
     settle('already', `the issue is in ${key} already: ${current.name}`);
-  }
-  if (!inKey.length) settle('refused', `this repository has no status in ${key}`);
-  // A closed issue stands past every open category, whatever status it reads in.
-  const at = Math.max(current && Object.hasOwn(RANK, current.key) ? RANK[current.key] : -1, issue.state === 'closed' ? 3 : -1);
-  if (!opts.back && RANK[key] < 3 && at > RANK[key]) {
-    settle('ahead', `the issue is ahead already: ${issue.state === 'closed' ? 'closed' : `${current.name} (${current.key})`} — --back moves it back`);
   }
   // Closed already, in another closed category or as a duplicate of another original: the close
   // stands, and a key does not rewrite its reason or its original.
@@ -417,12 +418,13 @@ if (opts.setName !== null) {
     const how = current ? ` in ${current.name} (${current.key}${issue.duplicateOf ? ` of ${issue.duplicateOf}` : ''})` : '';
     settle('ahead', `the issue is ahead already: closed${how} — --back writes over the close`);
   }
+  if (!inKey.length) settle('refused', `this repository has no status in ${key}`);
   const named = (list, name) => list.filter((s) => s.name.toLowerCase() === name.toLowerCase());
   const singled = inKey.length === 1 ? inKey
     : forge === 'gh' ? inKey.filter((s) => s.categoryName && s.name.toLowerCase() === s.categoryName.toLowerCase())
       : inKey.filter((s) => s.isDefault);
-  const byDefaultName = Object.hasOwn(DEFAULT_NAMES[forge], key) ? named(inKey, DEFAULT_NAMES[forge][key]) : [];
-  const picked = singled.length === 1 ? singled : byDefaultName;
+  const picked = singled.length === 1 ? singled
+    : Object.hasOwn(DEFAULT_NAMES[forge], key) ? named(inKey, DEFAULT_NAMES[forge][key]) : [];
   if (picked.length !== 1) {
     settle('refused', `${inKey.length} statuses in ${key}, and none singled out — name one with --set-name: ${inKey.map((s) => s.name).join(', ')}`);
   }
