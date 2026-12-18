@@ -480,7 +480,7 @@ name stands for.
   and on which side. The local half and the published half fail separately and are
   answered separately; it reads and judges, and deletes nothing.
 - [`scripts/branch-publish.mjs`](scripts/branch-publish.mjs) — the name a branch ships
-  under, put on the remote, and the names it used to carry taken off it. **One of the four scripts
+  under, put on the remote, and the names it used to carry taken off it. **One of the five scripts
   here that act**, because the order of its three steps is the hazard: a rename is refused
   where a request pins the name, the publish is unconditional, and a name comes off the
   remote only after the new one is up. What each push did is read off the remote rather
@@ -503,6 +503,12 @@ name stands for.
   in a JSON body — never on a command line, never through a CLI flag that splits them on commas.
   It refuses a name the repository's set does not hold, since a forge would create it, and says
   from the carrier read back whether the write landed.
+- [`scripts/issue-status.mjs`](scripts/issue-status.mjs) — an issue's native status on either
+  forge: the statuses the repository offers, each under one key of six, and the one the issue
+  stands in — unread, unsupported and no status told apart — and, asked, **another that acts**:
+  sets one by key or by name and says from the issue read back whether it landed. A key picks the
+  status inside its category and never moves an issue back across the open ones unless `--back`
+  says so; a name is written as named.
 - [`scripts/epics.mjs`](scripts/epics.mjs) — which epics are open: every issue carrying
   the `epic` label, across every owner the account reaches — its own by default, any
   author's under owners named, or any author's in the one repository `--repo` names, closed
@@ -519,7 +525,7 @@ name stands for.
   named in full; `--since` reads the slice again against an earlier reading of it and says
   what entered, left, was edited or moved a link — each edge once, the forge's own count of
   link events beside it as a cross-check. `--skip-label` leaves an epic's own structure
-  out of the slice it reads.
+  out of the slice it reads. Each line carries the issue's native status where the server has one.
 
 - [`scripts/review-round.mjs`](scripts/review-round.mjs) — the one writer of a round's work
   directory, outside the repository: candidates, groups and verdicts go in only through it,

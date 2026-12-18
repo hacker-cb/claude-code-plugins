@@ -1,0 +1,27 @@
+{
+ "gh_probe": "yes",
+ "graphql": [
+  {
+   "has": "planningStatuses",
+   "rc": 1,
+   "stderr": "gh: Field 'planningStatuses' doesn't exist on type 'Repository'",
+   "out": {
+    "errors": [
+     {
+      "path": [
+       "query",
+       "repository",
+       "planningStatuses"
+      ],
+      "extensions": {
+       "code": "undefinedField",
+       "typeName": "Repository",
+       "fieldName": "planningStatuses"
+      },
+      "message": "Field 'planningStatuses' doesn't exist on type 'Repository'"
+     }
+    ]
+   }
+  }
+ ]
+}

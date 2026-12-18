@@ -1,0 +1,29 @@
+{
+ "gh_probe": "yes",
+ "graphql": [
+  {
+   "has": "planningStatuses",
+   "rc": 1,
+   "out": {
+    "errors": [
+     {
+      "extensions": {
+       "code": "undefinedField",
+       "typeName": "Repository",
+       "fieldName": "planningStatuses"
+      },
+      "message": "Field 'planningStatuses' doesn't exist on type 'Repository'"
+     },
+     {
+      "extensions": {
+       "code": "undefinedField",
+       "typeName": "Issue",
+       "fieldName": "duplicateOf"
+      },
+      "message": "Field 'duplicateOf' doesn't exist on type 'Issue'"
+     }
+    ]
+   }
+  }
+ ]
+}

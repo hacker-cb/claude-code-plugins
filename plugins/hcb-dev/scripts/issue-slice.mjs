@@ -43,6 +43,10 @@
 //
 // An issue line leaves off every key with nothing to say:
 //   n t s u             number, title, `closed[:<reason>]` where not open, updated
+//   st                  the native status as `<key>:<name>` — the key one of backlog, planned,
+//                       started, completed, not_planned, duplicate (GitLab's categories mapped
+//                       onto them, as `issue-status.mjs` maps them). Left off where the issue has
+//                       none; `st` under `unavailable` where the server or repository carries none
 //   ty m l a c          type, milestone (GitHub its number, GitLab its title), labels,
 //                       assignees, comments (GitLab: discussion threads)
 //   p ch                parent; children as `<done>/<total>`, `<done>+` where the list was cut
@@ -421,6 +425,24 @@ const compact = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v 
 // are read off the server's own schema before the first page, on whatever host answered:
 // one call, and the fragment carries what that server has. Filled in below the probe.
 let GH_WIDE = null;
+// Whether the repository offers statuses at all, asked beside the slice where the server has them:
+// a repository with the preview off leaves every issue without one, which is not "no status".
+let GH_PS = '';
+const offered = (d) => {
+  if (!GH_PS || !d || !d.repository || head.unavailable.includes('st')) return;
+  const ps = d.repository.planningStatuses;
+  if (ps && ps.totalCount === 0) head.unavailable.push('st');
+  else if (!ps) statusesUnread();
+};
+// An error about that question alone is its answer, never an error of the slice.
+const aboutStatuses = (e) => Boolean(GH_PS) && e && Array.isArray(e.path) && e.path[0] === 'repository' && e.path[1] === 'planningStatuses';
+const STATUSES_UNREAD = 'whether the repository offers statuses was not read, so an issue without st may be one in a repository with none';
+const statusesUnread = () => { if (!head.notes.includes(STATUSES_UNREAD)) head.notes.push(STATUSES_UNREAD); };
+const sliceErrors = (json) => {
+  if (!Array.isArray(json.errors) || !json.errors.some(aboutStatuses)) return json;
+  statusesUnread();
+  return { ...json, errors: json.errors.filter((e) => !aboutStatuses(e)) };
+};
 // The delta's count: every link event on an issue's timeline since the moment, one connection
 // asking nothing but `filteredCount` — `totalCount` there ignores `since` and counts the whole
 // history. An event lands on both ends of its edge. Each kind is counted by both of its events,
@@ -435,6 +457,7 @@ let GH_EV = '';
 const evKinds = [];
 const ghWide = (has) => [
   'number title state stateReason updatedAt milestone { number }',
+  has('status') && 'status { name category { key } }',
   'labels(first: 30) { totalCount nodes { name } }',
   'assignees(first: 10) { totalCount nodes { login } }',
   has('issueType') && 'issueType { name }',
@@ -451,7 +474,7 @@ const ghWide = (has) => [
 // What a line cannot carry on this server. A detector whose summary is missing is named too:
 // it cannot fire there, and its silence must not read as nothing hidden.
 const ghLacks = (has) => [
-  ['ty', has('issueType')], ['p', has('parent')], ['ch', has('subIssuesSummary')],
+  ['ty', has('issueType')], ['st', has('status')], ['p', has('parent')], ['ch', has('subIssuesSummary')],
   ['bb', has('blockedBy')], ['bl', has('blocking')],
   ['pr', has('closedByPullRequestsReferences', 'includeClosedPrs')],
   // GitHub counts hidden parents nowhere — a parent the token cannot see reads as `null` and
@@ -492,6 +515,7 @@ const ghLine = (i) => {
     t: i.title,
     s: i.state === 'OPEN' ? null : `closed${i.stateReason ? `:${String(i.stateReason).toLowerCase()}` : ''}`,
     u: i.updatedAt,
+    st: i.status && i.status.category ? `${i.status.category.key}:${i.status.name}` : null,
     ty: i.issueType ? i.issueType.name : null,
     m: i.milestone ? i.milestone.number : null,
     l: mark('l', nodes(i.labels).map((x) => x.name), i.labels ? i.labels.totalCount : null),
@@ -512,9 +536,14 @@ const ghLine = (i) => {
 };
 
 // --- GitLab
-const GL_WIDE = `iid title state updatedAt userDiscussionsCount workItemType { name }
+// The status widget, and the duplicate link that tells a canceled status apart, asked for until the
+// server says it has neither: one unknown type in a fragment fails the whole query, and that answer
+// — not a `__type` probe, which gitlab.com answers with its whole schema — is how it is told.
+let GL_STATUS = true;
+let GL_DUP = true;
+const glWide = () => `iid title state updatedAt userDiscussionsCount workItemType { name }${GL_STATUS && GL_DUP ? ' duplicatedToWorkItemUrl' : ''}
   widgets {
-    type
+    type${GL_STATUS ? '\n    ... on WorkItemWidgetStatus { status { name category } }' : ''}
     ... on WorkItemWidgetHierarchy { hasParent parent { reference(full: true) state } hasChildren children(first: 20) { count nodes { state${opts.since === null ? '' : ' reference(full: true)'} } } }
     ... on WorkItemWidgetLinkedItems { linkedItems(first: 20) { pageInfo { hasNextPage } nodes { linkType${opts.since === null ? '' : ' linkCreatedAt'} workItemState workItem { reference(full: true) } } } }
     ... on WorkItemWidgetMilestone { milestone { title } }
@@ -525,6 +554,19 @@ const GL_WIDE = `iid title state updatedAt userDiscussionsCount workItemType { n
 const GL_NOTES = 'notes(filter: ONLY_COMMENTS, first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor }'
   + ' nodes { author { username } createdAt body } }';
 
+// GitLab's categories on the keys GitHub's are, lower case as the API hands them back; a canceled
+// status of a work item naming its original is a duplicate.
+const GL_KEY = { triage: 'backlog', to_do: 'planned', in_progress: 'started', done: 'completed', canceled: 'not_planned' };
+const glNoStatus = new Set();
+const glSt = (widget, w) => {
+  if (!GL_STATUS) return null;
+  if (!widget) { glNoStatus.add(Number(w.iid)); return null; }
+  const s = widget.status;
+  if (!s) return null;
+  const cat = String(s.category || '').toLowerCase();
+  const key = cat === 'canceled' && w.duplicatedToWorkItemUrl ? 'duplicate' : (Object.hasOwn(GL_KEY, cat) ? GL_KEY[cat] : cat);
+  return `${key}:${s.name}`;
+};
 const glLine = (w) => {
   const cut = [];
   const mark = (key, items, total) => capped(cut, key, items, total);
@@ -551,6 +593,7 @@ const glLine = (w) => {
     // Always, including `Issue`: the slice holds tasks beside the issues they belong to, and
     // a count that cannot tell them apart counts every child twice.
     ty: w.workItemType ? w.workItemType.name : null,
+    st: glSt(by.STATUS, w),
     m: by.MILESTONE && by.MILESTONE.milestone ? by.MILESTONE.milestone.title : null,
     l: mark('l', nodes(by.LABELS && by.LABELS.labels).map((x) => x.title),
       by.LABELS && by.LABELS.labels ? by.LABELS.labels.count : null),
@@ -605,7 +648,7 @@ const WIDE = {
     query: () => (opts.milestone === null
       ? `query($owner: String!, $repo: String!, $endCursor: String, $states: [IssueState!], $labels: [String!]${evVar()}) {
   rateLimit { cost remaining }
-  repository(owner: $owner, name: $repo) {
+  repository(owner: $owner, name: $repo) {${GH_PS}
     issues(first: 100, after: $endCursor, states: $states, labels: $labels, orderBy: {field: CREATED_AT, direction: ASC}) {
       pageInfo { hasNextPage endCursor }
       totalCount
@@ -615,7 +658,7 @@ const WIDE = {
 }`
       : `query($owner: String!, $repo: String!, $endCursor: String, $states: [IssueState!], $labels: [String!], $milestoneNumber: Int!${evVar()}) {
   rateLimit { cost remaining }
-  repository(owner: $owner, name: $repo) {
+  repository(owner: $owner, name: $repo) {${GH_PS}
     milestone(number: $milestoneNumber) {
       issues(first: 100, after: $endCursor, states: $states, labels: $labels, orderBy: {field: CREATED_AT, direction: ASC}) {
         pageInfo { hasNextPage endCursor }
@@ -660,7 +703,7 @@ const WIDE = {
     ${opts.milestone === null ? '' : 'milestones(title: $milestone, includeAncestors: true, first: 1) { nodes { title } }'}
     workItems(state: $state, types: [ISSUE, TASK], milestoneTitle: $milestoneTitle, labelName: $labelName, sort: CREATED_ASC, first: 100, after: $endCursor) {
       pageInfo { hasNextPage endCursor }
-      nodes { ${GL_WIDE} }
+      nodes { ${glWide()} }
       count
     }
   }
@@ -697,6 +740,30 @@ const WIDE = {
   },
 };
 
+// A slice request refused as a whole by validation, every error inside the status fragment or about
+// the duplicate link, is sent once more without what was refused: the widget — which an older server
+// may know in another shape — with the link, or the link alone. Where that one brings data, `st` is
+// unavailable, or a canceled status is not told a duplicate there; whatever errors ride beside the
+// data are the slice's. Any other refusal, and a second one, stands as it came.
+const inStatus = (e) => e && e.extensions && (e.extensions.typeName === 'WorkItemWidgetStatus'
+  || (Array.isArray(e.path) && e.path.some((x) => String(x).includes('WorkItemWidgetStatus'))));
+const onDupLink = (e) => e && e.extensions && e.extensions.fieldName === 'duplicatedToWorkItemUrl';
+const sliceGql = (build) => {
+  const r = gql(build());
+  const errs = cli === 'glab' && GL_STATUS && r.json && !r.json.data && Array.isArray(r.json.errors) ? r.json.errors : [];
+  if (!errs.length || !errs.every((e) => inStatus(e) || onDupLink(e))) return r;
+  const widget = errs.some(inStatus);
+  if (widget) GL_STATUS = false; else GL_DUP = false;
+  const again = gql(build());
+  if (again.json && again.json.data) {
+    if (widget) head.unavailable.push('st');
+    else head.notes.push('this server has no duplicate link on a work item, so a canceled st is never told a duplicate here');
+    return again;
+  }
+  GL_STATUS = true;
+  GL_DUP = true;
+  return r;
+};
 const wide = () => {
   const w = WIDE[cli];
   const got = new Map();
@@ -704,15 +771,16 @@ const wide = () => {
   let pageCap = null;
   const totals = [];
   for (;;) {
-    const { json, reason } = gql({ query: w.query(), variables: { ...w.variables(), endCursor: cursor } });
+    const { json, reason } = sliceGql(() => ({ query: w.query(), variables: { ...w.variables(), endCursor: cursor } }));
     if (!json) {
       if (head.pages === 0) unread(reason);
       head.reason = `page ${head.pages + 1} could not be read (${reason})`;
       break;
     }
-    const errs = messages(json);
+    const errs = messages(sliceErrors(json));
     head.errors.push(...errs);
     w.spend(json.data);
+    if (cli === 'gh') offered(json.data);
     const conn = w.at(json.data);
     if (!conn || !Array.isArray(conn.nodes)) {
       if (head.pages === 0) unread(errs.length ? errs[0] : w.none(json.data));
@@ -768,13 +836,13 @@ const DEEP = {
     batch: 50,
     query: (nums) => `query($owner: String!, $repo: String!, $endCursor: String) {
   rateLimit { cost remaining }
-  repository(owner: $owner, name: $repo) { ${nums.map((n) => `i${n}: issue(number: ${n}) { ...deep }`).join(' ')} }
+  repository(owner: $owner, name: $repo) {${GH_PS} ${nums.map((n) => `i${n}: issue(number: ${n}) { ...deep }`).join(' ')} }
 }
 fragment deep on Issue { ${GH_WIDE} body ${GH_COMMENTS} }`,
     variables: () => { const [owner, repo] = head.repo.split('/'); return { owner, repo, endCursor: null }; },
     items: (d) => {
       if (!d || !d.repository) return null;
-      return Object.values(d.repository).filter((v) => v && typeof v === 'object');
+      return Object.entries(d.repository).filter(([k, v]) => /^i\d+$/.test(k) && v && typeof v === 'object').map(([, v]) => v);
     },
     // The lookup itself missing: a NOT_FOUND naming an alias that came back null. One on a
     // field of an issue that WAS found — `repository.i12.parent` — is that field failing to
@@ -818,7 +886,7 @@ fragment deep on Issue { ${GH_WIDE} body ${GH_COMMENTS} }`,
   queryComplexity { score limit }
   ${groups.map((g, k) => `b${k}: workItemsByReference(contextNamespacePath: $ctx, refs: ${JSON.stringify(g.map((n) => `#${n}`))}, first: 10) { nodes { ...deep } }`).join('\n  ')}
 }
-fragment deep on WorkItem { ${GL_WIDE} widgets { ... on WorkItemWidgetDescription { description } ... on WorkItemWidgetNotes { ${GL_NOTES} } } }`;
+fragment deep on WorkItem { ${glWide()} widgets { ... on WorkItemWidgetDescription { description } ... on WorkItemWidgetNotes { ${GL_NOTES} } } }`;
     },
     variables: () => ({ ctx: head.repo, endCursor: null }),
     items: (d) => {
@@ -874,17 +942,19 @@ const deep = () => {
   const answered = new Set();
   for (let at = 0; at < asked.length; at += w.batch) {
     const nums = asked.slice(at, at + w.batch);
-    const { json, reason } = gql({ query: w.query(nums), variables: w.variables() });
+    const { json, reason } = sliceGql(() => ({ query: w.query(nums), variables: w.variables() }));
     if (!json) {
       if (head.pages === 0) unread(reason);
       head.reason = `a batch could not be read (${reason})`;
       break;
     }
     w.spend(json.data);
+    if (cli === 'gh') offered(json.data);
     const items = w.items(json.data);
     // GitHub answers a number that is not an issue with `null` and an error naming it; that
     // one is missing, not a failure of the read. Every other error stands as one.
-    const errs = (Array.isArray(json.errors) ? json.errors : []).filter((e) => !w.miss(e, json.data));
+    const errs = (Array.isArray(json.errors) ? json.errors : []).filter((e) => !w.miss(e, json.data) && !aboutStatuses(e));
+    if ((Array.isArray(json.errors) ? json.errors : []).some(aboutStatuses)) statusesUnread();
     // The response as it came, the missing numbers' own errors taken out: a bare HTTP refusal
     // carries its message outside `errors`, and dropping the rest of the response drops it.
     head.errors.push(...messages({ ...json, errors: errs }));
@@ -1087,7 +1157,7 @@ if (pinned) {
 }
 
 if (cli === 'gh') {
-  const { json, reason, date } = gql({ query: `query { rateLimit { cost remaining } issue: __type(name: "Issue") { fields { name args { name } } }${head.delta ? ' events: __type(name: "IssueTimelineItemsItemType") { enumValues { name } }' : ''} }`, variables: {} }, Boolean(head.delta));
+  const { json, reason, date } = gql({ query: `query { rateLimit { cost remaining } issue: __type(name: "Issue") { fields { name args { name } } } repo: __type(name: "Repository") { fields { name } }${head.delta ? ' events: __type(name: "IssueTimelineItemsItemType") { enumValues { name } }' : ''} }`, variables: {} }, Boolean(head.delta));
   if (date) clock = date;
   // A schema that would not read is an unread slice, never a server that carries nothing:
   // the second would drop every link from every line and call the slice whole.
@@ -1100,6 +1170,10 @@ if (cli === 'gh') {
   const has = (field, arg) => schema.has(field) && (arg === undefined || schema.get(field).has(arg));
   GH_WIDE = ghWide(has);
   head.unavailable = ghLacks(has);
+  // The repository's own field, read off the same probe; without it a status cannot be told offered.
+  const repoFields = json.data.repo && Array.isArray(json.data.repo.fields) ? json.data.repo.fields.map((f) => f && f.name) : [];
+  if (has('status') && repoFields.includes('planningStatuses')) GH_PS = '\n    planningStatuses(first: 1) { totalCount }';
+  else if (has('status')) head.notes.push('the server did not say whether a repository offers statuses, so an issue without st may be one in a repository with none');
   if (head.delta) {
     // Only a kind the line itself carries is counted, and only by both of its events: a kind
     // whose removals went uncounted would pass a removed edge as one nobody touched.
@@ -1147,5 +1221,12 @@ if (asked) deep();
 else {
   wide();
   if (head.delta) delta();
+}
+// A work item without the status widget says nothing about a status: its type or the tier carries
+// none. None of them carrying it is the server's answer; some of them, a note.
+if (cli === 'glab' && GL_STATUS && lines.length) {
+  const bare = lines.filter((l) => glNoStatus.has(l.n)).map((l) => `#${l.n}`);
+  if (bare.length === lines.length) head.unavailable.push('st');
+  else if (bare.length) head.notes.push(`${bare.join(', ')}: no status widget — the type has none here — so no st there is no status`);
 }
 finish();
