@@ -515,8 +515,10 @@ name stands for.
   stands in — unread, unsupported and no status told apart, each status saying whether it is the
   one GitLab gives an item by itself — and, asked, **another that acts**:
   sets one by key or by name and says from the issue read back whether it landed. A key picks the
-  status inside its category and never moves an issue back across the open ones unless `--back`
-  says so; a name is written as named.
+  status the forge singles out in its category, else the one carrying that key's name in the
+  forge's own default set, and refuses where neither holds — never by position; it never moves an
+  issue back across the open ones, nor rewrites a close, unless `--back` says so; a name is written
+  as named.
 - [`scripts/epics.mjs`](scripts/epics.mjs) — which epics are open: every issue carrying
   the `epic` label, across every owner the account reaches — its own by default, any
   author's under owners named, or any author's in the one repository `--repo` names, closed
