@@ -3,7 +3,7 @@
  "glab_project": "{\"path\":\"example-project\",\"namespace\":{\"full_path\":\"example-group/example-sub\"},\"web_url\":\"https://gitlab.example/example-group/example-sub/example-project\"}",
  "graphql": [
   {
-   "has": "filter: BLOCKED_BY",
+   "has": "bb: linkedItems(filter: BLOCKED_BY, first: 0) { pageInfo { hasNextPage } } bl: linkedItems(filter: BLOCKS, first: 0) { pageInfo { hasNextPage } } rel: linkedItems(filter: RELATED, first: 0) { pageInfo { hasNextPage } }",
    "out": {
     "errors": [
      {
@@ -31,25 +31,7 @@
       }
      },
      {
-      "message": "Field 'workItems' doesn't accept argument 'first'",
-      "locations": [
-       {
-        "line": 1,
-        "column": 90
-       }
-      ],
-      "path": [
-       "query",
-       "project",
-       "workItems",
-       "first"
-      ],
-      "extensions": {
-       "code": "argumentNotAccepted",
-       "name": "workItems",
-       "typeName": "Field",
-       "argumentName": "first"
-      }
+      "message": "Timeout on validation of query"
      }
     ]
    },

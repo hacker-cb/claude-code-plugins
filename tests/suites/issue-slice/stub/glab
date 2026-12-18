@@ -59,8 +59,9 @@ if [ -z "$ctype" ]; then
 fi
 # The link-type probe is answered as an Enterprise server answers it, unless the envelope carries
 # an answer of its own for it — only the cases about that probe do.
-if jq -e '.query | contains("filter: BLOCKED_BY")' <<<"$body" >/dev/null \
-  && [ -z "$(ask '[.graphql[]? | select(.has == "filter: BLOCKED_BY")][0].has')" ]; then
+probe='bb: linkedItems(filter: BLOCKED_BY, first: 0) { pageInfo { hasNextPage } } bl: linkedItems(filter: BLOCKS, first: 0) { pageInfo { hasNextPage } } rel: linkedItems(filter: RELATED, first: 0) { pageInfo { hasNextPage } }'
+if jq -e --arg p "$probe" '.query | contains($p)' <<<"$body" >/dev/null \
+  && { [ -z "$env" ] || [ -z "$(jq -r --arg p "$probe" '[.graphql[]? | select(.has == $p)][0].has // empty' "$env")" ]; }; then
   printf '%s\n' '{"data":{"queryComplexity":{"score":1,"limit":250},"project":{"workItems":{"nodes":[]}}}}'
   exit 0
 fi

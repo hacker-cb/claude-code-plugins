@@ -19,7 +19,7 @@
          "id": "gid://x/WorkItem/50",
          "iid": "5",
          "state": "CLOSED",
-         "duplicatedToWorkItemUrl": "\u0007\n",
+         "duplicatedToWorkItemUrl": "\u0007 \n",
          "workItemType": {
           "name": "Issue",
           "widgetDefinitions": [

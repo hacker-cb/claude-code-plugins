@@ -3,7 +3,7 @@
  "glab_project": "{\"path\":\"example-project\",\"namespace\":{\"full_path\":\"example-group/example-sub\"},\"web_url\":\"https://gitlab.example/example-group/example-sub/example-project\"}",
  "graphql": [
   {
-   "has": "filter: BLOCKED_BY",
+   "has": "bb: linkedItems(filter: BLOCKED_BY, first: 0) { pageInfo { hasNextPage } } bl: linkedItems(filter: BLOCKS, first: 0) { pageInfo { hasNextPage } } rel: linkedItems(filter: RELATED, first: 0) { pageInfo { hasNextPage } }",
    "out": {
     "errors": [
      {

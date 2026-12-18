@@ -1199,20 +1199,33 @@ if (cli === 'glab') {
   // costs the claim alone: nothing is named unavailable on a guess, and what the forge said goes
   // into the note rather than `errors`, which would call a slice read whole incomplete.
   const LINK_TYPES = [['bb', 'BLOCKED_BY'], ['bl', 'BLOCKS']];
-  const probe = LINK_TYPES.map(([key, value]) => `${key}: linkedItems(filter: ${value}, first: 0) { pageInfo { hasNextPage } }`).join(' ');
+  // RELATED stands in the enum of every server carrying one: refused, `filter` takes something else
+  // here, and no refusal beside it says a value is missing.
+  const PROBE = [...LINK_TYPES, ['rel', 'RELATED']];
+  const probe = PROBE.map(([key, value]) => `${key}: linkedItems(filter: ${value}, first: 0) { pageInfo { hasNextPage } }`).join(' ');
   const { json, reason } = gql({ query: `query($fullPath: ID!) { queryComplexity { score limit } project(fullPath: $fullPath) { workItems(first: 0) { nodes { widgets { ... on WorkItemWidgetLinkedItems { ${probe} } } } } } }`, variables: { fullPath: head.repo } });
   if (json) WIDE.glab.spend(json.data);
   const errs = json && Array.isArray(json.errors) ? json.errors : [];
   // The value refused, read off the error's code and the path ending at the alias's argument.
   const refusedAs = (e) => (e && e.extensions && e.extensions.code === 'argumentLiteralsIncompatible'
     && e.extensions.argumentName === 'filter' && Array.isArray(e.path) && e.path.at(-1) === 'filter'
-    ? LINK_TYPES.find(([key]) => e.path.at(-2) === key) : null);
+    ? PROBE.find(([key]) => e.path.at(-2) === key) : null);
   const refused = new Set(errs.map(refusedAs).filter(Boolean).map(([key]) => key));
-  for (const [key] of LINK_TYPES) if (refused.has(key)) head.unavailable.push(key);
   const other = errs.filter((e) => !refusedAs(e));
-  if (!json || other.length || (!errs.length && !json.data)) {
-    head.notes.push(`the link types this server carries were not read (${(json && messages({ ...json, errors: other })[0]) || reason || 'no answer came back'}),`
-      + ' so an empty bb or bl says nothing about whether a blocker could stand here');
+  // Data under the project's key is a query that passed validation: every value it asked is in the
+  // enum. Refused whole, each value refused is not — and one not refused is unread, since a server
+  // may stop at its first refusal.
+  const passed = Boolean(json && json.data && typeof json.data === 'object' && Object.hasOwn(json.data, 'project'));
+  const settled = !passed && Boolean(json) && !json.data && !other.length && refused.size > 0 && !refused.has('rel');
+  if (settled) for (const [key] of LINK_TYPES) if (refused.has(key)) head.unavailable.push(key);
+  const unread = passed ? [] : LINK_TYPES.map(([key]) => key).filter((key) => !(settled && refused.has(key)));
+  if (unread.length) {
+    const why = (json && messages({ ...json, errors: other })[0])
+      || (refused.has('rel') ? 'RELATED itself was refused, so filter takes no link type here' : null)
+      || (settled ? `the query was refused on ${[...refused].join(' and ')} alone` : null)
+      || reason || 'no answer came back';
+    head.notes.push(`the link types this server carries were not read (${why}),`
+      + ` so an empty ${unread.join(' or ')} says nothing about whether a blocker could stand here`);
   }
   // GitLab's hierarchy carries no moment at all, so nothing counts a parent set or removed there.
   if (head.delta) head.unavailable.push('ev.p', 'ev.ch', 'ev.chl', 'ev.pr');

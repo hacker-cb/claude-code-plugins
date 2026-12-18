@@ -40,7 +40,7 @@
 
 import { spawnSync } from 'node:child_process';
 import {
-  STATUS_KEYS as KEYS, STATUS_RANK as RANK, coord, dirOk, glStatusKey, hostOk, projectPathOk, repoOk, resolveRepository, text, writeAll,
+  STATUS_KEYS as KEYS, STATUS_RANK as RANK, coord, dirOk, glDuplicateOf, glStatusKey, hostOk, projectPathOk, repoOk, resolveRepository, text, writeAll,
 } from './lib/forge.mjs';
 
 const usage = 'usage: node issue-status.mjs [--number <n> [--set <key> [--back] | --set-name <name>]'
@@ -248,7 +248,7 @@ const GH = {
 // --- GitLab
 const STATUS_DEF = '... on WorkItemWidgetDefinitionStatus { allowedStatuses { id name category position } defaultOpenStatus { id } defaultClosedStatus { id } }';
 const glStatus = (s, defaults = {}) => {
-  const cat = typeof s.category === 'string' ? s.category.toLowerCase() : null;
+  const cat = typeof s.category === 'string' && s.category !== '' ? s.category.toLowerCase() : null;
   return {
     id: s.id,
     name: s.name,
@@ -302,7 +302,7 @@ const GL = {
     let issue = null;
     if (withIssue) {
       const s = widget.status ? glStatus(widget.status) : null;
-      const dupOf = coord(w.duplicatedToWorkItemUrl);
+      const dupOf = glDuplicateOf(w.duplicatedToWorkItemUrl);
       const key = s && glStatusKey(widget.status.category, w.duplicatedToWorkItemUrl);
       issue = {
         id: w.id,
