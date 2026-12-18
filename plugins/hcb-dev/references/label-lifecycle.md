@@ -55,7 +55,7 @@ it — never on the taking alone. The answer that takes it off names it:
   ([`wave-issue.md`](wave-issue.md));
 - **a batch** writes none: its master did.
 
-The same answer puts the issue in Todo, and the batch's start in In progress
+The batch or order taking the issue puts it in Todo as it goes out, and its start in In progress
 ([`status-lifecycle.md`](status-lifecycle.md)).
 
 An open blocker stays: an edge ([`issue-links.md`](issue-links.md)), or where the forge carries

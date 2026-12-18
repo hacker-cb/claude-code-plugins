@@ -122,7 +122,7 @@ where the forge carries none is [`../../references/issue-links.md`](../../refere
   find into the conversation; issues carry prior decisions and deferred scope.
 - **When asked what to pick up** — surface the candidates with reasoning instead
   of choosing one. An issue whose parked reason still holds, or that an open blocker
-  holds, is waiting, not ready. This is the single-pick question; a whole slice is
+  holds, is waiting, not ready; one keyed `started` is someone's already (`status-lifecycle.md`). This is the single-pick question; a whole slice is
   `hcb-dev:backlog-survey`.
 
 ## Is it still true?
@@ -148,12 +148,11 @@ the table above reads back, and the labels it takes at close (`label-lifecycle.m
 a duplicate closes through its status ([`../../references/status-lifecycle.md`](../../references/status-lifecycle.md)):
 
 ```bash
-# The comment goes from a file: inline in quotes, the shell runs the backquotes it holds.
+# The comment goes from a file: inline in quotes, the shell runs the backquotes it holds. Nothing
+# below runs unless it posted. Not planned or a duplicate then takes its status, as that file says.
 gh issue comment <n> --body-file "<file>"                          # GitHub
 glab api "projects/<project>/issues/<n>/notes" -F body=@"<file>"   # GitLab: -F reads the file, -f not
-# Not planned or a duplicate: the status, where the forge offers statuses — it closes the issue
-node "${CLAUDE_PLUGIN_ROOT}/scripts/issue-status.mjs" --number <n> --set <not_planned|duplicate> [--duplicate-of <m>]
-# What is still open: GitHub completed | not planned, a duplicate --reason duplicate --duplicate-of <m>
+# Still open: GitHub completed | not planned; a duplicate --reason duplicate --duplicate-of <n or URL>
 gh issue close <n> --reason "<reason>"
 glab issue close <n>                    # GitLab takes no reason: the comment carries it
 # Either: its labels at close — the parked reason off, the settling change's reading on
@@ -174,7 +173,7 @@ addressee named for its forks is not that, and an order naming none leaves the u
 updating anything waits for it, every time. **A standing instruction to work autonomously is not
 that answer** — it authorizes the work, not the tracker — and an approval covers the batch it
 was given for, never what turns up afterwards. The label writes `label-lifecycle.md`'s
-authority table names ride on another answer instead.
+authority table names ride on another answer instead, as do the status writes `status-lifecycle.md` names.
 
 **The answer takes the form the person gives it**, and three forms answer: agreement with what
 was recommended; a bar — "file the important ones" — settling every candidate of that pass which

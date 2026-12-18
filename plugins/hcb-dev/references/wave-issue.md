@@ -30,7 +30,7 @@ related link is what it hangs by there — and a parent the token cannot see by 
 the one it has without a word. An issue under a parent outside the epic stays there and rides the
 wave's table instead; one no wave has taken yet stays under the epic. Read the edges back once
 they are written. An issue a wave takes loses its parked reason on the answer
-[`label-lifecycle.md`](label-lifecycle.md) names, hung or not, and takes Todo on that same answer
+[`label-lifecycle.md`](label-lifecycle.md) names, hung or not, and takes Todo as its batch goes out
 ([`status-lifecycle.md`](status-lifecycle.md)).
 
 ```bash

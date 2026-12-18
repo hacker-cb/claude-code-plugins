@@ -69,15 +69,16 @@ a finding. Whatever the slice, the ground is every epic's and order's:
 - **the files every open change request touches**, read per
   [`references/delta.md`](references/delta.md) — what is actually being written, which may reach
   past the zone an order drew, and which a request no batch row claims holds just as much;
-- **the issues the forge shows worked on** — status keyed `started`
-  ([`../../references/status-lifecycle.md`](../../references/status-lifecycle.md)), none where it has no statuses.
+- **the issues the forge shows worked on** — status keyed `started` on any open issue of the
+  repository, not the slice's alone: `issue-slice`'s wide read with no filter, none where the forge
+  has no statuses ([`../../references/status-lifecycle.md`](../../references/status-lifecycle.md)).
 
 Every disagreement goes to the user — a request reaching past its zone, a row past `chipped` or
 `launched` and short of `accepted` with no session, `blocked` after it included, a session with no
-row, an issue worked on that no row holds. A `chipped` row with no session goes to the user as
+row, an issue worked on that no ledger names. A `chipped` row with no session goes to the user as
 `wave-ledger.md` reads it, with the chip's age; a `launched` one is `hcb-dev:wave-dispatch`'s to check. Until one is settled the ground is read
 the **safer** way rather than the wider or the narrower: a zone read two ways is
-occupied to the union of both, and a session whose zone no source gives holds
+occupied to the union of both, and a session or an issue worked on whose zone no source gives holds
 **everything a candidate would touch**, since an unknown zone is unbounded and
 not empty.
 
@@ -129,7 +130,7 @@ coordinate moved, whose defect is gone — takes its verdict into the layout by
 3. **The three axes.** `wave-planning.md`, each survivor against every batch and order
    holding ground, `chipped` and `launched` ones included — the seams, edges and blind form its
    order and issues name, read from its ledger row, not its file zone alone —,
-   against every open request no row claims, and against every other survivor.
+   against every open request no row claims and issue worked on that no ledger names, and against every other survivor.
 4. **The placed candidates, on this pass's own reading.** Nothing is launched on
    a verdict older than this pin: every candidate the layout holds whose verdict
    was carried rather than read here is read now, and one whose coordinate moves
@@ -159,7 +160,7 @@ free, against how many were asked for — is what the first line says happened.
 - **`## Without your word`** — what this pass settled inside its authority.
 - **`## What moved`** — what landed since the last reading, premises knocked out — each batch
   holding ground whose order it reached named, for the master to tell —, blockers lifted, tracker changes
-  in the slice, and every disagreement the three ground sources showed.
+  in the slice, and every disagreement the four ground sources showed.
 - **`## Where it stands`** — the batches and orders running, as the catalogue's rows have them,
   each with the ground it holds.
 - **`## The plan`** — the candidates in the columns of `wave-planning.md`'s closing table, plus what

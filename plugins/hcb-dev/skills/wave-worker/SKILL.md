@@ -74,8 +74,8 @@ below is that row, the answers landing where the order says.
    once that report is **sent**, no answer awaited; only what a reported divergence
    touches waits for one.
 5. **Put the work in progress** — each issue the order settles moved to In progress, on the order,
-   once the report is sent and before any change request is linked to it
-   ([`../../references/status-lifecycle.md`](../../references/status-lifecycle.md)).
+   once the report is sent and before any change request is linked to it, each write named in the
+   return ([`../../references/status-lifecycle.md`](../../references/status-lifecycle.md)).
 
 ## While building
 
