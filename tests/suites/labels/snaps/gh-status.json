@@ -37,6 +37,14 @@
    "description": null,
    "archived": false,
    "inherited": false
+  },
+  {
+   "name": "awaits:design",
+   "id": 9,
+   "color": "d4c5f9",
+   "description": null,
+   "archived": false,
+   "inherited": false
   }
  ],
  "issues": [
@@ -123,6 +131,40 @@
    "type": null,
    "closedBy": [],
    "parent": false
+  },
+  {
+   "number": 6,
+   "id": null,
+   "state": "open",
+   "reason": null,
+   "bot": false,
+   "labels": [
+    "status: todo"
+   ],
+   "children": 0,
+   "type": null,
+   "closedBy": [],
+   "parent": false,
+   "status": {
+    "name": "Weird",
+    "key": null
+   }
+  },
+  {
+   "number": 7,
+   "id": null,
+   "state": "open",
+   "reason": null,
+   "bot": false,
+   "labels": [
+    "status: todo",
+    "awaits:design"
+   ],
+   "children": 0,
+   "type": null,
+   "closedBy": [],
+   "parent": false,
+   "status": null
   }
  ],
  "requests": [
@@ -150,6 +192,11 @@
    "state": "open"
   },
   {
+   "name": "In progress",
+   "key": "started",
+   "state": "open"
+  },
+  {
    "name": "In review",
    "key": "started",
    "state": "open"
@@ -168,7 +215,7 @@
  "statusRead": {
   "read": true,
   "supported": true,
-  "count": 5,
+  "count": 6,
   "reason": null
  },
  "unavailable": []

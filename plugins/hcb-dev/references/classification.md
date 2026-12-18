@@ -49,8 +49,10 @@ glab api --paginate "projects/<project>/labels?per_page=100"
 glab api --paginate "projects/<project>/milestones?include_ancestors=true&per_page=100"
 NEW="$(glab api "projects/<project>/issues?state=all&order_by=created_at&per_page=<n up to 100>")" \
   && jq -c '.[] | {iid, title, type, labels, milestone: .milestone.title}' <<<"$NEW"
-# Either forge — the native statuses the repository offers: `supported` false is none, `read` false unread.
+# Either forge — the native statuses the repository offers: `supported` false is none, `read` false
+# unread; then each issue's own, `st` on its line.
 node "<plugin root>/scripts/issue-status.mjs"
+node "<plugin root>/scripts/issue-slice.mjs" --state all
 ```
 
 Map the roles onto the prefixes that set already uses, reading the descriptions and not only the
@@ -93,7 +95,8 @@ the role unresolved, rather than settle it a rung down on evidence nobody could 
 way to them — `hcb-dev:label-taxonomy` proposes the move, each carrier into the status its label
 means, and the user's word on it is rung 1 adopting the field. Until that word the family stands
 where the rungs put it, and nothing proposes a new one (`label-model.md`). Where
-the forge offers none, or they are unread, the family stays. A label reads as a stage by its
+the forge offers none, or they are unread, the family stays. Read at rung 2, a status the forge gave
+an issue by itself — the one it opens or closes it in — names no stage. A label reads as a stage by its
 meaning alone: a parked reason, a priority or a closing reason — `wontfix`, `duplicate` — is not
 one, whatever its prefix.
 

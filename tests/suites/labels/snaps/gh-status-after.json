@@ -46,9 +46,7 @@
    "state": "open",
    "reason": null,
    "bot": false,
-   "labels": [
-    "status: todo"
-   ],
+   "labels": [],
    "children": 0,
    "type": null,
    "closedBy": [],
@@ -149,6 +147,11 @@
   {
    "name": "Todo",
    "key": "planned",
+   "state": "open"
+  },
+  {
+   "name": "In progress",
+   "key": "started",
    "state": "open"
   },
   {

@@ -4,7 +4,8 @@
 # entry is spent by the first write whose method and endpoint it matches: it answers HTTP 422, the
 # write landing first where `landed` says so. GitHub reads names without regard to case. Native statuses,
 # as issue-status.mjs reads and sets them on GitHub: `statuses` [{id, name, key, state}], `status`
-# {"issue 3": name}, `closed` ["issue 2"]; `status_refuse` refuses the next status write.
+# {"issue 3": name}, `closed` ["issue 2"]; `status_refuse` refuses the next status write; `status_move`
+# {issue, at, to} moves an issue's status at its `at`-th read.
 me=${STUB_AS:-$(basename "$0")}
 st=${STUB_STATE:?}
 [ -n "${STUB_MARKER_FILE:-}" ] && : > "$STUB_MARKER_FILE"
@@ -33,6 +34,10 @@ if [ "$me" = gh ] && [ "$input" = - ] && [ "$endpoint" = graphql ]; then
       | if $t.state == "closed" then .closed = ((.closed // []) + [$k] | unique) else . end'
     echo '{"data":{"setIssueStatus":{"issue":{"id":"x"}}}}'; exit 0
   fi
+  # `status_move`: another hand moves the issue's status at its `at`-th read by number.
+  n=$(jq -r '.variables.number // empty' <<<"$req")
+  [ -n "$n" ] && put --arg k "issue $n" '.status_reads[$k] += 1
+    | if .status_move and .status_move.issue == $k and .status_reads[$k] == .status_move.at then .status[$k] = .status_move.to else . end'
   jq -c --argjson r "$req" '
     def cat($s): {key: $s.key, name: $s.key, state: ($s.state | ascii_upcase), stateReason: null};
     (.statuses // []) as $all

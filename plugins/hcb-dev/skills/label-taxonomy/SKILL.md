@@ -67,8 +67,9 @@ project's issues and tree. Name the files that key on a name the set changes.
 **A family meaning a stage of work** — read by what its labels mean, not by their prefix
 (`classification.md`) — moves to the native statuses where the snapshot reads them offered: `set.md`
 gives each of its labels the one status it means, named exactly as the snapshot's `statuses` list it,
-and puts the family in the deletions. A label meaning no status offered here stays, and `set.md` says
-so. This run sets the statuses of issues only: a change request holding one of the labels loses it
+and puts the family in the deletions — save a label that something outside the run's scope holds, a
+discussion or a carrier with a `skip` label among them, or that its GitLab group passes down: that one
+stays, and so does a label meaning no status offered here, `set.md` saying which and why. This run sets the statuses of issues only: a change request holding one of the labels loses it
 with nothing in its place, and `set.md` counts them. Check the set's part
 of the plan before showing it — `create` and `edit` alone, the deletions waiting for the rows that
 take each label off (step 6):
@@ -127,9 +128,9 @@ the user with both readings.
 ## 6. Approval 2 — the exact plan
 
 Fold the rows into `plan.json` beside the set's part — one `relabel` row a carrier that changes —
-and, for a stage family moving to statuses, a `status` row for each issue holding one of its labels,
-with the status `set.md` gave that label, and the label in that carrier's `remove`. An issue holding
-two of them goes to the user. Check both:
+and, for a stage family moving to statuses, a `status` row for each issue holding one of its labels —
+the status `set.md` gave that label, and the label itself — with the label in that issue's `remove`.
+An issue holding two of them goes to the user. Check both:
 
 ```bash
 D="$HOME/.claude/plans/<repository>-labels-<date>"
@@ -139,9 +140,10 @@ node "$L" check-roles --snapshot "$D/snapshot.json" --roles "$D/roles.json" --pl
 ```
 
 Each `violations` entry is fixed, or named in the ask as the reason it stands; `bothWays` is read
-for a native type and a label that disagree. A `status` problem — an issue closed, or standing
-further on than its label — drops that row and keeps the label's removal; `closes` lists the open
-issues a status of a closed category will close, each named in the ask. The ask, per
+for a native type and a label that disagree. A `status` problem on an issue closed, or standing
+further on than its label, drops that row and keeps the label's removal; on one standing in the
+same category under another status, or in one no category orders, the issue goes to the user.
+`closes` lists the open issues a status of a closed category will close, each named in the ask. The ask, per
 [`../../references/report-format.md`](../../references/report-format.md): the counts per operation,
 the order they run in (renames, creates, edits, statuses, relabels, deletions), the files that key on a
 changed name and the change to each, the carriers the user settled — and the whole table as a page
@@ -170,7 +172,8 @@ node "$L" snapshot --out "$D/after.json" | jq -e '.read and .complete' >/dev/nul
 
 `stopped` names the step and why: fix the cause on the forge, then run `apply` again over the same
 journal — it skips what is done. A plan changed is a new plan: approved again, over a new journal. A step `skipped` — a carrier whose labels moved since the snapshot, an issue
-whose status did, which keeps its label, a label something still holds — is named in the report with what it would take; it is not retried on its
+whose labels or status did, or whose status moved back after its row, which keeps its stage label, a
+label something still holds — is named in the report with what it would take; it is not retried on its
 own. `verify` answering `ok` true over a `complete` snapshot is the end of the write.
 
 ## 9. Tell the epic

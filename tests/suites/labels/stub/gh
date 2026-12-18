@@ -32,6 +32,11 @@ if [ "$2" = graphql ]; then
       if [ "$me" = glab ]; then t=dev; [ -n "$v" ] || v='["closingMergeRequests"]'
       else [ -n "$v" ] || v='["subIssuesSummary","issueType","stateReason",{"name":"closedByPullRequestsReferences","args":["includeClosedPrs"]}]'; fi
       jq -c --arg t "$t" '{data: {($t): {fields: map(if type == "string" then {name: ., args: []} else {name, args: (.args | map({name: .}))} end)}}}' <<<"$v"; exit 0 ;;
+    *"WorkItemWidgetStatus"*)
+      if [ "$(ask '.status_widget_error')" = true ]; then
+        echo '{"errors":[{"message":"Field must have selections","extensions":{"code":"selectionMismatch","typeName":"WorkItemWidgetStatus"}}]}'; exit 0
+      fi
+      key=issues_pages ;;
     *"issues(first"*|*"workItems(first"*) key=issues_pages ;;
     *"pullRequests(first"*|*"mergeRequests(first"*) key=requests_pages ;;
     *"discussions(first"*) key=discussions_pages ;;

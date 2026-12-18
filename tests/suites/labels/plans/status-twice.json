@@ -1,1 +1,1 @@
-{"status": [{"number": 3, "name": "Todo"}, {"number": 3, "name": "In review"}]}
+{"status": [{"number": 3, "name": "Todo", "label": "status: in review"}, {"number": 3, "name": "In review", "label": "status: in review"}]}

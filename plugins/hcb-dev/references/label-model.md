@@ -86,8 +86,8 @@ Only on the user's explicit word, naming the labels:
 - **Delete last**, and only a label no carrier holds beyond the ones the approved plan relabels;
   a carrier found outside the plan stops the deletion.
 - **A stage label leaving for a native status** comes off an issue only once that issue stands
-  in the status the label meant; a change request holding one loses it with nothing in its place,
-  the plan saying so.
+  in the status the label meant or further on — a closed issue past every stage; a change request
+  holding one loses it with nothing in its place, the plan saying so.
 - **A label a GitLab group passes down** is the group's: a rename or deletion from the project is
   refused. The plugin's own `epic`, `wave` and `master` are [`epic-structure.md`](epic-structure.md)'s.
 - **Read back** the set and the carriers once written.
