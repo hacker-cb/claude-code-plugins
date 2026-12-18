@@ -961,6 +961,12 @@ function apply() {
       log(step, 'skipped', `its status moved since the snapshot: ${now?.name ?? 'none'}, ${v.issue.state}`);
       continue;
     }
+    // Read again just before the write: labels moved while the status was read are no ground for it.
+    const again = labelsNow(step, 'issue', r.number);
+    if (!Array.isArray(again) || again.length !== wasLabels.length || !again.every((l) => holds(wasLabels, l))) {
+      log(step, 'skipped', `its labels moved since the snapshot: ${Array.isArray(again) ? again.join(', ') : 'gone'}`);
+      continue;
+    }
     log(step, 'started');
     // The status read here, and the category approved, go with the write: the script sends nothing
     // where its own read finds either moved.
@@ -998,16 +1004,17 @@ function apply() {
     const now = labelsNow(step, r.kind, r.number);
     if (now === null) { log(step, 'skipped', 'it is gone since the snapshot'); continue; }
     if (now === 'unreachable') { log(step, 'skipped', 'a work item type the REST API does not reach: label it by hand'); continue; }
-    const kept = [];
     const stages = r.kind === 'issue' ? remove.filter(stageFor) : [];
-    if (stages.length) {
+    // The stage labels the issue does not stand where they lead, read now.
+    const keptNow = () => {
       const v = statusNow(r.number);
       if (v?.read !== true || v.supported !== true || !v.issue) stop(step, `could not read its status: ${v?.reason ?? 'no answer'}`);
-      for (const l of stages) {
+      return stages.filter((l) => {
         const target = snap.statuses.find((x) => x.name === stageFor(l).name);
-        if (!target || !reaches(v.issue.status, v.issue.state, target)) kept.push(l);
-      }
-    }
+        return !target || !reaches(v.issue.status, v.issue.state, target);
+      });
+    };
+    const kept = stages.length ? keptNow() : [];
     let keptNote = null;
     if (kept.length) {
       const row = plan.status.find((x) => x.number === r.number);
@@ -1030,6 +1037,14 @@ function apply() {
     if (failed.has(step) && !along) stop(step, `a stopped write left it without ${(was ?? []).filter((l) => !holds(now, l) && !holds(remove, l)).join(', ') || 'what it held'}`);
     if (meant(now)) { log(step, 'done', 'already as planned'); continue; }
     if (!(failed.has(step) ? along : unmoved)) { log(step, 'skipped', `its labels moved since the snapshot: ${now.join(', ')}`); continue; }
+    // Read again just before the write: a status moved while the row was read changes what may come off.
+    if (stages.length) {
+      const still = keptNow();
+      if (still.length !== kept.length || !still.every((l) => kept.includes(l))) {
+        log(step, 'skipped', `its status moved while the row was read: it now stands short of ${still.join(', ') || 'none of them'}`);
+        continue;
+      }
+    }
     log(step, 'started');
     const w = spawnSync(process.execPath, [writer, '--number', String(r.number), '--kind', r.kind, '--forge', forge,
       '--host', host, '--repo', path, '--repo-dir', dir, '--expect', file(now), ...(add.length ? ['--add', file(add)] : []),
