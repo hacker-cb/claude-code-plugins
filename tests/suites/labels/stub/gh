@@ -15,6 +15,15 @@ for a in "$@"; do
   case "$a" in repos/*|projects/*) path=$a ;; esac
   prev=$a
 done
+# A body on stdin is issue-status.mjs reading the repository's statuses: the envelope's `statuses`
+# answer, or a server that has none.
+if [ "$prev" = - ] && [ "$4" = graphql ]; then
+  v=$(ask '.statuses')
+  if [ -n "$v" ]; then printf '%s\n' "$v"
+  elif [ "$me" = gh ]; then echo '{"errors":[{"extensions":{"code":"undefinedField","typeName":"Repository","fieldName":"planningStatuses"}}]}'
+  else echo '{"errors":[{"extensions":{"code":"undefinedType","typeName":"WorkItemWidgetDefinitionStatus"}}]}'; fi
+  exit 0
+fi
 if [ "$2" = graphql ]; then
   case "$query" in
     *"__type(name"*)
@@ -37,6 +46,7 @@ if [ "$me" = glab ] && [ "$path" = "projects/:fullpath" ]; then
 fi
 case "$path" in
   */labels\?*) v=$(ask '.set'); [ -n "$v" ] && [ "$v" != unread ] || { echo "$me: Bad Gateway (HTTP 502)" >&2; exit 1; }; printf '%s\n' "$v" ;;
-  repos/team/app|projects/team%2Fapp) d=$(ask '.has_discussions'); echo "{\"default_branch\":\"main\",\"has_discussions\":${d:-false}}" ;;
+  repos/team/app|projects/team%2Fapp) d=$(ask '.has_discussions')
+    echo "{\"default_branch\":\"main\",\"has_discussions\":${d:-false},\"web_url\":\"https://lab.example/team/app\",\"path_with_namespace\":\"team/app\"}" ;;
   *) echo "unplanned $me api call: $*" >&2; exit 1 ;;
 esac

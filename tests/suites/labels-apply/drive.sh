@@ -20,5 +20,5 @@ for i in $(seq 1 "$(jq -r '.runs // 1' "$env")"); do
   rc=$?
 done
 echo "== writes"; jq -r '.log[]' "$STUB_STATE"
-echo "== state"; jq -c '{set: [.set[].name], carriers}' "$STUB_STATE"
+echo "== state"; jq -c '{set: [.set[].name], carriers} + (if .status then {status, closed} else {} end)' "$STUB_STATE"
 exit "$rc"

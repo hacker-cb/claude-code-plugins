@@ -1,0 +1,1 @@
+{"status": [{"number": 3, "name": "In review"}, {"number": 1, "name": "Todo"}], "relabel": [{"kind": "issue", "number": 3, "add": [], "remove": ["status: in review"]}]}

@@ -2,7 +2,9 @@
 # A forge keeping its labels in $STUB_STATE: { set: [{name, id, color, description}], carriers:
 # {"issue 1": [names], "request 2": [names]}, fail: [{method, match, landed}], log: [] }. A `fail`
 # entry is spent by the first write whose method and endpoint it matches: it answers HTTP 422, the
-# write landing first where `landed` says so. GitHub reads names without regard to case.
+# write landing first where `landed` says so. GitHub reads names without regard to case. Native statuses,
+# as issue-status.mjs reads and sets them on GitHub: `statuses` [{id, name, key, state}], `status`
+# {"issue 3": name}, `closed` ["issue 2"]; `status_refuse` refuses the next status write.
 me=${STUB_AS:-$(basename "$0")}
 st=${STUB_STATE:?}
 [ -n "${STUB_MARKER_FILE:-}" ] && : > "$STUB_MARKER_FILE"
@@ -18,6 +20,31 @@ for a in "$@"; do
   case "$a" in repos/*|projects/*|graphql) endpoint=$a ;; esac
   prev=$a
 done
+# issue-status.mjs: its GraphQL body on stdin.
+if [ "$me" = gh ] && [ "$input" = - ] && [ "$endpoint" = graphql ]; then
+  req=$(cat)
+  if jq -e '.query | contains("setIssueStatus")' <<<"$req" >/dev/null; then
+    n=$(jq -r '.variables.issueId | ltrimstr("I_")' <<<"$req"); sid=$(jq -r '.variables.statusId' <<<"$req")
+    if [ "$(jq -r '.status_refuse // false' "$st")" = true ]; then
+      put 'del(.status_refuse)'; echo '{"errors":[{"type":"FORBIDDEN","message":"refused"}],"data":{"setIssueStatus":null}}'; exit 0
+    fi
+    put --arg k "issue $n" --arg s "$sid" 'first(.statuses[] | select(.id == $s)) as $t
+      | .status[$k] = $t.name | .log += ["setIssueStatus " + $k + " " + $t.name]
+      | if $t.state == "closed" then .closed = ((.closed // []) + [$k] | unique) else . end'
+    echo '{"data":{"setIssueStatus":{"issue":{"id":"x"}}}}'; exit 0
+  fi
+  jq -c --argjson r "$req" '
+    def cat($s): {key: $s.key, name: $s.key, state: ($s.state | ascii_upcase), stateReason: null};
+    (.statuses // []) as $all
+    | {data: {rateLimit: {cost: 1, remaining: 5000}, repository: ({planningStatuses: {totalCount: ($all | length), pageInfo: {hasNextPage: false},
+        nodes: [$all[] | {id, name, category: cat(.)}]}}
+      + (if $r.variables.number then ("issue " + ($r.variables.number | tostring)) as $k | (.status[$k] // null) as $now
+          | {issue: {id: ("I_" + ($r.variables.number | tostring)), number: $r.variables.number,
+              state: (if ((.closed // []) | index($k)) then "CLOSED" else "OPEN" end), stateReason: null, viewerCanSetStatus: true,
+              status: (if $now then first($all[] | select(.name == $now)) | {id, name, category: cat(.)} else null end), duplicateOf: null}}
+        else {} end))}}' "$st"
+  exit 0
+fi
 if [ "$me" = glab ] && { [ "$endpoint" = "projects/:fullpath" ] || [ "$endpoint" = "projects/team%2Fapp" ]; }; then
   echo '{"web_url":"https://lab.example/team/app","path_with_namespace":"team/app"}'; exit 0
 fi
