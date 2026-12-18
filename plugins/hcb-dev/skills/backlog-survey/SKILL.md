@@ -70,7 +70,10 @@ its deep read, and carrying the coordinate it stands on together with the base p
 survey's whole reading dates to those two, and a session that adopts this layout
 records them ([`../../references/wave-ledger.md`](../../references/wave-ledger.md)) — and
 one whose parked reason still holds, or that an open blocker holds, stays out of every
-"ready" tier below, whatever that verdict was.
+"ready" tier below, whatever that verdict was. So does one someone already works on — its
+status keyed `started`, In progress or In review — named with the row that holds it, or as held
+by none ([`../../references/status-lifecycle.md`](../../references/status-lifecycle.md)).
+Where the forge has no statuses, the report says so in one line.
 
 The priority role
 [`../../references/classification.md`](../../references/classification.md)

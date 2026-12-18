@@ -55,6 +55,9 @@ it — never on the taking alone. The answer that takes it off names it:
   ([`wave-issue.md`](wave-issue.md));
 - **a batch** writes none: its master did.
 
+The batch or order taking the issue puts it in Todo as it goes out, and its start in In progress
+([`status-lifecycle.md`](status-lifecycle.md)).
+
 An open blocker stays: an edge ([`issue-links.md`](issue-links.md)), or where the forge carries
 none, the stand-in that file names — never taken off with the work.
 
@@ -89,7 +92,8 @@ that repository's own set, a role it has no vocabulary for left and named. Where
 tell, the issue keeps what it carried and the report says so.
 
 **Any close** takes the parked reason off and keeps the priority; an issue closed with no change
-behind it — not planned, a duplicate — keeps everything else.
+behind it — not planned, a duplicate — keeps everything else, and closes through its status where
+the forge offers one (`status-lifecycle.md`).
 
 ## On what authority
 

@@ -91,7 +91,9 @@ issues hung under it, before its first batch goes out (`wave-issue.md`).
 `hcb-dev:wave-dispatch`, invoked through the Skill tool — the wave whose gate is clear sent out as
 the record's launch defaults say and the epic's line narrows them, the ground every other batch and
 order holds measured again first, each batch in the wave's ledger as it goes out; a standalone order
-through the same skill, its row in the record's `orders`. What it owes the batches mid-flight — boundary
+through the same skill, its row in the record's `orders`. Every issue either takes goes into Todo
+as it goes out, on the word that approved it
+([`../../references/status-lifecycle.md`](../../references/status-lifecycle.md)). What it owes the batches mid-flight — boundary
 amendments re-issued, a batch that never reported read — is this role's loop.
 
 ## The loop

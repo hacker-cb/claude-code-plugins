@@ -93,7 +93,8 @@ Either way the ledger keeps the rule in force and the link.
 
 Once the ledger's closing line is written, the final report goes on the epic as a comment of its
 own, opening with `<!-- wave-close -->`, and asks the user to close the issue — closed on their
-word:
+word; one called off rather than met takes the not planned status first where the forge offers
+statuses ([`status-lifecycle.md`](status-lifecycle.md)):
 
 ```bash
 N="<the epic>"; REASON="<completed | not planned>"
