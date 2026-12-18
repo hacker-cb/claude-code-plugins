@@ -39,17 +39,14 @@
 // and its outcome did not read back. Null where the read itself failed.
 
 import { spawnSync } from 'node:child_process';
-import { coord, dirOk, hostOk, projectPathOk, repoOk, resolveRepository, text, writeAll } from './lib/forge.mjs';
+import {
+  STATUS_KEYS as KEYS, STATUS_RANK as RANK, coord, dirOk, glDuplicateOf, glStatusKey, hostOk, projectPathOk, repoOk, resolveRepository, text, writeAll,
+} from './lib/forge.mjs';
 
 const usage = 'usage: node issue-status.mjs [--number <n> [--set <key> [--back] | --set-name <name>]'
   + ' [--duplicate-of <n>]] [--forge gh|glab] [--repo <path>] [--host <host>] [--repo-dir <path>]';
 const die = (msg) => { writeAll(2, `issue-status: ${msg}\n${usage}\n`); process.exit(2); };
 
-const KEYS = ['backlog', 'planned', 'started', 'completed', 'not_planned', 'duplicate'];
-// How far along a key is. Every closed category stands past every open one.
-const RANK = { backlog: 0, planned: 1, started: 2, completed: 3, not_planned: 3, duplicate: 3 };
-// GitLab's categories, which its API hands back in lower case though its schema spells them upper.
-const GL_KEY = { triage: 'backlog', to_do: 'planned', in_progress: 'started', done: 'completed', canceled: 'not_planned' };
 
 const FLAGS = {
   '--number': 'number', '--set': 'set', '--set-name': 'setName', '--duplicate-of': 'dup',
@@ -251,11 +248,11 @@ const GH = {
 // --- GitLab
 const STATUS_DEF = '... on WorkItemWidgetDefinitionStatus { allowedStatuses { id name category position } defaultOpenStatus { id } defaultClosedStatus { id } }';
 const glStatus = (s, defaults = {}) => {
-  const cat = typeof s.category === 'string' ? s.category.toLowerCase() : null;
+  const cat = typeof s.category === 'string' && s.category !== '' ? s.category.toLowerCase() : null;
   return {
     id: s.id,
     name: s.name,
-    key: cat && Object.hasOwn(GL_KEY, cat) ? GL_KEY[cat] : cat,
+    key: glStatusKey(s.category),
     category: cat,
     state: cat === 'done' || cat === 'canceled' ? 'closed' : 'open',
     position: Number.isInteger(s.position) ? s.position : null,
@@ -305,9 +302,8 @@ const GL = {
     let issue = null;
     if (withIssue) {
       const s = widget.status ? glStatus(widget.status) : null;
-      // CANCELED is both not planned and duplicate: the work item naming what it duplicates says which.
-      const dupOf = coord(w.duplicatedToWorkItemUrl);
-      const key = s && s.key === 'not_planned' && dupOf ? 'duplicate' : s && s.key;
+      const dupOf = glDuplicateOf(w.duplicatedToWorkItemUrl);
+      const key = s && glStatusKey(widget.status.category, w.duplicatedToWorkItemUrl);
       issue = {
         id: w.id,
         number: Number(w.iid),
@@ -434,8 +430,10 @@ if (!after.supported) {
 }
 answer.after = shownIssue(after.issue);
 const inStatus = Boolean(after.issue.status) && after.issue.status.id === chosen.id;
-// A duplicate landed is the status and its original both.
-const linked = chosen.key !== 'duplicate' || after.issue.duplicateOf === `#${opts.dup}`;
+// A duplicate landed is the status and its original both; a key asked, the status under that key —
+// a canceled one turned duplicate by a link made meanwhile is not the not planned asked.
+const linked = chosen.key === 'duplicate' ? after.issue.duplicateOf === `#${opts.dup}`
+  : opts.set === null || (Boolean(after.issue.status) && after.issue.status.key === chosen.key);
 const landed = inStatus && linked;
 const moved = (after.issue.status && after.issue.status.id) !== (current && current.id) || after.issue.state !== issue.state
   || after.issue.duplicateOf !== issue.duplicateOf;
@@ -453,7 +451,8 @@ if (landed) {
 } else {
   answer.wrote = null;
   set.result = 'uncertain';
-  answer.reason = text(`${inStatus ? `it reads ${chosen.name}, but not as a duplicate of #${opts.dup}`
+  answer.reason = text(`${inStatus ? (chosen.key === 'duplicate' ? `it reads ${chosen.name}, but not as a duplicate of #${opts.dup}`
+    : `it reads ${chosen.name}, but as ${after.issue.status.key}${after.issue.duplicateOf ? ` of ${after.issue.duplicateOf}` : ''}`)
     : unanswered ? 'the write went unanswered and may land yet' : 'did not read back as written'}${
     failures.length ? ` — ${failures.join('; ')}` : ''}`);
 }

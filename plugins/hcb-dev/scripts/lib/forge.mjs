@@ -193,6 +193,28 @@ export const coord = (v) => {
   return c === '' ? null : c;
 };
 
+// An issue's status, on both forges, stands under one of these keys, in this order.
+export const STATUS_KEYS = Object.freeze(['backlog', 'planned', 'started', 'completed', 'not_planned', 'duplicate']);
+// How far along a key is. Every closed category stands past every open one.
+export const STATUS_RANK = Object.freeze({ backlog: 0, planned: 1, started: 2, completed: 3, not_planned: 3, duplicate: 3 });
+// GitLab's categories, which its API hands back in lower case though its schema spells them upper.
+export const GL_STATUS_KEY = Object.freeze({ triage: 'backlog', to_do: 'planned', in_progress: 'started', done: 'completed', canceled: 'not_planned' });
+// The original a GitLab work item names as the one it duplicates: its coordinate, or null where
+// nothing but control characters and blanks came.
+export const glDuplicateOf = (url) => {
+  const c = coord(url);
+  return c !== null && c.trim() !== '' ? c : null;
+};
+// The key of a GitLab status by its category, null where none came. CANCELED is both not planned
+// and duplicate: a work item naming its original is the duplicate. A category past the map is its
+// own name.
+export const glStatusKey = (category, duplicatedTo = null) => {
+  const cat = typeof category === 'string' && category !== '' ? category.toLowerCase() : null;
+  if (cat === null) return null;
+  if (cat === 'canceled' && glDuplicateOf(duplicatedTo)) return 'duplicate';
+  return Object.hasOwn(GL_STATUS_KEY, cat) ? GL_STATUS_KEY[cat] : cat;
+};
+
 // What `git worktree list` says about each worktree, and nothing about who is in it.
 // `-z` because `--porcelain` alone does not escape a path: a worktree whose directory
 // carries a newline prints what reads as the start of another record. Older git does not
