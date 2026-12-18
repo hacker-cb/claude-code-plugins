@@ -1,0 +1,52 @@
+{
+ "glab_probe": "yes",
+ "graphql": [
+  {
+   "has": "workItems(iid",
+   "match": {
+    "iid": "5"
+   },
+   "out": {
+    "data": {
+     "queryComplexity": {
+      "score": 10,
+      "limit": 300
+     },
+     "project": {
+      "workItems": {
+       "nodes": [
+        {
+         "id": "gid://x/WorkItem/50",
+         "iid": "5",
+         "state": "CLOSED",
+         "duplicatedToWorkItemUrl": null,
+         "workItemType": {
+          "name": "Issue",
+          "widgetDefinitions": [
+           {
+            "type": "LABELS"
+           }
+          ]
+         },
+         "widgets": [
+          {
+           "type": "LABELS"
+          },
+          {
+           "type": "STATUS",
+           "status": {
+            "id": "gid://x/Status/1",
+            "name": "New",
+            "category": "triage"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     }
+    }
+   }
+  }
+ ]
+}

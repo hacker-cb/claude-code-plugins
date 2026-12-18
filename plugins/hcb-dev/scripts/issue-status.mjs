@@ -18,12 +18,17 @@
 //
 // `--set <key>` picks the status inside that category, and writes nothing where the issue
 // stands in that category already, or further on — the open categories run backlog, planned,
-// started, and a closed one is further than any of them — unless `--back` allows the move back.
-// Of several statuses in a category it takes, on GitHub, the one named as the category, else the
-// first the forge lists; on GitLab the work item type's default open or closed status where that
-// is in the category, else the first by position. `--set-name <name>` writes exactly the status
-// named, wherever the issue stands. `--duplicate-of` goes with a duplicate status, and only on
-// GitHub: GitLab marks no duplicate through a status.
+// started, and a closed category, or a closed issue whatever status it reads, is further than any
+// of them, so a closed issue answers `ahead` to an open key first; on an issue already closed, a closed
+// key it does not stand in is further on too, since writing it would rewrite the close — unless
+// `--back` allows the move. Of several statuses in a category it takes the one the forge singles
+// out — on GitHub named as the category, on GitLab the work item type's default open or closed
+// status — else the one carrying the name that key's status has in the forge's own default set,
+// where exactly one does; failing both it writes nothing and answers `refused`, the candidates in
+// `set.others`, for the caller to name one with `--set-name`. Position and the forge's order
+// decide nothing. `--set-name <name>` writes exactly the status named, wherever the issue stands.
+// `--duplicate-of` goes with a duplicate status, and only on GitHub: GitLab marks no duplicate
+// through a status.
 //
 // Every status shown carries `isDefault`: on GitLab whether it is the work item type's default open
 // or closed status — the one the forge gives an item by itself — and null where the type lists none;
@@ -251,7 +256,7 @@ const GH = {
 };
 
 // --- GitLab
-const STATUS_DEF = '... on WorkItemWidgetDefinitionStatus { allowedStatuses { id name category position } defaultOpenStatus { id } defaultClosedStatus { id } }';
+const STATUS_DEF = '... on WorkItemWidgetDefinitionStatus { allowedStatuses { id name category } defaultOpenStatus { id } defaultClosedStatus { id } }';
 // `defaults` null where the type lists no statuses, and so names no default either.
 const glStatus = (s, defaults = null) => {
   const cat = typeof s.category === 'string' && s.category !== '' ? s.category.toLowerCase() : null;
@@ -261,7 +266,6 @@ const glStatus = (s, defaults = null) => {
     key: glStatusKey(s.category),
     category: cat,
     state: cat === 'done' || cat === 'canceled' ? 'closed' : 'open',
-    position: Number.isInteger(s.position) ? s.position : null,
     isDefault: defaults ? Boolean(s.id) && (s.id === defaults.open || s.id === defaults.closed) : null,
   };
 };
@@ -331,6 +335,14 @@ const GL = {
 };
 const F = forge === 'gh' ? GH : GL;
 
+// The name each key's status carries in the forge's own default set — forge-docs.md links the
+// page each list is read from. A key picks by it only where its category holds several statuses
+// and the forge singles none out; each forge's list is its own, never the other's.
+const DEFAULT_NAMES = {
+  gh: { backlog: 'Backlog', planned: 'Todo', started: 'In progress', completed: 'Done', not_planned: 'Not planned', duplicate: 'Duplicate' },
+  glab: { planned: 'To do', started: 'In progress', completed: 'Done', not_planned: "Won't do" },
+};
+
 // What a reader is shown of a status and an issue: no forge ids, which nothing downstream takes.
 const shown = (s) => {
   const { name, key, category, state, isDefault } = s;
@@ -388,25 +400,35 @@ if (opts.setName !== null) {
   const key = opts.set;
   const inKey = before.statuses.filter((s) => s.key === key);
   set.others = inKey.map((s) => s.name);
+  // A closed issue stands past every open category, whatever status it reads in — one closed in an
+  // open status of the category asked included: a key does not reopen it.
+  const at = Math.max(current && Object.hasOwn(RANK, current.key) ? RANK[current.key] : -1, issue.state === 'closed' ? 3 : -1);
+  if (!opts.back && RANK[key] < 3 && at > RANK[key]) {
+    settle('ahead', `the issue is ahead already: ${issue.state === 'closed' ? 'closed' : `${current.name} (${current.key})`} — --back moves it back`);
+  }
   // A duplicate of another original is not the duplicate asked for: the status stays, the link moves.
   if (current && current.key === key && (key !== 'duplicate' || issue.duplicateOf === `#${opts.dup}`)) {
     set.chosen = current.name;
     set.others = inKey.filter((s) => s.id !== current.id).map((s) => s.name);
     settle('already', `the issue is in ${key} already: ${current.name}`);
   }
+  // Closed already, in another closed category or as a duplicate of another original: the close
+  // stands, and a key does not rewrite its reason or its original.
+  if (!opts.back && RANK[key] === 3 && issue.state === 'closed') {
+    const how = current ? ` in ${current.name} (${current.key}${issue.duplicateOf ? ` of ${issue.duplicateOf}` : ''})` : '';
+    settle('ahead', `the issue is ahead already: closed${how} — --back writes over the close`);
+  }
   if (!inKey.length) settle('refused', `this repository has no status in ${key}`);
-  // A closed issue stands past every open category, whatever status it reads in.
-  const at = Math.max(current && Object.hasOwn(RANK, current.key) ? RANK[current.key] : -1, issue.state === 'closed' ? 3 : -1);
-  if (!opts.back && RANK[key] < 3 && at > RANK[key]) {
-    settle('ahead', `the issue is ahead already: ${issue.state === 'closed' ? 'closed' : `${current.name} (${current.key})`} — --back moves it back`);
+  const named = (list, name) => list.filter((s) => s.name.toLowerCase() === name.toLowerCase());
+  const singled = inKey.length === 1 ? inKey
+    : forge === 'gh' ? inKey.filter((s) => s.categoryName && s.name.toLowerCase() === s.categoryName.toLowerCase())
+      : inKey.filter((s) => s.isDefault);
+  const picked = singled.length === 1 ? singled
+    : Object.hasOwn(DEFAULT_NAMES[forge], key) ? named(inKey, DEFAULT_NAMES[forge][key]) : [];
+  if (picked.length !== 1) {
+    settle('refused', `${inKey.length} statuses in ${key}, and none singled out — name one with --set-name: ${inKey.map((s) => s.name).join(', ')}`);
   }
-  if (inKey.length === 1) chosen = inKey[0];
-  else if (forge === 'gh') {
-    chosen = inKey.find((s) => s.categoryName && s.name.toLowerCase() === s.categoryName.toLowerCase()) || inKey[0];
-  } else {
-    const byPosition = [...inKey].sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity));
-    chosen = inKey.find((s) => s.isDefault) || byPosition[0];
-  }
+  chosen = picked[0];
   set.chosen = chosen.name;
   set.others = inKey.filter((s) => s !== chosen).map((s) => s.name);
 }

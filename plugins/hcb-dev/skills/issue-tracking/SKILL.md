@@ -60,10 +60,9 @@ HITS="$(glab issue list -A -P 100 -p <page> --search "<terms>" --output json)" \
   && jq -c '.[] | {iid, title, state, web_url}' <<<"$HITS"   # captured: jq alone exits 0 on nothing
 ```
 
-Three outcomes — **covered** → cite it and open nothing; **covered, but the
-finding adds something** (new facts, wider scope, a changed trigger) → update it;
-**not covered** → open one. The first two are for an open issue; a closed one goes
-by the table below.
+Three outcomes — **covered** → cite it and open nothing; **covered, but the finding adds something**
+(new facts, wider scope, a changed trigger) → update it; **not covered** → open one. The first two
+are for an open issue; a closed one goes by the table below.
 
 ## What a closed issue takes
 
@@ -155,8 +154,10 @@ glab api "projects/<project>/issues/<n>/notes" -F body=@"<file>"   # GitLab: -F 
 # Still open: GitHub completed | not planned; a duplicate --reason duplicate --duplicate-of <n or URL>
 gh issue close <n> --reason "<reason>"
 glab issue close <n>                    # GitLab takes no reason: the comment carries it
-# Either: its labels at close — the parked reason off, the settling change's reading on
-node "${CLAUDE_PLUGIN_ROOT}/scripts/label-write.mjs" --number <n> --kind issue --forge <gh|glab> \
+# Its labels at close only once it reads closed, by that close or its status; open or unread, none
+CLOSED=$(gh issue view <n> --json state --jq '.state == "CLOSED"')               # GitHub
+CLOSED=$(glab issue view <n> --output json | jq '.state == "closed"')            # GitLab
+[ "$CLOSED" = true ] && node "${CLAUDE_PLUGIN_ROOT}/scripts/label-write.mjs" --number <n> --kind issue --forge <gh|glab> \
   --remove "<file: its parked reason>" [--add "<file: the reading>"] | jq -e '., .wrote == true'
 ```
 

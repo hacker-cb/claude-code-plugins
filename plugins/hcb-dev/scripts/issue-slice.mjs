@@ -29,7 +29,8 @@
 //   total, fetched      the forge's own count, and how many issues came back
 //   skipped             wide only: numbers that came back carrying a `--skip-label` label and
 //                       were left off — the epic a slice runs under and its waves, which are
-//                       its structure rather than its work
+//                       its structure rather than its work. A name matches as the forge
+//                       compares label names: whatever the case on GitHub, exactly on GitLab
 //   pages               the calls the issues took
 //   types, untyped      issues per type — every GitLab work item has one; `untyped` is GitHub's
 //   cut, hidden         numbers of the issues with a list cut short, or an end out of sight
@@ -86,7 +87,7 @@
 
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { dirOk, glStatusKey, hostOk, projectPathOk, repoOk, text, writeAll } from './lib/forge.mjs';
+import { dirOk, glStatusKey, hostOk, projectPathOk, repoOk, sameLabel, text, writeAll } from './lib/forge.mjs';
 
 const USAGE = 'usage: node issue-slice.mjs [--forge gh|glab] [--repo <path>] [--host <host>]'
   + ' [--repo-dir <path>] [--state open|closed|all] [--label <name>]'
@@ -142,8 +143,9 @@ if (opts.state !== null && !['open', 'closed', 'all'].includes(opts.state)) {
 if (opts.label !== null && opts.label.trim() === '') die('--label takes a label name');
 if (opts.milestone !== null && opts.milestone.trim() === '') die('--milestone takes a milestone');
 if (opts.skip.some((l) => l.trim() === '')) die('--skip-label takes a label name');
-// Compared whatever the case — GitHub's own names are — and named once however often given.
-const skip = [...new Set(opts.skip.map((l) => l.toLowerCase()))].sort();
+// Named once however often given, and compared as the forge compares label names — which forge
+// that is, is known only once one answers below.
+let skip = [...new Set(opts.skip)].sort();
 
 // A GraphQL `Int` is 32-bit, and one number past it fails the whole request it rides in —
 // every other number of its batch with it.
@@ -341,6 +343,10 @@ if (answered.length > 1) {
 if (answered.length === 0) unread(`no forge answered for this repository (${refusals.join('; ')})`);
 const { cli } = answered[0];
 head.forge = cli;
+// GitHub reads two spellings that differ in case alone as one label, GitLab as two.
+if (cli === 'gh') skip = [...new Set(skip.map((l) => l.toLowerCase()))].sort();
+if (!asked) head.filter.skip = skip;
+const sameName = sameLabel(cli);
 head.repo = answered[0].repo;
 head.host = answered[0].host;
 // Each forge names a milestone by what its own filter takes — GitHub the number, GitLab the
@@ -794,8 +800,8 @@ const wide = () => {
       // ends with is no label.
       if (skip.length) {
         const all = Array.isArray(line.l) ? line.l : [];
-        const labels = ((line.cut || []).includes('l') ? all.slice(0, -1) : all).map((x) => String(x).toLowerCase());
-        if (labels.some((x) => skip.includes(x))) { head.skipped.push(line.n); continue; }
+        const labels = ((line.cut || []).includes('l') ? all.slice(0, -1) : all).map((x) => String(x));
+        if (labels.some((x) => skip.some((k) => sameName(x, k)))) { head.skipped.push(line.n); continue; }
         if ((line.cut || []).includes('l')) head.notes.push(`#${line.n}: its labels came back cut, so --skip-label could not leave it out`);
       }
       const ev = head.delta ? w.ev(n) : null;
