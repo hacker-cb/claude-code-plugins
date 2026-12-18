@@ -430,8 +430,10 @@ if (!after.supported) {
 }
 answer.after = shownIssue(after.issue);
 const inStatus = Boolean(after.issue.status) && after.issue.status.id === chosen.id;
-// A duplicate landed is the status and its original both.
-const linked = chosen.key !== 'duplicate' || after.issue.duplicateOf === `#${opts.dup}`;
+// A duplicate landed is the status and its original both; a key asked, the status under that key —
+// a canceled one turned duplicate by a link made meanwhile is not the not planned asked.
+const linked = chosen.key === 'duplicate' ? after.issue.duplicateOf === `#${opts.dup}`
+  : opts.set === null || (Boolean(after.issue.status) && after.issue.status.key === chosen.key);
 const landed = inStatus && linked;
 const moved = (after.issue.status && after.issue.status.id) !== (current && current.id) || after.issue.state !== issue.state
   || after.issue.duplicateOf !== issue.duplicateOf;
@@ -449,7 +451,8 @@ if (landed) {
 } else {
   answer.wrote = null;
   set.result = 'uncertain';
-  answer.reason = text(`${inStatus ? `it reads ${chosen.name}, but not as a duplicate of #${opts.dup}`
+  answer.reason = text(`${inStatus ? (chosen.key === 'duplicate' ? `it reads ${chosen.name}, but not as a duplicate of #${opts.dup}`
+    : `it reads ${chosen.name}, but as ${after.issue.status.key}${after.issue.duplicateOf ? ` of ${after.issue.duplicateOf}` : ''}`)
     : unanswered ? 'the write went unanswered and may land yet' : 'did not read back as written'}${
     failures.length ? ` — ${failures.join('; ')}` : ''}`);
 }

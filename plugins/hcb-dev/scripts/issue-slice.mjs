@@ -1200,8 +1200,9 @@ if (cli === 'glab') {
   // into the note rather than `errors`, which would call a slice read whole incomplete.
   const LINK_TYPES = [['bb', 'BLOCKED_BY'], ['bl', 'BLOCKS']];
   // RELATED stands in the enum of every server carrying one: refused, `filter` takes something else
-  // here, and no refusal beside it says a value is missing.
-  const PROBE = [...LINK_TYPES, ['rel', 'RELATED']];
+  // here, and no refusal beside it says a value is missing. Asked first, since validation runs in
+  // document order and a server may stop at its first refusal.
+  const PROBE = [['rel', 'RELATED'], ...LINK_TYPES];
   const probe = PROBE.map(([key, value]) => `${key}: linkedItems(filter: ${value}, first: 0) { pageInfo { hasNextPage } }`).join(' ');
   const { json, reason } = gql({ query: `query($fullPath: ID!) { queryComplexity { score limit } project(fullPath: $fullPath) { workItems(first: 0) { nodes { widgets { ... on WorkItemWidgetLinkedItems { ${probe} } } } } } }`, variables: { fullPath: head.repo } });
   if (json) WIDE.glab.spend(json.data);

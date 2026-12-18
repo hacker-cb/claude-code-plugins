@@ -68,4 +68,5 @@ gh-gateway-lines	--number 5 --set started	0	"result": "uncertain"|may land yet	a
 gh-nodes-null	--number 5	0	"read": false|counts 8 statuses|NOT:"supported": false	a repository counting statuses it did not list is unread, never a repository without statuses
 gl-no-def	--number 5 --set backlog	0	"result": "already"	an issue already in the category asked is already there, even where its type lists no status
 gl-done-dup	--number 5 --set not_planned	0	"result": "unsupported"|"wrote": false	a GitLab item naming an original reads as a duplicate in any canceled status, whatever category it stands in now
+gl-cancel-raced	--number 5 --set not_planned	0	"result": "uncertain"|"wrote": null|it reads Won't do, but as duplicate of https://lab.example/team/app/-/work_items/3|NOT:"result": "written"	a canceled status written while a duplicate link was made reads back a duplicate, which is not the not planned asked
 gl-dup-field	--number 5	0	"read": false|duplicatedToWorkItemUrl|NOT:"supported": false	a server lacking the duplicate link alone is a failed read, not a server without statuses
