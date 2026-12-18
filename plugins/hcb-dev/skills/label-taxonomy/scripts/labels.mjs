@@ -893,7 +893,6 @@ function apply() {
   // into a status the forge still lists as it did, through the status script.
   const statusArgs = ['--forge', forge, '--host', host, '--repo', path];
   const statusNow = (n) => issueStatus([...statusArgs, '--number', String(n)], dir);
-  const skipStatus = (step, n, detail) => log(step, 'skipped', detail);
   for (const r of plan.status) {
     const step = `status issue ${r.number}`;
     if (done.has(step)) continue;
@@ -901,8 +900,8 @@ function apply() {
     const target = snap.statuses.find((s) => s.name === r.name);
     // The label the row stands on is still where the snapshot read it, or the row has no ground.
     const labels = labelsNow(step, 'issue', r.number);
-    if (labels === null) { skipStatus(step, r.number, 'it is gone since the snapshot'); continue; }
-    if (labels === 'unreachable') { skipStatus(step, r.number, 'a work item type the REST API does not reach: set it by hand'); continue; }
+    if (labels === null) { log(step, 'skipped', 'it is gone since the snapshot'); continue; }
+    if (labels === 'unreachable') { log(step, 'skipped', 'a work item type the REST API does not reach: set it by hand'); continue; }
     const v = statusNow(r.number);
     if (v?.read !== true) stop(step, `could not read its status: ${v?.reason ?? 'no answer'}`);
     if (v.supported !== true || !v.issue) stop(step, `no status read: ${v.reason ?? 'the repository offers none now'}`);
@@ -916,13 +915,13 @@ function apply() {
     if (now?.name === r.name && (wroteBefore.has(step) || v.issue.state === was.state)) { log(step, 'done', 'already as planned'); continue; }
     const wasLabels = was.labels.map(rename);
     if (labels.length !== wasLabels.length || !labels.every((l) => holds(wasLabels, l))) {
-      skipStatus(step, r.number, `its labels moved since the snapshot: ${labels.join(', ')}`);
+      log(step, 'skipped', `its labels moved since the snapshot: ${labels.join(', ')}`);
       continue;
     }
     // A move since the snapshot is someone's word on where it stands — GitHub's own, after a linked
     // pull request, among them: it is not overwritten.
     if ((now?.name ?? null) !== (was.status?.name ?? null) || (now?.key ?? null) !== (was.status?.key ?? null) || v.issue.state !== was.state) {
-      skipStatus(step, r.number, `its status moved since the snapshot: ${now?.name ?? 'none'}, ${v.issue.state}`);
+      log(step, 'skipped', `its status moved since the snapshot: ${now?.name ?? 'none'}, ${v.issue.state}`);
       continue;
     }
     log(step, 'started');
@@ -974,12 +973,12 @@ function apply() {
       const row = plan.status.find((x) => x.number === r.number);
       const closingRow = row && snap.statuses.find((x) => x.name === row.name)?.state === 'closed';
       const traded = forge === 'glab' && add.find((n) => kept.some((k) => scope(k) !== null && scope(k) === scope(n)));
-      const why = `it keeps ${kept.join(', ')}: it does not stand where ${kept.length > 1 ? 'they lead' : 'it leads'}`;
-      if (closingRow) { log(step, 'skipped', `${why}, and the row was built for its closing`); continue; }
-      if (traded) { log(step, 'skipped', `${why}, and adding ${traded} would take it off`); continue; }
+      const keeps = `it keeps ${kept.join(', ')}: it does not stand where ${kept.length > 1 ? 'they lead' : 'it leads'}`;
+      if (closingRow) { log(step, 'skipped', `${keeps}, and the row was built for its closing`); continue; }
+      if (traded) { log(step, 'skipped', `${keeps}, and adding ${traded} would take it off`); continue; }
       remove = remove.filter((n) => !kept.some((k) => same(k, n)));
-      if (!add.length && !remove.length) { log(step, 'skipped', why); continue; }
-      keptNote = why;
+      if (!add.length && !remove.length) { log(step, 'skipped', keeps); continue; }
+      keptNote = keeps;
     }
     const meant = (list) => add.every((n) => holds(list, n)) && !remove.some((n) => holds(list, n));
     // Unmoved is the snapshot's labels; along, those labels part of the way through this row —
