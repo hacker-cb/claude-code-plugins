@@ -25,11 +25,10 @@ approves goes out through `hcb-dev:wave-dispatch`, and the role around it is `hc
 
 **References** are read with the `Read` tool — never `sed`, `awk` or another shell command: they sit outside the workspace, where such a read is taken for a write and stops to ask.
 
-**Differential by construction.** This pass reads a delta and the ground the
-running batches hold. What it needs to exist is a recorded point to diff from —
-the ladder below says which. A slice with none is surveyed rather than refreshed
-(`hcb-dev:backlog-survey`); say so instead of reading the backlog whole under
-this skill's name.
+**Differential by construction.** This pass reads a delta and the ground the running batches hold.
+What it needs to exist is a recorded point to diff from — the ladder below says which. A slice with
+none is surveyed rather than refreshed (`hcb-dev:backlog-survey`); say so instead of reading the
+backlog whole under this skill's name.
 
 ## What the ask carries
 
@@ -72,15 +71,18 @@ a finding. Whatever the slice, the ground is every epic's and order's:
 - **the issues the forge shows worked on** — status keyed `started` on any open issue of the
   repository, not the slice's alone: `issue-slice`'s wide read with no filter — one not whole leaves
   the capacity unmeasured, not free — none where the forge has no statuses ([`../../references/status-lifecycle.md`](../../references/status-lifecycle.md)).
+  One no live row holds is a **landed slice's** where an open epic's ledgers name it in a batch row with
+  a `landing:` on the epic's feature branch and record none of that branch into the base: till then
+  the epic holds `git diff --name-only <remote>/<base>...<remote>/<feature>` — nothing holds it where that diff does not read.
 
 Every disagreement goes to the user — a request reaching past its zone, a row past `chipped` or
 `launched` and short of `accepted` with no session, `blocked` after it included, a session with no
-row, an issue worked on that no live row holds. A `chipped` row with no session goes to the user as
-`wave-ledger.md` reads it, with the chip's age; a `launched` one is `hcb-dev:wave-dispatch`'s to check. Until one is settled the ground is read
-the **safer** way rather than the wider or the narrower: a zone read two ways is
-occupied to the union of both, and a session or an issue worked on whose zone no source gives holds
-**everything a candidate would touch**, since an unknown zone is unbounded and
-not empty.
+row, an issue worked on that neither a live row nor a landed slice holds. A `chipped` row with no
+session goes to the user as `wave-ledger.md` reads it, with the chip's age; a `launched` one is
+`hcb-dev:wave-dispatch`'s to check. Until one is settled the ground is read the **safer** way rather
+than the wider or the narrower: a zone read two ways is occupied to the union of both, and a session
+or an issue worked on whose zone no source gives holds **everything a candidate would touch**, since
+an unknown zone is unbounded and not empty.
 
 ## The delta since the last reading
 
@@ -94,18 +96,16 @@ Two halves, because an issue closes without a commit:
   that moved — which no filter by update time reports, so this half is taken
   per `references/delta.md`.
 
-Both together are the re-verification list — not the slice, which is what makes
-this pass cheap.
+Both together are the re-verification list — not the slice, which is what makes this pass cheap.
 
-**The point to diff from, first that answers**: the newest whole reading of the
-slice the ledger records — a refresh's own pin, tracker moment and graph, or a
-survey's pin and moment, whichever read the slice later; else the pin the ledger's header
-carries for the wave's live step; else the newest pin among the orders the
-ledger records, ended batches included. Where none of the three answers, this is
-a survey rather than a refresh — say so and stop. A rung carrying no tracker
-moment fixes the base half alone, and one whose graph the ledger does not link
-fixes it without the links: what no delta covers is read over the slice whole
-instead, and the report says which half was a delta and how much of it.
+**The point to diff from, first that answers**: the newest whole reading of the slice the ledger
+records — a refresh's own pin, tracker moment and graph, or a survey's pin and moment, whichever
+read the slice later; else the pin the ledger's header carries for the wave's live step; else the
+newest pin among the orders the ledger records, ended batches included. Where none of the three
+answers, this is a survey rather than a refresh — say so and stop. A rung carrying no tracker moment
+fixes the base half alone, and one whose graph the ledger does not link fixes it without the links:
+what no delta covers is read over the slice whole instead, and the report says which half was a
+delta and how much of it.
 
 A premise a landing knocked out — an issue whose blocker is now closed, whose
 coordinate moved, whose defect is gone — takes its verdict into the layout by
@@ -130,7 +130,8 @@ coordinate moved, whose defect is gone — takes its verdict into the layout by
 3. **The three axes.** `wave-planning.md`, each survivor against every batch and order
    holding ground, `chipped` and `launched` ones included — the seams, edges and blind form its
    order and issues name, read from its ledger row, not its file zone alone —,
-   against every open request no row claims and issue worked on that no live row holds, and against every other survivor.
+   against every open request no row claims, every landed slice's zone and issue worked on that
+   nothing else holds, and against every other survivor.
 4. **The placed candidates, on this pass's own reading.** Nothing is launched on
    a verdict older than this pin: every candidate the layout holds whose verdict
    was carried rather than read here is read now, and one whose coordinate moves

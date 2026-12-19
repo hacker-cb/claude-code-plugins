@@ -147,18 +147,18 @@ the table above reads back, and the labels it takes at close (`label-lifecycle.m
 a duplicate closes through its status ([`../../references/status-lifecycle.md`](../../references/status-lifecycle.md)):
 
 ```bash
-# The comment goes from a file: inline in quotes, the shell runs the backquotes it holds. Nothing
-# below runs unless it posted. Not planned or a duplicate: its status next, by that file's command.
-gh issue comment <n> --body-file "<file>"                          # GitHub
-glab api "projects/<project>/issues/<n>/notes" -F body=@"<file>"   # GitLab: -F reads the file, -f not
+# All on the issue's own <url>, <host>, <repo> path. The comment goes from a file (inline, the shell runs
+# its backquotes); nothing below runs unless it posted. Not planned or a duplicate: its status next.
+gh issue comment "<url>" --body-file "<file>"                                       # GitHub
+glab api --hostname "<host>" "projects/<repo, encoded>/issues/<n>/notes" -F body=@"<file>"  # GitLab: -F, not -f
 # Still open: GitHub completed | not planned; a duplicate --reason duplicate --duplicate-of <n or URL>
-gh issue close <n> --reason "<reason>"
-glab issue close <n>                    # GitLab takes no reason: the comment carries it
+gh issue close "<url>" --reason "<reason>"
+glab issue close "<url>"                # GitLab takes no reason: the comment carries it
 # Its labels at close only once it reads closed, by that close or its status; open or unread, none
-CLOSED=$(gh issue view <n> --json state --jq '.state == "CLOSED"')               # GitHub
-CLOSED=$(glab issue view <n> --output json | jq '.state == "closed"')            # GitLab
+CLOSED=$(gh issue view "<url>" --json state --jq '.state == "CLOSED"')               # GitHub
+CLOSED=$(glab issue view "<url>" --output json | jq '.state == "closed"')            # GitLab
 [ "$CLOSED" = true ] && node "${CLAUDE_PLUGIN_ROOT}/scripts/label-write.mjs" --number <n> --kind issue --forge <gh|glab> \
-  --remove "<file: its parked reason>" [--add "<file: the reading>"] | jq -e '., .wrote == true'
+  --host "<host>" --repo "<repo>" --remove "<file: its parked reason>" [--add "<file: the reading>"] | jq -e '., .wrote == true'
 ```
 
 In a set, each child closes as its slice lands on its parent branch. The issue the whole set

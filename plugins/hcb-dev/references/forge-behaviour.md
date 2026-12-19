@@ -87,7 +87,7 @@ where there is no request standing, the count does have a moment of truth.
 | `planningStatuses` without `first` | **refused**, `MISSING_PAGINATION_BOUNDARIES`, though the list is short | `first` given |
 | a search by status | **`status:<name>` and `no:status` answer; a category key is refused** — `status:planned`, `status:started` and `status:completed` answer `422`, `Unknown issue status`, though the message and the docs offer category keys | the status's name; one query per name for a category |
 | GitLab's status category | **lower case on the wire** — `triage`, `to_do`, `in_progress` — while the schema's enum spells it `TRIAGE`, `TO_DO`, `IN_PROGRESS`. Measured on gitlab.com. What GitLab Free answers, and a server before statuses, is unmeasured live | compare without regard to case |
-| a GitLab duplicate | **CANCELED, beside every other cancellation** — the status names no original; `duplicatedToWorkItemUrl` on the work item does | the two read together |
+| a GitLab duplicate | **CANCELED, beside every other cancellation** — the status names no original; `duplicatedToWorkItemUrl` on the work item does. The field is older than the status widget — in `app/graphql/types/work_item_type.rb` from the `v17.8.0-ee` tag, absent at `v17.7.0-ee` — so a server refusing both carries no statuses, and one refusing the field alone is a failed read | the two read together |
 
 ## Reading a slice of issues
 
