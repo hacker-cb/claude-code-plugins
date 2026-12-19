@@ -72,7 +72,7 @@ a finding. Whatever the slice, the ground is every epic's and order's:
   repository, not the slice's alone: `issue-slice`'s wide read with no filter — one not whole leaves
   the capacity unmeasured, not free — none where the forge has no statuses ([`../../references/status-lifecycle.md`](../../references/status-lifecycle.md)).
   One no live row holds is a **landed slice's** where an open epic's ledgers record its own slice landed on the
-  epic's feature branch — the queue's `landing:` of the batch whose row names it — and none of that branch into the
+  epic's feature branch — the landing its wave's queue records for the batch whose row names it — and none of that branch into the
   base: till then the epic holds `git diff --name-only --no-renames <base ref>...<feature ref>`, the feature ref
   refreshed and pinned as the base is — and nothing holds it where that diff does not read.
 

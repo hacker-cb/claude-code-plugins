@@ -56,6 +56,11 @@ if [ "$me" = gh ] && [ "$input" = - ] && [ "$endpoint" = graphql ]; then
     if [ "$(jq -r '.status_refuse // false' "$st")" = true ]; then
       put 'del(.status_refuse)'; echo '{"errors":[{"type":"FORBIDDEN","message":"refused"}],"data":{"setIssueStatus":null}}'; exit 0
     fi
+    # `status_crash`: the write is sent and the status script dies before it answers.
+    if [ "$(jq -r '.status_crash // false' "$st")" = true ]; then
+      put --arg k "issue $n" 'del(.status_crash) | .log += ["setIssueStatus sent, no answer: " + $k]'
+      kill -9 "$PPID"; exit 1
+    fi
     # `status_lost`: the write is sent and its answer lost at a gateway, nothing applied yet.
     if [ "$(jq -r '.status_lost // false' "$st")" = true ]; then
       put --arg k "issue $n" 'del(.status_lost) | .log += ["setIssueStatus sent, answer lost: " + $k]'
