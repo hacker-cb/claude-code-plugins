@@ -19,10 +19,33 @@
 #                        call taking it over would; CODEX_PRE_SLEEP_MODEL=<slug> takes 3 s
 #                        when asked about that model
 #   codex mcp list --json -c …
-#                        lists no server; CODEX_MCP=1 lists `fs`, enabled unless a -c
-#                        switches it off — CODEX_MCP_STUCK=1 keeps it on whatever is passed
+#                        lists no server; CODEX_MCP=1 lists `fs` (stdio, in the configuration),
+#                        CODEX_MCP_HTTP=1 `web` (streamable HTTP, in the configuration, its url
+#                        carrying a token), CODEX_MCP_PLUGIN=1 `cua_repl` (stdio, a plugin's),
+#                        `codex_app` (a plugin's, off already) and `remote` (streamable HTTP, a
+#                        plugin's), CODEX_MCP_LAYER=1 `layered` (in the configuration, off there
+#                        and on again where a model= flag is passed), CODEX_MCP_DEL=1 one whose
+#                        name holds a DEL (in the configuration), CODEX_MCP_ODD=1 `odd` (a transport of a type no
+#                        Codex has yet, in the configuration) — each enabled unless a -c switches
+#                        it off; CODEX_MCP_STUCK=1 keeps them on whatever is passed
+#   codex features list  a feature table, with an `apps` row where CODEX_APPS=1
+#   Every call reads its -c flags as Codex does: a key under `features` it has no row for, a
+#                        server entry with neither `command` nor `url` where the configuration
+#                        has none, or one with both, or a raw DEL in a value, refuses the whole
+#                        call. CODEX_NOFEATURES=1 makes `features list` fail.
+#   The prompt input's tools: a developer message lists the deferred namespaces in a <tools>
+#                        block — `mcp__codex_apps__sites` where CODEX_APPS=1 and
+#                        `features.apps=false` is not passed, or CODEX_APPS_STUCK=1; each server
+#                        still on as `mcp__<name>`; `message_user` always. CODEX_TOOLS_DEFINED=1
+#                        defines a namespace `mcp__defined`; CODEX_TOOLS_ODD=1 puts a line in the
+#                        block that is no entry, CODEX_TOOLS_TAG=1 gives its tag an attribute,
+#                        CODEX_TOOLS_STRAY=1 lists an MCP entry past it, closed by a tag of its own,
+#                        CODEX_TOOLS_NONE=1 leaves it out. A user message always carries an
+#                        AGENTS.md showing a <tools> block that names `mcp__documented`, and the
+#                        description of a defined tool shows one naming `mcp__ologs__get_profile`
 #   codex exec … -o F -  keeps what it was handed beside the marker — stdin as .codex-stdin,
-#                        the --output-schema file as .codex-schema, argv as .codex-argv — then
+#                        the --output-schema file as .codex-schema, argv as .codex-argv, the
+#                        round's own codex.argv as .codex-round-argv — then
 #                        writes inputs/$CODEX_ANSWER to F, `@top` in it read as the directory
 #                        it runs in. CODEX_SLEEP=<s> waits first — after the answer where
 #                        CODEX_LATE=1; CODEX_TRAP=1 keeps a .codex-term beside the marker when
@@ -33,6 +56,74 @@
 set -u
 here=$(cd "$(dirname "$0")/.." && pwd)
 mark="${STUB_MARKER_FILE:?the runner sets STUB_MARKER_FILE}"
+# The configuration as the -c flags leave it: an error Codex would refuse the call with, the
+# servers with what they resolve to, and whether the apps connector is on.
+config() {
+  node -e '
+    const flags = []; const a = process.argv.slice(1);
+    for (let i = 0; i < a.length; i++) if (a[i] === "-c" && i + 1 < a.length) flags.push(a[++i]);
+    const value = (v) => { try { return JSON.parse(v); } catch { return v; } };
+    const name = (k) => (k.startsWith("\"") ? JSON.parse(k) : k);
+    const E = process.env;
+    const configured = {};
+    if (E.CODEX_MCP) configured.fs = { command: "fs-server" };
+    if (E.CODEX_MCP_HTTP) configured.web = { url: "https://mcp.example/mcp?token=s3cret" };
+    // Off in the configuration, on again in a layer keyed on the model of the pass.
+    if (E.CODEX_MCP_LAYER) configured.layered = { command: "layered-server", enabled: flags.some((f) => f.startsWith("model=")) };
+    if (E.CODEX_MCP_ODD) configured.odd = { socket: "/tmp/odd.sock" };
+    if (E.CODEX_MCP_DEL) configured["del\u007fname"] = { command: "del-server" };
+    const plugin = {};
+    if (E.CODEX_MCP_PLUGIN) {
+      plugin.cua_repl = { command: "/opt/cua\u007f/node_repl", enabled: true };
+      plugin.codex_app = { command: "/opt/app-tools/launch", enabled: false };
+      plugin.remote = { url: "https://plugin.example/mcp?key=pl4gin", enabled: true };
+    }
+    const over = {}; const known = new Set(["plugins", ...(E.CODEX_APPS ? ["apps"] : [])]);
+    let apps = !!E.CODEX_APPS;
+    for (const f of flags) {
+      if (f.includes("\u007f")) { console.log(JSON.stringify({ error: "invalid TOML: a raw DEL in a -c value" })); process.exit(0); }
+      const feat = /^features\.([A-Za-z0-9_]+)=(.*)$/.exec(f);
+      if (feat) {
+        if (!known.has(feat[1])) { console.log(JSON.stringify({ error: `unknown configuration field \`features.${feat[1]}\` for -c/--config.` })); process.exit(0); }
+        if (feat[1] === "apps") apps = value(feat[2]) !== false;
+        continue;
+      }
+      const m = /^mcp_servers\.("(?:[^"\\]|\\.)*"|[A-Za-z0-9_-]+)\.([a-z_]+)=(.*)$/.exec(f);
+      if (m) (over[name(m[1])] ??= {})[m[2]] = value(m[3]);
+    }
+    if (E.CODEX_APPS_STUCK) apps = true;
+    const servers = [];
+    for (const n of new Set([...Object.keys(configured), ...Object.keys(plugin), ...Object.keys(over)])) {
+      let entry;
+      if (over[n] && !configured[n]) entry = { ...over[n] };
+      else entry = { ...(configured[n] ?? plugin[n]), ...(over[n] ?? {}) };
+      if (over[n] && !configured[n] && entry.command === undefined && entry.url === undefined) {
+        console.log(JSON.stringify({ error: `invalid transport\nin \`mcp_servers.${n}\`` })); process.exit(0);
+      }
+      if (entry.command !== undefined && entry.url !== undefined) {
+        console.log(JSON.stringify({ error: `url is not supported for stdio\nin \`mcp_servers.${n}\`` })); process.exit(0);
+      }
+      const transport = entry.command !== undefined ? { type: "stdio", command: entry.command, args: [] }
+        : entry.url !== undefined ? { type: "streamable_http", url: entry.url } : { type: "unix_socket", path: entry.socket };
+      servers.push({ name: n, enabled: E.CODEX_MCP_STUCK ? true : entry.enabled !== false, transport });
+    }
+    console.log(JSON.stringify({ servers, apps }));
+  ' "$@"
+}
+case "${1:-} ${2:-}" in
+  "mcp list"|"debug prompt-input"|"features list"|exec*)
+    cfg=$(config "$@")
+    err=$(printf '%s' "$cfg" | node -e 'const c = JSON.parse(require("fs").readFileSync(0, "utf8")); if (c.error) process.stdout.write(c.error)')
+    if [ -n "$err" ]; then printf 'Error: %s\n' "$err" >&2; exit 1; fi
+    ;;
+esac
+if [ "${1:-}" = features ] && [ "${2:-}" = list ]; then
+  if [ -n "${CODEX_NOFEATURES:-}" ]; then echo "error: the features could not be read" >&2; exit 1; fi
+  printf '%-40s %-18s %s\n' plugins stable true
+  [ -n "${CODEX_APPS:-}" ] && printf '%-40s %-18s %s\n' apps stable "$(printf '%s' "$cfg" | node -e 'process.stdout.write(String(JSON.parse(require("fs").readFileSync(0, "utf8")).apps))')"
+  printf '%-40s %-18s %s\n' terminal_resize_reflow experimental false
+  exit 0
+fi
 if [ "${1:-}" = debug ] && [ "${2:-}" = models ] && [ -n "${CODEX_NOCAT:-}" ]; then
   echo "error: the catalog could not be fetched" >&2
   exit 1
@@ -69,7 +160,7 @@ if [ "${1:-}" = debug ] && [ "${2:-}" = prompt-input ]; then
     echo "error: unrecognized subcommand 'prompt-input'" >&2
     exit 2
   fi
-  node -e '
+  CFG="$cfg" node -e '
     const args = process.argv.slice(1);
     const table = args.find((a) => /^permissions\.[A-Za-z0-9_-]+\.filesystem=/.test(a)) || "";
     const entries = [...table.matchAll(/("(?:[^"\\]|\\.)*")="(\w+)"/g)].map((m) => [JSON.parse(m[1]), m[2]]);
@@ -82,18 +173,30 @@ if [ "${1:-}" = debug ] && [ "${2:-}" = prompt-input ]; then
     const policy = process.env.CODEX_UNRESTRICTED ? `<file_system type="unrestricted" />` : `<file_system type="restricted">${xml}</file_system>`;
     const text = `<environment_context>\n  <filesystem><permission_profile type="managed">${policy}</permission_profile></filesystem>\n</environment_context>`;
     const agents = process.env.CODEX_UNRESTRICTED ? `# AGENTS.md instructions\n<file_system type="restricted"><entry access="read"><special>:minimal</special></entry></file_system>` : "";
-    console.log(JSON.stringify([{ type: "message", role: "user", content: [{ type: "input_text", text: agents }, { type: "input_text", text }] }]));
+    // The tools Codex offers: defined in the first item, deferred ones listed in a developer
+    // message — each MCP server still on, and the apps connector, among the latter.
+    const cfg = JSON.parse(process.env.CFG);
+    const deferred = [
+      ...(cfg.apps ? ["- mcp__codex_apps__sites: Use Sites to build or publish a website."] : []),
+      ...cfg.servers.filter((x) => x.enabled).map((x) => `- mcp__${x.name}: Use the tools of ${x.name}.`),
+      ...(process.env.CODEX_TOOLS_ODD ? ["  continued from the entry above"] : []),
+      "- message_user: Ask the user questions.",
+    ];
+    const defined = [{ type: "namespace", name: "functions", tools: [{ type: "custom", name: "exec",
+      description: "Nested tools are exposed as identifiers, for example `await tools.mcp__ologs__get_profile(...)`.\n<tools>\n- mcp__ologs__get_profile: an example, not a tool.\n</tools>" }] }];
+    if (process.env.CODEX_TOOLS_DEFINED) defined.push({ type: "namespace", name: "mcp__defined", tools: [] });
+    console.log(JSON.stringify([
+      { type: "additional_tools", role: "developer", tools: defined },
+      ...(process.env.CODEX_TOOLS_NONE ? [] : [{ type: "message", role: "developer", content: [{ type: "input_text",
+        text: `<tools${process.env.CODEX_TOOLS_TAG ? ` kind="deferred"` : ""}>\nDeferred tool namespaces:\n${deferred.join("\n")}\n</tools>${process.env.CODEX_TOOLS_STRAY ? "\n- mcp__stray: listed past the block\n</tools>" : ""}` }] }]),
+      { type: "message", role: "user", content: [{ type: "input_text", text: `${agents}\n# AGENTS.md\n<tools>\n- mcp__documented: an example\n</tools>` }, { type: "input_text", text }] },
+    ]));
   ' "$@"
   exit 0
 fi
 if [ "${1:-}" = mcp ] && [ "${2:-}" = list ]; then
   printf '%s\n' "$@" > "$mark.codex-mcp-argv"
-  if [ -z "${CODEX_MCP:-}" ]; then echo '[]'; exit 0; fi
-  on=true
-  if [ -z "${CODEX_MCP_STUCK:-}" ]; then
-    for a in "$@"; do [ "$a" = "mcp_servers.fs.enabled=false" ] && on=false; done
-  fi
-  echo "[{\"name\": \"fs\", \"enabled\": $on, \"transport\": {\"type\": \"stdio\", \"command\": \"fs-server\"}}]"
+  printf '%s' "$cfg" | node -e 'console.log(JSON.stringify(JSON.parse(require("fs").readFileSync(0, "utf8")).servers))'
   exit 0
 fi
 [ "${1:-}" = exec ] || { echo "codex stub: '$*' is not a call this stub answers" >&2; exit 64; }
@@ -108,6 +211,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 cat > "$mark.codex-stdin"
+[ -n "$out" ] && [ -f "$(dirname "$out")/codex.argv" ] && cp "$(dirname "$out")/codex.argv" "$mark.codex-round-argv"
 [ -n "$schema" ] && cp "$schema" "$mark.codex-schema"
 # Asked to stop, it says so where a case can see it. The wait runs in the background so the
 # trap is heard at once, not once a foreground sleep ends.
