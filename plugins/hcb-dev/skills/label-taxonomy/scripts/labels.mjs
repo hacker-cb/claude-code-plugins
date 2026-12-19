@@ -999,8 +999,8 @@ function apply() {
     // A server without the field or its type carries no link to read.
     const errs = Array.isArray(v?.errors) ? v.errors : [];
     if (errs.length && errs.every((e) => ['undefinedField', 'undefinedType'].includes(e?.extensions?.code)
-      && ['closedByPullRequestsReferences', 'closingMergeRequests'].includes(e.extensions.fieldName ?? '')
-        || e?.extensions?.typeName === 'WorkItemWidgetDevelopment')) return [];
+      && (['closedByPullRequestsReferences', 'closingMergeRequests'].includes(e.extensions.fieldName ?? '')
+        || e.extensions.typeName === 'WorkItemWidgetDevelopment'))) return [];
     const conn = forge === 'gh' ? v?.data?.repository?.issue?.closedByPullRequestsReferences
       : (v?.data?.project?.workItems?.nodes?.[0]?.widgets ?? []).find((w) => w && Object.hasOwn(w, 'closingMergeRequests'))?.closingMergeRequests;
     if (!g.ok || v?.errors || !Array.isArray(conn?.nodes)) {

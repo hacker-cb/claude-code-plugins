@@ -117,6 +117,8 @@ case "$me $method $endpoint" in
     [ "$(jq -r '.graphql_error // false' "$st")" = true ] && { echo '{"errors":[{"message":"Something went wrong"}],"data":{"repository":{"label":null}}}'; exit 0; }
     # The change requests linked to an issue: `linked` {"issue 3": [{ref, state}]}, none where unset.
     if [[ $query == *closedByPullRequestsReferences* || $query == *closingMergeRequests* ]]; then
+      # `linked_errors`: the errors that read answers instead, as the server put them.
+      [ "$(jq '.linked_errors != null' "$st")" = true ] && { jq -c '{errors: .linked_errors}' "$st"; exit 0; }
       n=${query#*number:}; [[ $query == *iids:* ]] && { n=${query#*iids:[\"}; n=${n%%\"*}; }; n=${n%%)*}
       jq -c --arg k "issue $n" --arg me "$me" '(.linked[$k] // []) as $l
         | if $me == "gh" then {data: {repository: {issue: {closedByPullRequestsReferences: {totalCount: ($l | length),
