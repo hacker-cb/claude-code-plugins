@@ -49,8 +49,10 @@
 // now lists otherwise stops the run; the stage label comes off only an issue standing in its row's
 // status or further on, the rest of its relabel row running either way. Every write is read back, and a step
 // that did not land as planned stops the run; each step is recorded in --journal, and a run over the
-// same journal skips what is done. A status write that ran and did not read back is journalled
-// `uncertain`: a run over the journal reads it again — `done` where it landed — and never resends it. A carrier whose labels moved since the snapshot is skipped, and
+// same journal skips what is done. A status row on an issue a change request was linked to since the
+// snapshot is skipped. A status write that ran and did not read back is journalled
+// `uncertain`, and so is one whose run ended with no answer: a run over the journal reads it again —
+// `done` where it landed — and never resends it, stopping again where it has not. A carrier whose labels moved since the snapshot is skipped, and
 // a label something still holds is not deleted. It answers `applied` (true once every step is done
 // or skipped), `stopped` (the step and why), `steps`, `problems` (check-set's, where it refused).
 //
@@ -107,7 +109,8 @@ const statusScript = fileURLToPath(new URL('../../../scripts/issue-status.mjs', 
 const issueStatus = (args, dir) => {
   const r = spawnSync(process.execPath, [statusScript, ...args, '--repo-dir', dir], { encoding: 'utf8', timeout: 300000 });
   try { return JSON.parse(r.stdout); } catch {
-    return { read: false, reason: `issue-status answered nothing: ${(r.stderr || '').trim().split('\n').pop() || 'no detail'}` };
+    // No answer is no word on a write it may have sent.
+    return { read: false, answered: false, reason: `issue-status answered nothing: ${(r.stderr || '').trim().split('\n').pop() || 'no detail'}` };
   }
 };
 
@@ -300,6 +303,8 @@ function snapshot() {
     const lacks = (e) => ['undefinedField', 'undefinedType'].includes(e?.extensions?.code)
       && (e.extensions.fieldName === 'closingMergeRequests' || e.extensions.typeName === 'WorkItemWidgetDevelopment');
     const perrs = Array.isArray(pv?.errors) ? pv.errors : [];
+    // GitLab answers a project it will not show with `null` and no error.
+    if (pv?.data && pv.data.project === null && !perrs.length) out({ ...answer, reason: 'the project was not found, or this token cannot see it' });
     const carried = Boolean(pv?.data?.project) && !perrs.length;
     if (!carried && !(perrs.length && perrs.every(lacks))) {
       if (!probe.ok && !perrs.length) unread('the schema', probe);
@@ -471,15 +476,18 @@ const statusOf = (snap, r) => ({
 const carriesClosers = (snap) => !(snap.unavailable ?? []).includes('the change request that closed an issue');
 // The change requests linked to an issue that may still move its status — any not read closed
 // without a merge — or null where they are unread. A request of another repository is unread.
+const requestsByNumber = new WeakMap();
 const linkedLive = (snap, issue) => {
   if (!carriesClosers(snap)) return [];
   if (!Array.isArray(issue.closedBy)) return null;
-  const fold = snap.forge === 'gh' ? (x) => x.toLowerCase() : (x) => x;
+  if (!requestsByNumber.has(snap)) requestsByNumber.set(snap, new Map(snap.requests.map((c) => [String(c.number), c])));
+  const byNumber = requestsByNumber.get(snap);
   const sep = snap.forge === 'gh' ? '#' : '!';
+  // Both forges find a repository by its path whatever its case.
+  const here = String(snap.path ?? '').toLowerCase();
   return issue.closedBy.filter((ref) => {
     const i = typeof ref === 'string' ? ref.lastIndexOf(sep) : -1;
-    const own = i > 0 && fold(ref.slice(0, i)) === fold(String(snap.path ?? ''));
-    const req = own ? snap.requests.find((c) => String(c.number) === ref.slice(i + 1)) : undefined;
+    const req = i > 0 && ref.slice(0, i).toLowerCase() === here ? byNumber.get(ref.slice(i + 1)) : undefined;
     return req?.state !== 'closed';
   });
 };
@@ -798,6 +806,9 @@ function verify() {
     if (!c) want(`issue ${r.number}`, 'not in the snapshot');
     else if (!Object.hasOwn(c, 'status')) want(`issue ${r.number}`, 'its status is unread');
     else if (c.status?.name !== r.name) want(`issue ${r.number}`, `stands in ${c.status?.name ?? 'no status'}, not ${r.name}`);
+    else if (approved.statuses?.find((s) => s.name === r.name)?.key !== c.status.key) {
+      want(`issue ${r.number}`, `stands in ${r.name}, now ${c.status.key ?? 'of no category'}, not ${approved.statuses?.find((s) => s.name === r.name)?.key} as approved`);
+    }
     else if (approved.statuses?.find((s) => s.name === r.name)?.state === 'closed' && c.state !== 'closed') want(`issue ${r.number}`, `stands in ${r.name} and is still open`);
   }
   const { complete } = snap;
@@ -842,14 +853,18 @@ function apply() {
       if (e.run !== run) out({ ...answer, stopped: `the journal ${journal} holds another plan's run: start a journal of its own` });
       done.delete(e.step);
       failed.delete(e.step);
-      unsettled.delete(e.step);
       // A step that started sent its write, whatever came after.
       if (e.outcome === 'started') wroteBefore.add(e.step);
       // A step skipped stays skipped; one that failed, or started and never answered, may resume.
       if (e.outcome === 'done' || e.outcome === 'skipped') done.add(e.step);
       if (e.outcome === 'failed' || e.outcome === 'started') failed.add(e.step);
-      // A write that ran and did not read back may land yet: read again, never sent again.
-      if (e.outcome === 'uncertain') unsettled.add(e.step);
+      // A status sent and never settled may land yet — a write that did not read back, or one whose
+      // run ended with no answer: read again, never sent again, whatever failed after it. Only a step
+      // that landed, or one settled with nothing sent, lets it go.
+      if (e.step.startsWith('status ')) {
+        if (e.outcome === 'started' || e.outcome === 'uncertain') unsettled.add(e.step);
+        if (e.outcome === 'done' || e.outcome === 'skipped' || e.outcome === 'refused') unsettled.delete(e.step);
+      }
     }
   }
   const log = (step, outcome, detail = null) => {
@@ -859,6 +874,7 @@ function apply() {
     answer.steps.push({ step, outcome, detail });
   };
   const stop = (step, detail) => { log(step, 'failed', detail); out({ ...answer, stopped: text(`${step}: ${detail}`) }); };
+  const unsure = (step, detail) => { log(step, 'uncertain', detail); out({ ...answer, stopped: text(`${step}: ${detail}`) }); };
 
   const tmp = mkdtempSync(join(tmpdir(), 'labels-apply-'));
   process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
@@ -967,6 +983,26 @@ function apply() {
     return stop(step, `could not read it: ${r.ok ? 'no labels in the answer' : why(r)}`);
   };
   const holds = (list, n) => list.some((l) => same(l, n));
+  // The change requests linked to an issue now, of any repository, that may still move its status —
+  // every one not closed without a merge — or null where the list came back cut.
+  const linkedNow = (step, n) => {
+    const [owner, name] = path.split('/');
+    const q = forge === 'gh'
+      ? `query($owner:String!,$name:String!){repository(owner:$owner,name:$name){issue(number:${n}){closedByPullRequestsReferences(first:100,includeClosedPrs:true){totalCount nodes{number state repository{nameWithOwner}}}}}}`
+      : `query($fullPath:ID!){project(fullPath:$fullPath){workItems(iids:["${n}"]){nodes{widgets{... on WorkItemWidgetDevelopment{closingMergeRequests(first:100){count nodes{mergeRequest{reference(full:true) state}}}}}}}}}`;
+    const g = cli(['api', 'graphql', '--hostname', host, '-f', `query=${q}`,
+      ...(forge === 'gh' ? ['-f', `owner=${owner}`, '-f', `name=${name}`] : ['-f', `fullPath=${path}`])], 60000);
+    const v = parseOut(g);
+    const conn = forge === 'gh' ? v?.data?.repository?.issue?.closedByPullRequestsReferences
+      : (v?.data?.project?.workItems?.nodes?.[0]?.widgets ?? []).find((w) => w && Object.hasOwn(w, 'closingMergeRequests'))?.closingMergeRequests;
+    if (!g.ok || v?.errors || !Array.isArray(conn?.nodes)) {
+      return stop(step, `could not read the change requests linked to it: ${!g.ok ? why(g) : (v?.errors ?? []).map((e) => e?.message).join('; ') || 'no list in the answer'}`);
+    }
+    const total = forge === 'gh' ? conn.totalCount : conn.count;
+    if (!Number.isInteger(total) || total > conn.nodes.length) return null;
+    return conn.nodes.filter((x) => String((forge === 'gh' ? x?.state : x?.mergeRequest?.state) ?? '').toLowerCase() !== 'closed')
+      .map((x) => (forge === 'gh' ? `${x?.repository?.nameWithOwner}#${x?.number}` : String(x?.mergeRequest?.reference)));
+  };
   // 4. Status rows, each on an issue whose labels and status still stand as the snapshot read them,
   // into a status the forge still lists as it did, through the status script.
   const statusArgs = ['--forge', forge, '--host', host, '--repo', path];
@@ -993,8 +1029,7 @@ function apply() {
     if (now?.name === r.name && (wroteBefore.has(step) || v.issue.state === was.state)
       && (target.state !== 'closed' || v.issue.state === 'closed')) { log(step, 'done', 'already as planned'); continue; }
     if (unsettled.has(step)) {
-      log(step, 'skipped', `an earlier run's write did not read back, and is not sent again — it may land yet: ${now?.name ?? 'no status'}, ${v.issue.state}`);
-      continue;
+      unsure(step, `an earlier run's write never read back, and is not sent again — it stands in ${now?.name ?? 'no status'}, ${v.issue.state}: set ${r.name} by hand, or let the write land, then run again`);
     }
     const wasLabels = was.labels.map(rename);
     if (labels.length !== wasLabels.length || !labels.every((l) => holds(wasLabels, l))) {
@@ -1013,6 +1048,13 @@ function apply() {
       log(step, 'skipped', `its labels moved since the snapshot: ${Array.isArray(again) ? again.join(', ') : 'gone'}`);
       continue;
     }
+    // A change request linked since the snapshot moves the status itself, up to closing the issue
+    // on its merge: the row is not written beside it.
+    const linked = carriesClosers(snap) ? linkedNow(step, r.number) : [];
+    if (linked === null || linked.length) {
+      log(step, 'skipped', linked ? `linked to ${linked.join(', ')} since the snapshot: its status is that request's to move` : 'the change requests linked to it read cut: one may move its status');
+      continue;
+    }
     log(step, 'started');
     // The status read here, and the category approved, go with the write: the script sends nothing
     // where its own read finds either moved.
@@ -1020,14 +1062,15 @@ function apply() {
       '--expect', now ? now.name : '-', '--as', target.key], dir);
     const result = w?.set?.result;
     if (result === 'moved') { log(step, 'skipped', `its status moved since the snapshot: ${w.reason ?? 'moved'}`); continue; }
-    if (result === 'refused' || result === 'unsupported') {
-      log(step, 'refused', `issue-status: ${w.reason ?? result}`);
-      out({ ...answer, stopped: text(`${step}: issue-status: ${w.reason ?? result}`) });
+    // Settled with nothing sent: the script refused, or could not read the issue before its write.
+    if (result === 'refused' || result === 'unsupported' || (w?.answered !== false && (w?.read !== true || !result))) {
+      log(step, 'refused', `issue-status: ${w?.reason ?? result ?? 'no result'}`);
+      out({ ...answer, stopped: text(`${step}: issue-status: ${w?.reason ?? result ?? 'no result'}`) });
     }
-    // Sent, and not read back: the write may land yet, so it is journalled as such and never resent.
-    if (result === 'uncertain') {
-      log(step, 'uncertain', `issue-status: ${w.reason ?? result}`);
-      out({ ...answer, stopped: text(`${step}: issue-status: ${w.reason ?? result} — a rerun reads it again and does not resend it`) });
+    // Sent and not read back, or no answer at all: the write may land yet, so it is journalled as such
+    // and never resent.
+    if (result === 'uncertain' || w?.answered === false) {
+      unsure(step, `issue-status: ${w?.reason ?? result} — a rerun reads it again and does not resend it`);
     }
     if (result !== 'written' && result !== 'already') stop(step, `issue-status: ${w?.reason ?? `wrote ${w?.wrote}`}${result ? ` (${result})` : ''}`);
     // Behind `--expect`, kept: a move the script read that this step did not is one it wrote over.

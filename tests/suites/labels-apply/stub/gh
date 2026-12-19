@@ -110,6 +110,15 @@ case "$me $method $endpoint" in
     jq -c '{default_branch: "main", has_discussions: (.discussions != null)}' "$st" ;;
   "gh GET graphql"|"glab GET graphql")
     [ "$(jq -r '.graphql_error // false' "$st")" = true ] && { echo '{"errors":[{"message":"Something went wrong"}],"data":{"repository":{"label":null}}}'; exit 0; }
+    # The change requests linked to an issue: `linked` {"issue 3": [{ref, state}]}, none where unset.
+    if [[ $query == *closedByPullRequestsReferences* || $query == *closingMergeRequests* ]]; then
+      n=${query#*number:}; [[ $query == *iids:* ]] && { n=${query#*iids:[\"}; n=${n%%\"*}; }; n=${n%%)*}
+      jq -c --arg k "issue $n" --arg me "$me" '(.linked[$k] // []) as $l
+        | if $me == "gh" then {data: {repository: {issue: {closedByPullRequestsReferences: {totalCount: ($l | length),
+            nodes: [$l[] | {number: (.ref | split("#")[1] | tonumber), state: (.state | ascii_upcase), repository: {nameWithOwner: (.ref | split("#")[0])}}]}}}}}
+          else {data: {project: {workItems: {nodes: [{widgets: [{}, {closingMergeRequests: {count: ($l | length),
+            nodes: [$l[] | {mergeRequest: {reference: .ref, state: .state}}]}}]}]}}}} end' "$st"; exit 0
+    fi
     # A number looked up: GitHub's issueOrPullRequest, GitLab's iids.
     if [[ $query == *"issueOrPullRequest(number:"* ]]; then
       n=${query#*number:}; n=${n%%)*}

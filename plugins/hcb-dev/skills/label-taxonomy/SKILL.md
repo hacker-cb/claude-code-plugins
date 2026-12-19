@@ -175,7 +175,7 @@ node "$L" snapshot --out "$D/after.json" | jq -e '.read and .complete' >/dev/nul
 
 `stopped` names the step and why: fix the cause on the forge, then run `apply` again over the same
 journal — it skips what is done. A step `uncertain` sent a status that did not read back: the run
-over the journal reads it again and never resends it, and one still short of it is named as unsettled. A plan changed is a new plan: approved again, over a new journal. A step `skipped` — a carrier whose labels moved since the snapshot, an issue
+over the journal reads it again and never resends it, stopping there until it lands or is set by hand. A plan changed is a new plan: approved again, over a new journal. A step `skipped` — a carrier whose labels moved since the snapshot, an issue
 whose labels or status did, or whose status moved back after its row, which keeps its stage label, a
 label something still holds — is named in the report with what it would take; it is not retried on its
 own. `verify` answering `ok` true over a `complete` snapshot is the end of the write; its `kept` names each

@@ -190,13 +190,14 @@ const lacking = (e) => {
   return false;
 };
 // Unsupported only where every error says so: one beside them about anything else is a failed read.
-// The duplicate link is older than the status widget, so a server refusing both has no statuses;
-// refused alone, it is a failed read.
+const unsupportedBy = (errs) => errs.length > 0 && errs.every(lacking);
+// GitLab's duplicate link is older than its status widget, so a server refusing both has no
+// statuses; refused alone, it is a failed read.
 const onDupLink = (e) => Boolean(e && e.extensions && e.extensions.code === 'undefinedField'
   && e.extensions.typeName === 'WorkItem' && e.extensions.fieldName === 'duplicatedToWorkItemUrl');
-const unsupportedBy = (errs) => errs.some(lacking) && errs.every((e) => lacking(e) || onDupLink(e));
-// What a failed read says: the error that is not about statuses, where one is.
-const firstSaid = (errs) => said(errs.find((e) => !lacking(e)) || errs[0]);
+const glUnsupportedBy = (errs) => errs.some(lacking) && errs.every((e) => lacking(e) || onDupLink(e));
+// What a failed read says: the error that is about neither statuses nor that link, where one is.
+const firstSaid = (errs) => said(errs.find((e) => !lacking(e) && !onDupLink(e)) || errs.find((e) => !lacking(e)) || errs[0]);
 
 // --- GitHub
 const ghStatus = (s) => ({
@@ -304,7 +305,7 @@ const GL = {
     const r = gql(query, { path, ...(withIssue ? { iid: opts.number } : {}) });
     if (!r.json) return { why: r.why };
     const errs = errorsOf(r.json);
-    if (unsupportedBy(errs)) return { supported: false, why: 'this server carries no work item statuses' };
+    if (glUnsupportedBy(errs)) return { supported: false, why: 'this server carries no work item statuses' };
     if (errs.length) return { why: firstSaid(errs) };
     const p = r.json.data && r.json.data.project;
     // GitLab answers a project it will not show with `null` and no error.

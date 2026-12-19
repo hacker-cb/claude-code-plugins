@@ -38,6 +38,7 @@ if [ "$2" = graphql ]; then
       case "$(ask '.closing')" in
         missing) echo '{"errors":[{"message":"Field '"'"'closingMergeRequests'"'"' doesn'"'"'t exist on type '"'"'WorkItemWidgetDevelopment'"'"'","extensions":{"code":"undefinedField","typeName":"WorkItemWidgetDevelopment","fieldName":"closingMergeRequests"}}]}' ;;
         other) echo '{"errors":[{"message":"Internal server error"}]}' ;;
+        null) echo '{"data":{"project":null}}' ;;
         *) echo '{"data":{"project":{"workItems":{"nodes":[]}}}}' ;;
       esac; exit 0 ;;
     *"WorkItemWidgetStatus"*)

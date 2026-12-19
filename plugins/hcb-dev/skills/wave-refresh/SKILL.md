@@ -71,9 +71,10 @@ a finding. Whatever the slice, the ground is every epic's and order's:
 - **the issues the forge shows worked on** — status keyed `started` on any open issue of the
   repository, not the slice's alone: `issue-slice`'s wide read with no filter — one not whole leaves
   the capacity unmeasured, not free — none where the forge has no statuses ([`../../references/status-lifecycle.md`](../../references/status-lifecycle.md)).
-  One no live row holds is a **landed slice's** where an open epic's ledgers name it in a batch row with
-  a `landing:` on the epic's feature branch and record none of that branch into the base: till then
-  the epic holds `git diff --name-only <remote>/<base>...<remote>/<feature>` — nothing holds it where that diff does not read.
+  One no live row holds is a **landed slice's** where an open epic's ledgers record its own slice landed on the
+  epic's feature branch — the queue's `landing:` of the batch whose row names it — and none of that branch into the
+  base: till then the epic holds `git diff --name-only --no-renames <base ref>...<feature ref>`, the feature ref
+  refreshed and pinned as the base is — and nothing holds it where that diff does not read.
 
 Every disagreement goes to the user — a request reaching past its zone, a row past `chipped` or
 `launched` and short of `accepted` with no session, `blocked` after it included, a session with no
@@ -107,10 +108,9 @@ fixes the base half alone, and one whose graph the ledger does not link fixes it
 what no delta covers is read over the slice whole instead, and the report says which half was a
 delta and how much of it.
 
-A premise a landing knocked out — an issue whose blocker is now closed, whose
-coordinate moved, whose defect is gone — takes its verdict into the layout by
-`wave-planning.md`, and the tracker edit that releases a held batch is
-`hcb-dev:issue-tracking`'s, on the user's word.
+A premise a landing knocked out — an issue whose blocker is now closed, whose coordinate moved,
+whose defect is gone — takes its verdict into the layout by `wave-planning.md`, and the tracker edit
+that releases a held batch is `hcb-dev:issue-tracking`'s, on the user's word.
 
 ## Ruling the candidates
 

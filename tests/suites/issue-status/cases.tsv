@@ -95,3 +95,4 @@ gh-unordered	--number 5 --set completed	0	"result": "refused"|"wrote": false|NOT
 gh-unordered-back	--number 5 --set planned --back	0	"chosen": "Todo"|"result": "written"|"wrote": true	--back is the one way a key writes over a status it cannot order, as over a move back
 gl-unordered	--number 5 --set started	0	"result": "refused"|"wrote": false|of the category on_hold|NOT:"result": "written"	a GitLab category past the map keeps its own name as its key, and a key does not write over it
 gl-old-server	--number 5	0	"read": true|"supported": false|no work item statuses	a server older than the duplicate link refuses it beside the status widget, and that pair says it has no statuses, not that the read failed
+gl-old-server-other	--number 5	0	"read": false|weight|NOT:duplicatedToWorkItemUrl	an error about another field beside the two an old server refuses is a failed read, and the reason names that error rather than the expected ones
