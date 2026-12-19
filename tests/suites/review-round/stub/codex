@@ -30,7 +30,9 @@
 #                        and on again where a model= flag is passed), CODEX_MCP_DEL=1 one whose
 #                        name holds a DEL (in the configuration), CODEX_MCP_ODD=1 `odd` (a transport of a type no
 #                        Codex has yet, in the configuration) — each enabled unless a -c switches
-#                        it off; CODEX_MCP_STUCK=1 keeps them on whatever is passed
+#                        it off; CODEX_MCP_STUCK=1 keeps them on whatever is passed;
+#                        CODEX_GONE_MODEL=<slug> moves the checkout it runs in away once it
+#                        has answered about that model, so the run that follows cannot start
 #   codex features list  a feature table, with an `apps` row where CODEX_APPS=1
 #   Every call reads its -c flags as Codex does: a key under `features` it has no row for, a
 #                        server entry with neither `command` nor `url` where the configuration
@@ -201,6 +203,9 @@ fi
 if [ "${1:-}" = mcp ] && [ "${2:-}" = list ]; then
   printf '%s\n' "$@" > "$mark.codex-mcp-argv"
   printf '%s' "$cfg" | node -e 'console.log(JSON.stringify(JSON.parse(require("fs").readFileSync(0, "utf8")).servers))'
+  if [ -n "${CODEX_GONE_MODEL:-}" ]; then
+    for a in "$@"; do [ "$a" = "model=\"$CODEX_GONE_MODEL\"" ] && mv "$(pwd -P)" "${TMPDIR:?}/gone-checkout"; done
+  fi
   exit 0
 fi
 [ "${1:-}" = exec ] || { echo "codex stub: '$*' is not a call this stub answers" >&2; exit 64; }

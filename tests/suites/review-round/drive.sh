@@ -29,6 +29,9 @@
 #                          runs beside the checkout the round was opened in
 #   @session <id>          a step: every later step runs in that Claude Code session, `-`
 #                          in none; a case starts in none, whatever session runs the suite
+#   @scratch               a step: the scratch repository is built now, its path kept for
+#                          the masking at the end — for a case whose checkout a stub moves
+#                          away mid-step, where it could no longer be found afterwards
 #   @gone                  a step: the scratch repository is moved away, so the checkout
 #                          the round was opened in no longer stands
 #   @show <name>           a step: prints what a stub kept beside its marker as <name> —
@@ -129,6 +132,10 @@ for ((n = 0; n < count; n++)); do
   fi
   if [ "${words[0]}" = "@session" ]; then
     if [ "${words[1]:-}" = "-" ]; then unset CLAUDE_CODE_SESSION_ID; else export CLAUDE_CODE_SESSION_ID="${words[1]}"; fi
+    continue
+  fi
+  if [ "${words[0]}" = "@scratch" ]; then
+    scratch
     continue
   fi
   if [ "${words[0]}" = "@gone" ]; then
