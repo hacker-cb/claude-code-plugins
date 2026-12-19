@@ -1501,7 +1501,9 @@ function confinement(round, repo) {
   const features = spawnSync('codex', ['features', 'list'], {
     cwd: top, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: CATALOG_MS, killSignal: 'SIGKILL',
   });
-  const apps = features.status === 0 && /^apps\s/m.test(features.stdout || '');
+  // Unread, whether the connector is on stays unknown: the pass does not run.
+  if (features.status !== 0) return { refused: `the codex CLI could not list its features, which say whether the apps connector it would offer can be switched off (${features.error ? features.error.message : `exit ${features.status}`})` };
+  const apps = /^apps\s/m.test(features.stdout || '');
   return {
     roots: kept,
     flags: [
@@ -1544,7 +1546,7 @@ function mcpOffered(rendered) {
   for (const [, body] of blocks) {
     for (const line of body.split('\n')) {
       if (!line.trim() || /^[^\n-][^\n]*tool namespaces:$/.test(line.trim())) continue;
-      const entry = /^- ([^\s:]+):(?: |$)/.exec(line);
+      const entry = /^- ([A-Za-z0-9_.-]+):(?: |$)/.exec(line);
       if (!entry) return `${unread}: ${line.trim().slice(0, 120)}`;
       if (entry[1].startsWith('mcp__')) named.add(entry[1]);
     }
