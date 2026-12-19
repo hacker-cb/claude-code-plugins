@@ -95,9 +95,11 @@ form: you paste every one of them yourself.
   proposed from `references/label-model.md` and approved as a file, every carrier classified in
   batches with the doubtful ones read twice, the exact plan checked and approved, then renames,
   creates, edits, native statuses, relabels and deletions written in that order — each read back,
-  recorded in a journal a later run resumes from — and verified against a fresh read. A family of
+  recorded in a journal a later run resumes from, a status write that did not read back never sent
+  twice — and verified against a fresh read, judged by the snapshot the plan was approved on. A family of
   labels meaning a stage of work moves to the forge's native statuses where it offers them, each
-  issue into the status its label meant through `scripts/issue-status.mjs`. Labelling one issue or one
+  issue into the status its label meant through `scripts/issue-status.mjs` — save one a change
+  request is linked to, whose status is that request's to move. Labelling one issue or one
   change request as it is filed or closed stays `issue-tracking`'s.
 - **`findings-pass`** — `/hcb-dev:findings-pass`
   The pass that rules a run's findings cold and together, once the work is done: every
@@ -328,7 +330,8 @@ the plan stages them.
   base and read every fact through that ref rather than through a working tree,
   measure the ground that is occupied from four sources at once (the rows of
   every epic's waves and of the record's standalone orders, the live registry, the files every open change request touches,
-  the issues the forge shows in progress, each
+  the issues the forge shows in progress — one whose slice landed on its epic's feature branch held
+  by that branch's diff from the base —, each
   list checked against its own count) and read a zone they disagree about the
   safer way, take the delta in both its halves — what landed since the last pin,
   and what the tracker did since the moment that reading read it, links included:
@@ -517,7 +520,8 @@ name stands for.
   sets one by key or by name and says from the issue read back whether it landed. A key picks the
   status the forge singles out in its category, else the one carrying that key's name in the
   forge's own default set, and refuses where neither holds — never by position; it never moves an
-  issue back across the open ones, nor rewrites a close, unless `--back` says so; a name is written
+  issue back across the open ones, nor rewrites a close, nor writes over a status of a category no
+  key orders, unless `--back` says so; a name is written
   as named, and only where the issue and the status still stand as the caller read them when it
   says so (`--expect`, `--as`).
 - [`scripts/epics.mjs`](scripts/epics.mjs) — which epics are open: every issue carrying

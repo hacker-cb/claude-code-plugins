@@ -56,6 +56,16 @@ if [ "$me" = gh ] && [ "$input" = - ] && [ "$endpoint" = graphql ]; then
     if [ "$(jq -r '.status_refuse // false' "$st")" = true ]; then
       put 'del(.status_refuse)'; echo '{"errors":[{"type":"FORBIDDEN","message":"refused"}],"data":{"setIssueStatus":null}}'; exit 0
     fi
+    # `status_crash`: the write is sent and the status script dies before it answers.
+    if [ "$(jq -r '.status_crash // false' "$st")" = true ]; then
+      put --arg k "issue $n" 'del(.status_crash) | .log += ["setIssueStatus sent, no answer: " + $k]'
+      kill -9 "$PPID"; exit 1
+    fi
+    # `status_lost`: the write is sent and its answer lost at a gateway, nothing applied yet.
+    if [ "$(jq -r '.status_lost // false' "$st")" = true ]; then
+      put --arg k "issue $n" 'del(.status_lost) | .log += ["setIssueStatus sent, answer lost: " + $k]'
+      echo "gh: HTTP 502: Bad Gateway (https://forge.example/api/graphql)" >&2; exit 1
+    fi
     put --arg k "issue $n" --arg s "$sid" 'first(.statuses[] | select(.id == $s)) as $t
       | .status[$k] = $t.name | .log += ["setIssueStatus " + $k + " " + $t.name]
       | if $t.state == "closed" and (.no_close | not) then .closed = ((.closed // []) + [$k] | unique) else . end'
@@ -105,6 +115,17 @@ case "$me $method $endpoint" in
     jq -c '{default_branch: "main", has_discussions: (.discussions != null)}' "$st" ;;
   "gh GET graphql"|"glab GET graphql")
     [ "$(jq -r '.graphql_error // false' "$st")" = true ] && { echo '{"errors":[{"message":"Something went wrong"}],"data":{"repository":{"label":null}}}'; exit 0; }
+    # The change requests linked to an issue: `linked` {"issue 3": [{ref, state}]}, none where unset.
+    if [[ $query == *closedByPullRequestsReferences* || $query == *closingMergeRequests* ]]; then
+      # `linked_errors`: the errors that read answers instead, as the server put them.
+      [ "$(jq '.linked_errors != null' "$st")" = true ] && { jq -c '{errors: .linked_errors}' "$st"; exit 0; }
+      n=${query#*number:}; [[ $query == *iids:* ]] && { n=${query#*iids:[\"}; n=${n%%\"*}; }; n=${n%%)*}
+      jq -c --arg k "issue $n" --arg me "$me" '(.linked[$k] // []) as $l
+        | if $me == "gh" then {data: {repository: {issue: {closedByPullRequestsReferences: {totalCount: ($l | length),
+            nodes: [$l[] | {number: (.ref | split("#")[1] | tonumber), state: (.state | ascii_upcase), repository: {nameWithOwner: (.ref | split("#")[0])}}]}}}}}
+          else {data: {project: {workItems: {nodes: [{widgets: [{}, {closingMergeRequests: {count: ($l | length),
+            nodes: [$l[] | {mergeRequest: {reference: .ref, state: .state}}]}}]}]}}}} end' "$st"; exit 0
+    fi
     # A number looked up: GitHub's issueOrPullRequest, GitLab's iids.
     if [[ $query == *"issueOrPullRequest(number:"* ]]; then
       n=${query#*number:}; n=${n%%)*}

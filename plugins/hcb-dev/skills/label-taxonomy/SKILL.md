@@ -142,9 +142,11 @@ node "$L" check-roles --snapshot "$D/snapshot.json" --roles "$D/roles.json" --pl
 
 Each `violations` entry is fixed, or named in the ask as the reason it stands; `bothWays` is read
 for a native type and a label that disagree. A `status` problem on an issue closed, or standing
-further on than its label, drops that row and keeps the label's removal; on one standing in the
-same category under another status, or in one no category orders, the issue goes to the user.
-`closes` lists the open issues a status of a closed category will close, each named in the ask. The ask, per
+further on than its label, drops that row and keeps the label's removal; on one a change request is
+linked to, or whose linked requests are unread, drops the row and the removal both, and the label
+stays in the set; on one standing in the same category under another status, or in one no category
+orders, the issue goes to the user. `closes` lists the open issues a status of a closed category
+will close, each named in the ask, as is each of `notes`. The ask, per
 [`../../references/report-format.md`](../../references/report-format.md): the counts per operation,
 the order they run in (renames, creates, edits, statuses, relabels, deletions), the files that key on a
 changed name and the change to each, the carriers the user settled — and the whole table as a page
@@ -168,11 +170,12 @@ node "$L" apply --snapshot "$D/snapshot.json" --plan "$D/plan.json" --journal "$
   | tee "$D/applied.json" | jq -e '.applied' >/dev/null || exit 0   # stopped: read applied.json
 rm -f "$D/after.json"   # a verify never reads an earlier snapshot
 node "$L" snapshot --out "$D/after.json" | jq -e '.read and .complete' >/dev/null \
-  && node "$L" verify --snapshot "$D/after.json" --plan "$D/plan.json"
+  && node "$L" verify --snapshot "$D/after.json" --approved "$D/snapshot.json" --plan "$D/plan.json"
 ```
 
 `stopped` names the step and why: fix the cause on the forge, then run `apply` again over the same
-journal — it skips what is done. A plan changed is a new plan: approved again, over a new journal. A step `skipped` — a carrier whose labels moved since the snapshot, an issue
+journal — it skips what is done. A step `uncertain` sent a status that did not read back: the run
+over the journal reads it again and never resends it, stopping there until it lands or is set by hand. A plan changed is a new plan: approved again, over a new journal. A step `skipped` — a carrier whose labels moved since the snapshot, an issue
 whose labels or status did, or whose status moved back after its row, which keeps its stage label, a
 label something still holds — is named in the report with what it would take; it is not retried on its
 own. `verify` answering `ok` true over a `complete` snapshot is the end of the write; its `kept` names each

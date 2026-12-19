@@ -20,7 +20,8 @@ off a status.
 
 Every write goes through one script, which reads the issue first, writes nothing where it stands in
 the category asked or further on among the open ones — nor, on an issue already closed, in a closed
-category it does not stand in, so a close is never rewritten — and reads it back. A key names a
+category it does not stand in, so a close is never rewritten, nor over an open issue's status of a
+category no key orders — and reads it back. A key names a
 category, and the script picks the status inside it (`set.chosen`) by the rule
 `forge-behaviour.md` gives, or refuses where nothing singles one out:
 
