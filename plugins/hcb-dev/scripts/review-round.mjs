@@ -1472,22 +1472,77 @@ function confinement(round, repo) {
     if (!kept.some((k) => inside(r, k))) kept.push(r);
   }
   const table = `{${[':minimal', ...kept].map((p) => `${JSON.stringify(p)}="read"`).join(', ')}}`;
-  // An MCP server's tools run outside the sandbox, so every one the user's configuration
-  // starts is switched off for this call, by name: an empty table merges and removes none.
+  // An MCP server's tools run outside the sandbox, so every one Codex would start is switched
+  // off for this call, by name: an empty table merges and removes none.
   const servers = spawnSync('codex', ['mcp', 'list', '--json'], {
     cwd: top, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: CATALOG_MS, killSignal: 'SIGKILL',
   });
-  let names = [];
-  try { names = JSON.parse(servers.stdout || '').map((x) => x.name).filter((n) => typeof n === 'string'); } catch { names = []; }
+  let listed = [];
+  try { listed = JSON.parse(servers.stdout || ''); } catch { listed = []; }
+  if (!Array.isArray(listed)) listed = [];
   const key = (n) => (/^[A-Za-z0-9_-]+$/.test(n) ? n : JSON.stringify(n));
+  // A TOML basic string: JSON's escapes are TOML's, save DEL, which TOML wants escaped.
+  const toml = (s) => JSON.stringify(s).replace(/\u007f/g, '\\u007f');
+  // A server a Codex plugin declares has no entry in the configuration, and a bare `enabled`
+  // would create one with no transport, which Codex refuses whole — so the switch restates the
+  // server's own transport. Its own, never a stand-in: a `command` on a server that has a `url`
+  // is refused too. One already off is left as it is.
+  const off = listed.filter((x) => typeof x?.name === 'string' && x.enabled !== false).flatMap((x) => {
+    const t = x.transport || {};
+    const own = t.type === 'stdio' && typeof t.command === 'string' ? `command=${toml(t.command)}`
+      : t.type === 'streamable_http' && typeof t.url === 'string' ? `url=${toml(t.url)}` : null;
+    return ['-c', `mcp_servers.${key(x.name)}.enabled=false`, ...(own ? ['-c', `mcp_servers.${key(x.name)}.${own}`] : [])];
+  });
+  // The ChatGPT apps connector offers tools no `mcp list` names, run outside the sandbox too.
+  // Its switch only where this CLI knows the feature: Codex refuses a `features` key it lacks.
+  const features = spawnSync('codex', ['features', 'list'], {
+    cwd: top, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: CATALOG_MS, killSignal: 'SIGKILL',
+  });
+  const apps = features.status === 0 && /^apps\s/m.test(features.stdout || '');
   return {
     roots: kept,
     flags: [
       '-c', 'approval_policy="never"', '-c', `default_permissions="${PROFILE}"`,
       '-c', `permissions.${PROFILE}.filesystem=${table}`, '-c', `permissions.${PROFILE}.network.enabled=false`,
-      ...names.flatMap((n) => ['-c', `mcp_servers.${key(n)}.enabled=false`]),
+      ...off,
+      ...(apps ? ['-c', 'features.apps=false'] : []),
     ],
   };
+}
+
+// Whether a prompt input still offers the model an MCP tool — the apps connector's among them,
+// which no server listing names. Read in two places, closed by default like unconfined():
+// - its structure: any object whose `name` starts `mcp__` — a tool or a namespace defined;
+// - its text: every `<tools>…</tools>` block, read whole, of header lines ending
+//   `tool namespaces:` and `- <name>: <what it does>` entries, where Codex lists the tools it
+//   defers. That layout is the Codex CLI's output as 0.179.0 renders it; a line it does not
+//   fit refuses, so a CLI that changes it stops the pass rather than lets it through.
+// Null where nothing is offered and every block was read whole.
+function mcpOffered(rendered) {
+  const named = new Set();
+  const strings = [];
+  const walk = (v) => {
+    if (typeof v === 'string') strings.push(v);
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === 'object') {
+      if (typeof v.name === 'string' && v.name.startsWith('mcp__')) named.add(v.name);
+      Object.values(v).forEach(walk);
+    }
+  };
+  try { walk(JSON.parse(rendered)); } catch { return 'it rendered no prompt input to read its tools from'; }
+  const text = strings.join('\n');
+  const opened = (text.match(/<tools>/g) || []).length;
+  const blocks = [...text.matchAll(/<tools>([\s\S]*?)<\/tools>/g)];
+  if (blocks.length !== opened) return 'it lists the tools it offers in a form this check cannot read whole';
+  for (const [, body] of blocks) {
+    for (const line of body.split('\n')) {
+      if (!line.trim() || /^[^\n-][^\n]*tool namespaces:$/.test(line.trim())) continue;
+      const entry = /^- ([^\s:]+):(?: |$)/.exec(line);
+      if (!entry) return `it lists the tools it offers in a form this check cannot read whole: ${line.trim().slice(0, 120)}`;
+      if (entry[1].startsWith('mcp__')) named.add(entry[1]);
+    }
+  }
+  return named.size ? `it would offer the model the MCP tool(s) ${[...named].join(', ')}, which run outside the sandbox` : null;
 }
 
 // Whether Codex will run the pass inside that profile, asked of Codex itself before any
@@ -1691,6 +1746,7 @@ async function codex() {
           if (on.length) loose = `it would start the MCP server(s) ${on.join(', ')}, whose tools run outside the sandbox`;
         }
       }
+      if (!loose) loose = mcpOffered(pre.stdout || '');
       if (loose) lose(`the codex CLI did not confirm the pass is confined to the tree — ${loose}; no pass runs unconfined`, { model, effort });
     };
 
