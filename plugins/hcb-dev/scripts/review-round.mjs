@@ -1513,32 +1513,35 @@ function confinement(round, repo) {
 // Whether a prompt input still offers the model an MCP tool — the apps connector's among them,
 // which no server listing names. Read in two places, closed by default like unconfined():
 // - its structure: any object whose `name` starts `mcp__` — a tool or a namespace defined;
-// - its text: every `<tools>…</tools>` block, read whole, of header lines ending
-//   `tool namespaces:` and `- <name>: <what it does>` entries, where Codex lists the tools it
-//   defers. That layout is the Codex CLI's output as 0.179.0 renders it; a line it does not
-//   fit refuses, so a CLI that changes it stops the pass rather than lets it through.
-// Null where nothing is offered and every block was read whole.
+// - the text of its developer messages: every `<tools>…</tools>` block, read whole, of header
+//   lines ending `tool namespaces:` and `- <name>: <what it does>` entries, where Codex lists
+//   the tools it defers. A user message is not read — a repository's AGENTS.md lands there.
+// That layout is the Codex CLI's output as 0.179.0 renders it, and it always carries one such
+// block; a line or a tag it does not fit, or no block at all, refuses, so a CLI that changes the
+// layout stops the pass rather than lets it through. Null where nothing is offered.
 function mcpOffered(rendered) {
   const named = new Set();
   const strings = [];
-  const walk = (v) => {
-    if (typeof v === 'string') strings.push(v);
-    else if (Array.isArray(v)) v.forEach(walk);
+  const walk = (v, own) => {
+    if (typeof v === 'string') { if (own) strings.push(v); }
+    else if (Array.isArray(v)) v.forEach((x) => walk(x, own));
     else if (v && typeof v === 'object') {
       if (typeof v.name === 'string' && v.name.startsWith('mcp__')) named.add(v.name);
-      Object.values(v).forEach(walk);
+      const mine = own || v.role === 'developer';
+      Object.values(v).forEach((x) => walk(x, mine));
     }
   };
-  try { walk(JSON.parse(rendered)); } catch { return 'it rendered no prompt input to read its tools from'; }
+  try { walk(JSON.parse(rendered), false); } catch { return 'it rendered no prompt input to read its tools from'; }
   const text = strings.join('\n');
-  const opened = (text.match(/<tools>/g) || []).length;
+  const opened = [...text.matchAll(/<tools\b[^>]*>/g)].map((m) => m[0]);
   const blocks = [...text.matchAll(/<tools>([\s\S]*?)<\/tools>/g)];
-  if (blocks.length !== opened) return 'it lists the tools it offers in a form this check cannot read whole';
+  const unread = 'it lists the tools it offers in a form this check cannot read whole';
+  if (!blocks.length || blocks.length !== opened.length || opened.some((o) => o !== '<tools>')) return unread;
   for (const [, body] of blocks) {
     for (const line of body.split('\n')) {
       if (!line.trim() || /^[^\n-][^\n]*tool namespaces:$/.test(line.trim())) continue;
       const entry = /^- ([^\s:]+):(?: |$)/.exec(line);
-      if (!entry) return `it lists the tools it offers in a form this check cannot read whole: ${line.trim().slice(0, 120)}`;
+      if (!entry) return `${unread}: ${line.trim().slice(0, 120)}`;
       if (entry[1].startsWith('mcp__')) named.add(entry[1]);
     }
   }
@@ -1820,7 +1823,8 @@ async function codex() {
       if (held && held.pid !== process.pid) answer({ read: true, task, source, running: true, pid: held.pid });
       writeJson(lock, { pid: process.pid, until: new Date(Date.now() + timeout + TERM_GRACE_MS + LOCK_GRACE_MS).toISOString() });
       // What the pass ran with, beside its log: the profile to read, the call to repeat.
-      writeJson(path.join(round.dir, 'codex.argv'), ['codex', ...args]);
+      // A server's url may carry its credentials: the round keeps the call without them.
+      writeJson(path.join(round.dir, 'codex.argv'), ['codex', ...args.map((a) => a.replace(/^(mcp_servers\.(?:"(?:[^"\\]|\\.)*"|[A-Za-z0-9_-]+)\.url=).*$/s, '$1"<withheld>"'))]);
       const fd = openSync(log, flag);
       let r;
       try {

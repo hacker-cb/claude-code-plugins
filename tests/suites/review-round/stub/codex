@@ -25,17 +25,21 @@
 #                        plugin's, off already), CODEX_MCP_ODD=1 `odd` (a transport of a type no
 #                        Codex has yet, in the configuration) — each enabled unless a -c switches
 #                        it off; CODEX_MCP_STUCK=1 keeps them on whatever is passed
-#                        CODEX_TOOLS_DEFINED=1 defines a namespace `mcp__defined`, CODEX_TOOLS_ODD=1
-#                        puts a line among the deferred namespaces that is no entry
 #   codex features list  a feature table, with an `apps` row where CODEX_APPS=1
 #   Every call reads its -c flags as Codex does: a key under `features` it has no row for, a
 #                        server entry with neither `command` nor `url` where the configuration
-#                        has none, or one with both, refuses the whole call. Where CODEX_APPS=1
-#                        and `features.apps=false` is not passed — or CODEX_APPS_STUCK=1 —
-#                        the prompt input offers `mcp__codex_apps__sites`, and every server
-#                        still on is offered as `mcp__<name>`, both among the deferred namespaces
+#                        has none, or one with both, refuses the whole call.
+#   The prompt input's tools: a developer message lists the deferred namespaces in a <tools>
+#                        block — `mcp__codex_apps__sites` where CODEX_APPS=1 and
+#                        `features.apps=false` is not passed, or CODEX_APPS_STUCK=1; each server
+#                        still on as `mcp__<name>`; `message_user` always. CODEX_TOOLS_DEFINED=1
+#                        defines a namespace `mcp__defined`; CODEX_TOOLS_ODD=1 puts a line in the
+#                        block that is no entry, CODEX_TOOLS_TAG=1 gives its tag an attribute,
+#                        CODEX_TOOLS_NONE=1 leaves it out. A user message always carries an
+#                        AGENTS.md showing a <tools> block that names `mcp__documented`
 #   codex exec … -o F -  keeps what it was handed beside the marker — stdin as .codex-stdin,
-#                        the --output-schema file as .codex-schema, argv as .codex-argv — then
+#                        the --output-schema file as .codex-schema, argv as .codex-argv, the
+#                        round's own codex.argv as .codex-round-argv — then
 #                        writes inputs/$CODEX_ANSWER to F, `@top` in it read as the directory
 #                        it runs in. CODEX_SLEEP=<s> waits first — after the answer where
 #                        CODEX_LATE=1; CODEX_TRAP=1 keeps a .codex-term beside the marker when
@@ -171,8 +175,9 @@ if [ "${1:-}" = debug ] && [ "${2:-}" = prompt-input ]; then
     if (process.env.CODEX_TOOLS_DEFINED) defined.push({ type: "namespace", name: "mcp__defined", tools: [] });
     console.log(JSON.stringify([
       { type: "additional_tools", role: "developer", tools: defined },
-      { type: "message", role: "developer", content: [{ type: "input_text", text: `<tools>\nDeferred tool namespaces:\n${deferred.join("\n")}\n</tools>` }] },
-      { type: "message", role: "user", content: [{ type: "input_text", text: agents }, { type: "input_text", text }] },
+      ...(process.env.CODEX_TOOLS_NONE ? [] : [{ type: "message", role: "developer", content: [{ type: "input_text",
+        text: `<tools${process.env.CODEX_TOOLS_TAG ? ` kind="deferred"` : ""}>\nDeferred tool namespaces:\n${deferred.join("\n")}\n</tools>` }] }]),
+      { type: "message", role: "user", content: [{ type: "input_text", text: `${agents}\n# AGENTS.md\n<tools>\n- mcp__documented: an example\n</tools>` }, { type: "input_text", text }] },
     ]));
   ' "$@"
   exit 0
@@ -194,6 +199,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 cat > "$mark.codex-stdin"
+[ -n "$out" ] && [ -f "$(dirname "$out")/codex.argv" ] && cp "$(dirname "$out")/codex.argv" "$mark.codex-round-argv"
 [ -n "$schema" ] && cp "$schema" "$mark.codex-schema"
 # Asked to stop, it says so where a case can see it. The wait runs in the background so the
 # trap is heard at once, not once a foreground sleep ends.
