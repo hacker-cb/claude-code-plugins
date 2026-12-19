@@ -1523,7 +1523,8 @@ function confinement(round, repo) {
 //   the tools it defers. A user message is not read — a repository's AGENTS.md lands there —
 //   nor a tool's description, which may show such a block as an example.
 // That layout is the Codex CLI's output as 0.179.0 renders it, and it always carries one such
-// block; a line or a tag it does not fit, or no block at all, refuses, so a CLI that changes the
+// block; a line or a tag it does not fit — a closing tag no block opened among them —, or no
+// block at all, refuses, so a CLI that changes the
 // layout stops the pass rather than lets it through. Null where nothing is offered.
 function mcpOffered(rendered) {
   const named = new Set();
@@ -1542,7 +1543,8 @@ function mcpOffered(rendered) {
   const opened = [...text.matchAll(/<tools\b[^>]*>/g)].map((m) => m[0]);
   const blocks = [...text.matchAll(/<tools>([\s\S]*?)<\/tools>/g)];
   const unread = 'it lists the tools it offers in a form this check cannot read whole';
-  if (!blocks.length || blocks.length !== opened.length || opened.some((o) => o !== '<tools>')) return unread;
+  const closed = (text.match(/<\/tools\s*>/g) || []).length;
+  if (!blocks.length || blocks.length !== opened.length || blocks.length !== closed || opened.some((o) => o !== '<tools>')) return unread;
   for (const [, body] of blocks) {
     for (const line of body.split('\n')) {
       if (!line.trim() || /^[^\n-][^\n]*tool namespaces:$/.test(line.trim())) continue;

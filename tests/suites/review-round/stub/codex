@@ -39,6 +39,7 @@
 #                        still on as `mcp__<name>`; `message_user` always. CODEX_TOOLS_DEFINED=1
 #                        defines a namespace `mcp__defined`; CODEX_TOOLS_ODD=1 puts a line in the
 #                        block that is no entry, CODEX_TOOLS_TAG=1 gives its tag an attribute,
+#                        CODEX_TOOLS_STRAY=1 lists an MCP entry past it, closed by a tag of its own,
 #                        CODEX_TOOLS_NONE=1 leaves it out. A user message always carries an
 #                        AGENTS.md showing a <tools> block that names `mcp__documented`, and the
 #                        description of a defined tool shows one naming `mcp__ologs__get_profile`
@@ -187,7 +188,7 @@ if [ "${1:-}" = debug ] && [ "${2:-}" = prompt-input ]; then
     console.log(JSON.stringify([
       { type: "additional_tools", role: "developer", tools: defined },
       ...(process.env.CODEX_TOOLS_NONE ? [] : [{ type: "message", role: "developer", content: [{ type: "input_text",
-        text: `<tools${process.env.CODEX_TOOLS_TAG ? ` kind="deferred"` : ""}>\nDeferred tool namespaces:\n${deferred.join("\n")}\n</tools>` }] }]),
+        text: `<tools${process.env.CODEX_TOOLS_TAG ? ` kind="deferred"` : ""}>\nDeferred tool namespaces:\n${deferred.join("\n")}\n</tools>${process.env.CODEX_TOOLS_STRAY ? "\n- mcp__stray: listed past the block\n</tools>" : ""}` }] }]),
       { type: "message", role: "user", content: [{ type: "input_text", text: `${agents}\n# AGENTS.md\n<tools>\n- mcp__documented: an example\n</tools>` }, { type: "input_text", text }] },
     ]));
   ' "$@"
