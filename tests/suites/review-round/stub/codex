@@ -9,7 +9,9 @@
 #                        keeps its argv beside the marker as .codex-preflight-argv, then
 #                        renders the filesystem policy of the permission profile its -c
 #                        flags define, with the helper entry Codex adds under its home;
-#                        CODEX_OPEN=1 adds a read of :root, as another config layer could;
+#                        CODEX_OPEN=1 adds a read of :root, as another config layer could,
+#                        CODEX_OPEN_MODEL=<slug> only when asked about that model, as a layer
+#                        keyed on it could;
 #                        CODEX_NOPROMPT=1 refuses the subcommand, as a CLI too old for it;
 #                        CODEX_DENY=1 adds a deny of ~/.ssh; CODEX_ESCALATABLE=1 renders every
 #                        entry with escalatable="false"; CODEX_ODD=1 gives one a scope="root";
@@ -164,7 +166,8 @@ if [ "${1:-}" = debug ] && [ "${2:-}" = prompt-input ]; then
     const args = process.argv.slice(1);
     const table = args.find((a) => /^permissions\.[A-Za-z0-9_-]+\.filesystem=/.test(a)) || "";
     const entries = [...table.matchAll(/("(?:[^"\\]|\\.)*")="(\w+)"/g)].map((m) => [JSON.parse(m[1]), m[2]]);
-    if (process.env.CODEX_OPEN) entries.push([":root", "read"]);
+    const keyed = process.env.CODEX_OPEN_MODEL && args.includes(`model=${JSON.stringify(process.env.CODEX_OPEN_MODEL)}`);
+    if (process.env.CODEX_OPEN || keyed) entries.push([":root", "read"]);
     entries.push([`${process.env.CODEX_HOME || `${process.env.HOME}/.codex`}/tmp/arg0/codex-arg0stub`, "read"]);
     const esc = (v) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     if (process.env.CODEX_DENY) entries.push([`${process.env.HOME}/.ssh`, "deny"]);

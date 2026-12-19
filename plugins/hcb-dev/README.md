@@ -154,7 +154,8 @@ form: you paste every one of them yourself.
   One review round over a range and at a rung the caller fixes (`medium` or
   `high`), its one source a read-only pass of the Codex CLI, sandboxed to the tree and
   the directories the caller names, with every MCP server — a Codex plugin's included — and
-  the apps connector switched off, at the level the rung sets, every Critical and Important candidate then checked by the plugin's verifier —
+  the apps connector switched off, at the level the rung sets — run once more on the next model where
+  the first gave no answer, the task's status naming both whatever ends the pass —, every Critical and Important candidate then checked by the plugin's verifier —
   a known range in, verified findings and a coverage record back. Review-only. The round's shape is
   [`references/review-pipeline.md`](references/review-pipeline.md).
 - **`claude-review`** — `/hcb-dev:claude-review`

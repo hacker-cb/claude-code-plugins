@@ -104,7 +104,7 @@ narrowing where there is one; never launch it.
 | it returned without handing in | one reminder; still nothing — `partial` |
 | a model's limit | launched again on another model, named in the status; failing again — `unavailable` |
 | the account's limit | `unavailable`, the notice in the status |
-| Codex answered nothing | where its watchdog has time left, the pass runs once more on the next model the catalog lists, both named in the status; still nothing, or not in time — `unavailable`, the log's last lines or the watchdog in the status; a pass Codex did not confirm its sandbox holds to the tree is never run — `unavailable`, what the CLI showed in the status |
+| Codex answered nothing | where its watchdog has time left, the pass runs once more on the next model the catalog lists, both named in the status whatever ends it — the second's sandbox refused among them; still nothing, or not in time — `unavailable`, the log's last lines or the watchdog in the status; a pass Codex did not confirm its sandbox holds to the tree is never run — `unavailable`, what the CLI showed in the status |
 | a verifier stopped by a model's limit | launched again on another model; failing again, its group reads `not measured — failed` |
 | it was never launched, or never returned | `partial` for its source, the task named — `unavailable` where no task of that source answered |
 | no agents at all | `depth` for the finders' source |
