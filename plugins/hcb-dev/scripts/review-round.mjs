@@ -1716,12 +1716,12 @@ async function codex() {
     try { if (readJson(lock).pid === process.pid) rmSync(lock, { force: true }); } catch { /* gone already */ }
   });
   stampStart(round, task);
-  // What became of the first run, once the pass runs again on another model: whatever
-  // loses the pass from then on says it first, so the status names both models.
-  let earlier = null;
+  // Once the pass runs again: what became of the first run, and the model it runs on now.
+  // Whatever loses the pass from then on says both, so the status names both models.
+  let rerun = null;
   // A loss the round records, never a crash: the conductor reads the store, not this answer.
   const lose = (reason, extra = {}) => {
-    const why = earlier ? `${earlier} — ${reason}` : reason;
+    const why = rerun ? `${rerun.gave} — ${rerun.on ? `on ${rerun.on}: ` : ''}${reason}` : reason;
     claimJson(path.join(round.dir, 'sources', `${task}.status.json`), {
       task, source, state: 'unavailable', candidates: 0, rejected: 0, notes: [why], ...extra, at: new Date().toISOString(),
     });
@@ -1741,8 +1741,9 @@ async function codex() {
     const box = confinement(round, repo);
     if (box.refused) lose(`the pass was not run: ${box.refused}`);
     // Asked with the flags of the very run it vouches for — its model and level among them,
-    // a configuration layer may key on either — right before that run.
-    const confirm = (model, effort, rerun) => {
+    // a configuration layer may key on either — right before that run. What it answers is
+    // why the run may not start, or nothing.
+    const confirm = (model, effort) => {
       const flags = [...box.flags, '-c', `model=${JSON.stringify(model)}`, '-c', `model_reasoning_effort=${effort}`];
       const ask = (args) => spawnSync('codex', [...args, ...flags], {
         cwd: repo.top, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: CATALOG_MS, killSignal: 'SIGKILL',
@@ -1762,8 +1763,7 @@ async function codex() {
         }
       }
       if (!loose) loose = mcpOffered(pre.stdout || '');
-      const refused = `the codex CLI did not confirm the pass is confined to the tree — ${loose}; no pass runs unconfined`;
-      if (loose) lose(rerun ? `the pass was not run again on ${model}: ${refused}` : refused, { model, effort });
+      return loose ? `the codex CLI did not confirm the pass is confined to the tree — ${loose}; no pass runs unconfined` : null;
     };
 
     // A caller who named the model and the level has said what to run; the catalog is
@@ -1819,11 +1819,14 @@ async function codex() {
       // A share of the model's window where the catalog gives one, at four bytes a token.
       const inline = Number.isInteger(found?.context_window) ? found.context_window * 4 * INLINE_SHARE : INLINE_KB * 1024;
       const prompt = codexPrompt(round, angleOf(c, task), planned.limit, rules, inline);
-      confirm(model, effort, flag === 'a');
+      const refused = confirm(model, effort);
+      if (refused && flag !== 'a') lose(refused, { model, effort });
       // What the watchdog allows is read once the checks are done: they spend from it too.
-      const timeout = budget();
-      if (timeout < (flag === 'a' ? RERUN_MIN_MS : 1)) {
-        return { model, effort, value: null, timedOut: false, span: '0 s', how: 'not run', said: 'the sandbox checks left no time to review in' };
+      const timeout = refused ? 0 : budget();
+      if (refused || timeout < (flag === 'a' ? RERUN_MIN_MS : 1)) {
+        return {
+          model, effort, value: null, ran: false, timedOut: false, span: '0 s', how: 'not run', said: refused ?? 'the sandbox checks left no time to review in',
+        };
       }
       const args = ['exec', '--ephemeral', '--ignore-rules', '-C', repo.top, '-m', model, ...box.flags,
         '-c', `model_reasoning_effort=${effort}`, '--output-schema', schema, '-o', out, '-'];
@@ -1837,6 +1840,8 @@ async function codex() {
       writeJson(lock, { pid: process.pid, until: new Date(Date.now() + timeout + TERM_GRACE_MS + LOCK_GRACE_MS).toISOString() });
       // What the pass ran with, beside its log: the profile to read, the call to repeat.
       writeJson(path.join(round.dir, 'codex.argv'), ['codex', ...args]);
+      // A run again appends to the log: its last lines are read from where it began.
+      const from = flag === 'a' && existsSync(log) ? statSync(log).size : 0;
       const fd = openSync(log, flag);
       let r;
       try {
@@ -1854,13 +1859,13 @@ async function codex() {
       let said;
       try {
         const size = fstatSync(at).size;
-        const buf = Buffer.alloc(Math.min(size, 64 * 1024));
+        const buf = Buffer.alloc(Math.max(0, Math.min(size - from, 64 * 1024)));
         readSync(at, buf, 0, buf.length, size - buf.length);
         said = tail(buf.toString('utf8'), 5);
       } finally {
         closeSync(at);
       }
-      return { model, effort, value, timedOut: r.timedOut, span, how, said };
+      return { model, effort, value, ran: true, timedOut: r.timedOut, span, how, said };
     };
     let run = await attempt(first, entry, levelOn(ladder), () => ms, 'w');
     const notes = [];
@@ -1868,24 +1873,27 @@ async function codex() {
     // It runs once more, in what is left, on the next model the catalog lists that offers
     // the level the round was opened with; an answer from that one is the pass's answer.
     if (!run.value && deadline - Date.now() >= RERUN_MIN_MS) {
-      earlier = `codex gave no answer on ${first} (${run.how}): ${run.said}`;
+      const gave = `codex gave no answer on ${first} (${run.how}): ${run.said}`;
+      rerun = { gave, on: null };
       if (!models && !unreadable) readCatalog();
       const next = listed().find((m) => m.slug !== first && ladderOf(m).length && (!asked.effort || ladderOf(m).includes(asked.effort)));
       const left = deadline - Date.now();
       if (next && left >= RERUN_MIN_MS) {
+        rerun.on = next.slug;
         const again = await attempt(next.slug, next, levelOn(ladderOf(next)), () => deadline - Date.now(), 'a');
+        // A second run that never started leaves the first the one the pass ran on.
+        if (!again.ran) lose(`not run: ${again.said}`, { model: first, effort: run.effort });
         if (!again.value) {
-          const then = again.timedOut ? `: no answer within ${again.span} — the watchdog ended it` : ` (${again.how}): ${again.said}`;
-          lose(`nor on ${next.slug}${then}`, { model: again.model, effort: again.effort });
+          const then = again.timedOut ? `: none within ${again.span} — the watchdog ended it` : ` (${again.how}): ${again.said}`;
+          lose(`no answer either${then}`, { model: again.model, effort: again.effort });
         }
-        notes.push(`run-warning: ${first} gave no answer (${run.how}): ${run.said} — the pass ran again on ${next.slug}`);
-        earlier = `${earlier} — the pass ran again on ${next.slug}`;
+        notes.push(`run-warning: ${gave} — the pass ran again on ${next.slug}`);
         run = again;
       } else if (unreadable) {
         lose(`and no model to run it again on: ${unreadable}`, { model: first, effort: run.effort });
       } else {
         // No second run: the losses below are the first run's own, said once.
-        earlier = null;
+        rerun = null;
       }
     }
     const { model, effort, value } = run;
