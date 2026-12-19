@@ -18,7 +18,8 @@
 #                        CODEX_UNRESTRICTED=1 renders the policy self-closed as unrestricted,
 #                        beside a restricted block a repository's AGENTS.md could carry;
 #                        CODEX_STEAL=1 hands every round's codex.lock to pid 1, as a second
-#                        call taking it over would; CODEX_PRE_SLEEP_MODEL=<slug> takes 3 s
+#                        call taking it over would; CODEX_PRE_SLEEP_MODEL=<slug> takes 3 s —
+#                        CODEX_PRE_SLEEP_S=<s> instead —
 #                        when asked about that model
 #   codex mcp list --json -c …
 #                        lists no server; CODEX_MCP=1 lists `fs` (stdio, in the configuration),
@@ -156,7 +157,7 @@ if [ "${1:-}" = debug ] && [ "${2:-}" = prompt-input ]; then
     done
   fi
   if [ -n "${CODEX_PRE_SLEEP_MODEL:-}" ]; then
-    for a in "$@"; do [ "$a" = "model=\"$CODEX_PRE_SLEEP_MODEL\"" ] && sleep 3; done
+    for a in "$@"; do [ "$a" = "model=\"$CODEX_PRE_SLEEP_MODEL\"" ] && sleep "${CODEX_PRE_SLEEP_S:-3}"; done
   fi
   if [ -n "${CODEX_NOPROMPT:-}" ]; then
     echo "error: unrecognized subcommand 'prompt-input'" >&2
