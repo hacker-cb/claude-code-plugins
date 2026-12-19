@@ -20,9 +20,11 @@
 #                        when asked about that model
 #   codex mcp list --json -c …
 #                        lists no server; CODEX_MCP=1 lists `fs` (stdio, in the configuration),
-#                        CODEX_MCP_HTTP=1 `web` (streamable HTTP, in the configuration),
-#                        CODEX_MCP_PLUGIN=1 `cua_repl` (stdio, a plugin's) and `codex_app` (a
-#                        plugin's, off already), CODEX_MCP_ODD=1 `odd` (a transport of a type no
+#                        CODEX_MCP_HTTP=1 `web` (streamable HTTP, in the configuration, its url
+#                        carrying a token), CODEX_MCP_PLUGIN=1 `cua_repl` (stdio, a plugin's),
+#                        `codex_app` (a plugin's, off already) and `remote` (streamable HTTP, a
+#                        plugin's), CODEX_MCP_LAYER=1 `layered` (in the configuration, off there
+#                        and on again where a model= flag is passed), CODEX_MCP_ODD=1 `odd` (a transport of a type no
 #                        Codex has yet, in the configuration) — each enabled unless a -c switches
 #                        it off; CODEX_MCP_STUCK=1 keeps them on whatever is passed
 #   codex features list  a feature table, with an `apps` row where CODEX_APPS=1
@@ -36,7 +38,8 @@
 #                        defines a namespace `mcp__defined`; CODEX_TOOLS_ODD=1 puts a line in the
 #                        block that is no entry, CODEX_TOOLS_TAG=1 gives its tag an attribute,
 #                        CODEX_TOOLS_NONE=1 leaves it out. A user message always carries an
-#                        AGENTS.md showing a <tools> block that names `mcp__documented`
+#                        AGENTS.md showing a <tools> block that names `mcp__documented`, and the
+#                        description of a defined tool shows one naming `mcp__ologs__get_profile`
 #   codex exec … -o F -  keeps what it was handed beside the marker — stdin as .codex-stdin,
 #                        the --output-schema file as .codex-schema, argv as .codex-argv, the
 #                        round's own codex.argv as .codex-round-argv — then
@@ -61,12 +64,15 @@ config() {
     const E = process.env;
     const configured = {};
     if (E.CODEX_MCP) configured.fs = { command: "fs-server" };
-    if (E.CODEX_MCP_HTTP) configured.web = { url: "http://127.0.0.1:9/mcp" };
+    if (E.CODEX_MCP_HTTP) configured.web = { url: "https://mcp.example/mcp?token=s3cret" };
+    // Off in the configuration, on again in a layer keyed on the pass's model.
+    if (E.CODEX_MCP_LAYER) configured.layered = { command: "layered-server", enabled: flags.some((f) => f.startsWith("model=")) };
     if (E.CODEX_MCP_ODD) configured.odd = { socket: "/tmp/odd.sock" };
     const plugin = {};
     if (E.CODEX_MCP_PLUGIN) {
       plugin.cua_repl = { command: "/opt/cua\u007f/node_repl", enabled: true };
       plugin.codex_app = { command: "/opt/app-tools/launch", enabled: false };
+      plugin.remote = { url: "https://plugin.example/mcp?key=pl4gin", enabled: true };
     }
     const over = {}; const known = new Set(["plugins", ...(E.CODEX_APPS ? ["apps"] : [])]);
     let apps = !!E.CODEX_APPS;
@@ -171,7 +177,7 @@ if [ "${1:-}" = debug ] && [ "${2:-}" = prompt-input ]; then
       "- message_user: Ask the user questions.",
     ];
     const defined = [{ type: "namespace", name: "functions", tools: [{ type: "custom", name: "exec",
-      description: "Nested tools are exposed as identifiers, for example `await tools.mcp__ologs__get_profile(...)`.\n- mcp__ologs__get_profile: an example, not a tool." }] }];
+      description: "Nested tools are exposed as identifiers, for example `await tools.mcp__ologs__get_profile(...)`.\n<tools>\n- mcp__ologs__get_profile: an example, not a tool.\n</tools>" }] }];
     if (process.env.CODEX_TOOLS_DEFINED) defined.push({ type: "namespace", name: "mcp__defined", tools: [] });
     console.log(JSON.stringify([
       { type: "additional_tools", role: "developer", tools: defined },

@@ -127,8 +127,9 @@ const WAIT_CAP_S = 540; // under the Bash tool's 10-minute ceiling, so one windo
 // prompt — a share of the model's window, or a fixed budget where the catalog gives none.
 const CATALOG_MS = 60_000;
 // The CLI calls a pass may make before its first run, each bounded by CATALOG_MS: the MCP
-// servers to switch off, the catalog, and the sandbox's two checks for each of two runs.
-const PRE_RUN_CALLS = 6;
+// servers to switch off, the features that tell whether the apps connector has a switch, the
+// catalog, and the sandbox's two checks for each of two runs.
+const PRE_RUN_CALLS = 7;
 const TERM_GRACE_MS = 10_000;
 const LOCK_GRACE_MS = 60_000;
 const INLINE_SHARE = 0.25;
@@ -1471,7 +1472,9 @@ function confinement(round, repo) {
   for (const r of [...new Set(roots.filter((r) => r && !tooWide(r)))].sort((a, b) => a.length - b.length)) {
     if (!kept.some((k) => inside(r, k))) kept.push(r);
   }
-  const table = `{${[':minimal', ...kept].map((p) => `${JSON.stringify(p)}="read"`).join(', ')}}`;
+  // A TOML basic string: JSON's escapes are TOML's, save DEL, which TOML wants escaped.
+  const toml = (s) => JSON.stringify(s).replace(/\u007f/g, '\\u007f');
+  const table = `{${[':minimal', ...kept].map((p) => `${toml(p)}="read"`).join(', ')}}`;
   // An MCP server's tools run outside the sandbox, so every one Codex would start is switched
   // off for this call, by name: an empty table merges and removes none.
   const servers = spawnSync('codex', ['mcp', 'list', '--json'], {
@@ -1480,17 +1483,17 @@ function confinement(round, repo) {
   let listed = [];
   try { listed = JSON.parse(servers.stdout || ''); } catch { listed = []; }
   if (!Array.isArray(listed)) listed = [];
-  const key = (n) => (/^[A-Za-z0-9_-]+$/.test(n) ? n : JSON.stringify(n));
-  // A TOML basic string: JSON's escapes are TOML's, save DEL, which TOML wants escaped.
-  const toml = (s) => JSON.stringify(s).replace(/\u007f/g, '\\u007f');
+  const key = (n) => (/^[A-Za-z0-9_-]+$/.test(n) ? n : toml(n));
   // A server a Codex plugin declares has no entry in the configuration, and a bare `enabled`
-  // would create one with no transport, which Codex refuses whole — so the switch restates the
-  // server's own transport. Its own, never a stand-in: a `command` on a server that has a `url`
-  // is refused too. One already off is left as it is.
-  const off = listed.filter((x) => typeof x?.name === 'string' && x.enabled !== false).flatMap((x) => {
+  // would create one with no transport, which Codex refuses whole — so the switch gives it a
+  // transport of the type it has: a `command` on a server that has a `url` is refused too. A
+  // stdio server keeps its own command; an HTTP one gets an address never dialled, as its own
+  // may carry credentials. Every server listed takes the switch, one shown off already too:
+  // a layer keyed on the pass's model or level could turn it back on.
+  const off = listed.filter((x) => typeof x?.name === 'string').flatMap((x) => {
     const t = x.transport || {};
     const own = t.type === 'stdio' && typeof t.command === 'string' ? `command=${toml(t.command)}`
-      : t.type === 'streamable_http' && typeof t.url === 'string' ? `url=${toml(t.url)}` : null;
+      : t.type === 'streamable_http' ? 'url="http://127.0.0.1:9/"' : null;
     return ['-c', `mcp_servers.${key(x.name)}.enabled=false`, ...(own ? ['-c', `mcp_servers.${key(x.name)}.${own}`] : [])];
   });
   // The ChatGPT apps connector offers tools no `mcp list` names, run outside the sandbox too.
@@ -1515,7 +1518,8 @@ function confinement(round, repo) {
 // - its structure: any object whose `name` starts `mcp__` — a tool or a namespace defined;
 // - the text of its developer messages: every `<tools>…</tools>` block, read whole, of header
 //   lines ending `tool namespaces:` and `- <name>: <what it does>` entries, where Codex lists
-//   the tools it defers. A user message is not read — a repository's AGENTS.md lands there.
+//   the tools it defers. A user message is not read — a repository's AGENTS.md lands there —
+//   nor a tool's description, which may show such a block as an example.
 // That layout is the Codex CLI's output as 0.179.0 renders it, and it always carries one such
 // block; a line or a tag it does not fit, or no block at all, refuses, so a CLI that changes the
 // layout stops the pass rather than lets it through. Null where nothing is offered.
@@ -1527,7 +1531,7 @@ function mcpOffered(rendered) {
     else if (Array.isArray(v)) v.forEach((x) => walk(x, own));
     else if (v && typeof v === 'object') {
       if (typeof v.name === 'string' && v.name.startsWith('mcp__')) named.add(v.name);
-      const mine = own || v.role === 'developer';
+      const mine = own || (v.type === 'message' && v.role === 'developer');
       Object.values(v).forEach((x) => walk(x, mine));
     }
   };
@@ -1823,8 +1827,7 @@ async function codex() {
       if (held && held.pid !== process.pid) answer({ read: true, task, source, running: true, pid: held.pid });
       writeJson(lock, { pid: process.pid, until: new Date(Date.now() + timeout + TERM_GRACE_MS + LOCK_GRACE_MS).toISOString() });
       // What the pass ran with, beside its log: the profile to read, the call to repeat.
-      // A server's url may carry its credentials: the round keeps the call without them.
-      writeJson(path.join(round.dir, 'codex.argv'), ['codex', ...args.map((a) => a.replace(/^(mcp_servers\.(?:"(?:[^"\\]|\\.)*"|[A-Za-z0-9_-]+)\.url=).*$/s, '$1"<withheld>"'))]);
+      writeJson(path.join(round.dir, 'codex.argv'), ['codex', ...args]);
       const fd = openSync(log, flag);
       let r;
       try {
