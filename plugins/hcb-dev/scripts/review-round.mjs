@@ -1662,7 +1662,8 @@ function runPass(args, { cwd, input, timeout, fd }) {
       child.kill('SIGTERM');
       hard = setTimeout(() => child.kill('SIGKILL'), TERM_GRACE_MS);
     }, timeout);
-    const done = (r) => { clearTimeout(soft); clearTimeout(hard); resolve({ ...r, timedOut }); };
+    // `started`: a process there was, whatever became of it — a spawn that failed ran nothing.
+    const done = (r) => { clearTimeout(soft); clearTimeout(hard); resolve({ ...r, timedOut, started: child.pid !== undefined }); };
     child.on('error', (error) => done({ error, status: null, signal: null }));
     child.on('close', (status, signal) => done({ status, signal }));
     // A CLI that exits before reading its prompt closes the pipe under the write.
@@ -1716,12 +1717,18 @@ async function codex() {
     try { if (readJson(lock).pid === process.pid) rmSync(lock, { force: true }); } catch { /* gone already */ }
   });
   stampStart(round, task);
+  // Once the pass runs again: what became of the first run, the model it runs on now, and
+  // the model and level of the last run that started. Whatever loses the pass from then on
+  // says both models, and names as its own the model the pass last ran on.
+  let rerun = null;
   // A loss the round records, never a crash: the conductor reads the store, not this answer.
-  const lose = (why, extra = {}) => {
+  const lose = (reason, extra = {}) => {
+    const why = rerun ? `${rerun.gave} — ${rerun.on ? `on ${rerun.on}: ` : ''}${reason}` : reason;
+    const fields = rerun ? { model: rerun.model, effort: rerun.effort, ...extra } : extra;
     claimJson(path.join(round.dir, 'sources', `${task}.status.json`), {
-      task, source, state: 'unavailable', candidates: 0, rejected: 0, notes: [why], ...extra, at: new Date().toISOString(),
+      task, source, state: 'unavailable', candidates: 0, rejected: 0, notes: [why], ...fields, at: new Date().toISOString(),
     });
-    answer({ read: true, task, source, state: 'unavailable', notes: [why], ...extra });
+    answer({ read: true, task, source, state: 'unavailable', notes: [why], ...fields });
   };
   // What a run printed, as a note carries it: its last lines, with nothing that ends a line.
   const tail = (printed, n) => printed.trim().split('\n').slice(-n).join(' ').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(-600);
@@ -1737,7 +1744,8 @@ async function codex() {
     const box = confinement(round, repo);
     if (box.refused) lose(`the pass was not run: ${box.refused}`);
     // Asked with the flags of the very run it vouches for — its model and level among them,
-    // a configuration layer may key on either — right before that run.
+    // a configuration layer may key on either — right before that run. What it answers is
+    // why the run may not start, or nothing.
     const confirm = (model, effort) => {
       const flags = [...box.flags, '-c', `model=${JSON.stringify(model)}`, '-c', `model_reasoning_effort=${effort}`];
       const ask = (args) => spawnSync('codex', [...args, ...flags], {
@@ -1758,7 +1766,7 @@ async function codex() {
         }
       }
       if (!loose) loose = mcpOffered(pre.stdout || '');
-      if (loose) lose(`the codex CLI did not confirm the pass is confined to the tree — ${loose}; no pass runs unconfined`, { model, effort });
+      return loose ? `the codex CLI did not confirm the pass is confined to the tree — ${loose}; no pass runs unconfined` : null;
     };
 
     // A caller who named the model and the level has said what to run; the catalog is
@@ -1814,11 +1822,14 @@ async function codex() {
       // A share of the model's window where the catalog gives one, at four bytes a token.
       const inline = Number.isInteger(found?.context_window) ? found.context_window * 4 * INLINE_SHARE : INLINE_KB * 1024;
       const prompt = codexPrompt(round, angleOf(c, task), planned.limit, rules, inline);
-      confirm(model, effort);
+      const refused = confirm(model, effort);
+      if (refused && flag !== 'a') lose(refused, { model, effort });
       // What the watchdog allows is read once the checks are done: they spend from it too.
-      const timeout = budget();
-      if (timeout < (flag === 'a' ? RERUN_MIN_MS : 1)) {
-        return { model, effort, value: null, timedOut: false, span: '0 s', how: 'not run', said: 'the sandbox checks left no time to review in' };
+      const timeout = refused ? 0 : budget();
+      if (refused || timeout < (flag === 'a' ? RERUN_MIN_MS : 1)) {
+        return {
+          model, effort, value: null, ran: false, timedOut: false, span: '0 s', how: 'not run', said: refused ?? 'the sandbox checks left no time to review in',
+        };
       }
       const args = ['exec', '--ephemeral', '--ignore-rules', '-C', repo.top, '-m', model, ...box.flags,
         '-c', `model_reasoning_effort=${effort}`, '--output-schema', schema, '-o', out, '-'];
@@ -1832,12 +1843,17 @@ async function codex() {
       writeJson(lock, { pid: process.pid, until: new Date(Date.now() + timeout + TERM_GRACE_MS + LOCK_GRACE_MS).toISOString() });
       // What the pass ran with, beside its log: the profile to read, the call to repeat.
       writeJson(path.join(round.dir, 'codex.argv'), ['codex', ...args]);
+      // A run again appends to the log: its last lines are read from where it began.
+      const from = flag === 'a' && existsSync(log) ? statSync(log).size : 0;
       const fd = openSync(log, flag);
       let r;
       try {
         r = await runPass(args, { cwd: repo.top, input: prompt, timeout, fd });
       } finally {
         closeSync(fd);
+      }
+      if (!r.started) {
+        return { model, effort, value: null, ran: false, timedOut: false, span: '0 s', how: 'not run', said: `it could not be started: ${r.error?.message}` };
       }
       let value = null;
       try { value = readJson(out); } catch { value = null; }
@@ -1849,13 +1865,13 @@ async function codex() {
       let said;
       try {
         const size = fstatSync(at).size;
-        const buf = Buffer.alloc(Math.min(size, 64 * 1024));
+        const buf = Buffer.alloc(Math.max(0, Math.min(size - from, 64 * 1024)));
         readSync(at, buf, 0, buf.length, size - buf.length);
         said = tail(buf.toString('utf8'), 5);
       } finally {
         closeSync(at);
       }
-      return { model, effort, value, timedOut: r.timedOut, span, how, said };
+      return { model, effort, value, ran: true, timedOut: r.timedOut, span, how, said };
     };
     let run = await attempt(first, entry, levelOn(ladder), () => ms, 'w');
     const notes = [];
@@ -1863,19 +1879,28 @@ async function codex() {
     // It runs once more, in what is left, on the next model the catalog lists that offers
     // the level the round was opened with; an answer from that one is the pass's answer.
     if (!run.value && deadline - Date.now() >= RERUN_MIN_MS) {
+      const gave = `codex gave no answer on ${first} (${run.how}): ${run.said}`;
+      rerun = { gave, on: null, model: first, effort: run.effort };
       if (!models && !unreadable) readCatalog();
       const next = listed().find((m) => m.slug !== first && ladderOf(m).length && (!asked.effort || ladderOf(m).includes(asked.effort)));
       const left = deadline - Date.now();
       if (next && left >= RERUN_MIN_MS) {
+        rerun.on = next.slug;
         const again = await attempt(next.slug, next, levelOn(ladderOf(next)), () => deadline - Date.now(), 'a');
+        // A second run that never started leaves the first the one the pass ran on.
+        if (!again.ran) lose(`not run: ${again.said}`);
+        Object.assign(rerun, { model: again.model, effort: again.effort });
         if (!again.value) {
-          const then = again.timedOut ? `: no answer within ${again.span} — the watchdog ended it` : ` (${again.how}): ${again.said}`;
-          lose(`codex gave no answer on ${first} (${run.how}): ${run.said} — nor on ${next.slug}${then}`, { model: again.model, effort: again.effort });
+          const then = again.timedOut ? `: none within ${again.span} — the watchdog ended it` : ` (${again.how}): ${again.said}`;
+          lose(`no answer either${then}`);
         }
-        notes.push(`run-warning: ${first} gave no answer (${run.how}): ${run.said} — the pass ran again on ${next.slug}`);
+        notes.push(`run-warning: ${gave} — the pass ran again on ${next.slug}`);
         run = again;
       } else if (unreadable) {
-        lose(`codex gave no answer (${run.how}): ${run.said} — and no model to run it again on: ${unreadable}`, { model: first, effort: run.effort });
+        lose(`and no model to run it again on: ${unreadable}`);
+      } else {
+        // No second run: the losses below are the first run's own, said once.
+        rerun = null;
       }
     }
     const { model, effort, value } = run;

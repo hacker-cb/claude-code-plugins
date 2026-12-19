@@ -9,14 +9,17 @@
 #                        keeps its argv beside the marker as .codex-preflight-argv, then
 #                        renders the filesystem policy of the permission profile its -c
 #                        flags define, with the helper entry Codex adds under its home;
-#                        CODEX_OPEN=1 adds a read of :root, as another config layer could;
+#                        CODEX_OPEN=1 adds a read of :root, as another config layer could,
+#                        CODEX_OPEN_MODEL=<slug> only when asked about that model, as a layer
+#                        keyed on it could;
 #                        CODEX_NOPROMPT=1 refuses the subcommand, as a CLI too old for it;
 #                        CODEX_DENY=1 adds a deny of ~/.ssh; CODEX_ESCALATABLE=1 renders every
 #                        entry with escalatable="false"; CODEX_ODD=1 gives one a scope="root";
 #                        CODEX_UNRESTRICTED=1 renders the policy self-closed as unrestricted,
 #                        beside a restricted block a repository's AGENTS.md could carry;
 #                        CODEX_STEAL=1 hands every round's codex.lock to pid 1, as a second
-#                        call taking it over would; CODEX_PRE_SLEEP_MODEL=<slug> takes 3 s
+#                        call taking it over would; CODEX_PRE_SLEEP_MODEL=<slug> takes 3 s —
+#                        CODEX_PRE_SLEEP_S=<s> instead —
 #                        when asked about that model
 #   codex mcp list --json -c …
 #                        lists no server; CODEX_MCP=1 lists `fs` (stdio, in the configuration),
@@ -27,7 +30,9 @@
 #                        and on again where a model= flag is passed), CODEX_MCP_DEL=1 one whose
 #                        name holds a DEL (in the configuration), CODEX_MCP_ODD=1 `odd` (a transport of a type no
 #                        Codex has yet, in the configuration) — each enabled unless a -c switches
-#                        it off; CODEX_MCP_STUCK=1 keeps them on whatever is passed
+#                        it off; CODEX_MCP_STUCK=1 keeps them on whatever is passed;
+#                        CODEX_GONE_MODEL=<slug> moves the checkout it runs in away once it
+#                        has answered about that model, so the run that follows cannot start
 #   codex features list  a feature table, with an `apps` row where CODEX_APPS=1
 #   Every call reads its -c flags as Codex does: a key under `features` it has no row for, a
 #                        server entry with neither `command` nor `url` where the configuration
@@ -154,7 +159,7 @@ if [ "${1:-}" = debug ] && [ "${2:-}" = prompt-input ]; then
     done
   fi
   if [ -n "${CODEX_PRE_SLEEP_MODEL:-}" ]; then
-    for a in "$@"; do [ "$a" = "model=\"$CODEX_PRE_SLEEP_MODEL\"" ] && sleep 3; done
+    for a in "$@"; do [ "$a" = "model=\"$CODEX_PRE_SLEEP_MODEL\"" ] && sleep "${CODEX_PRE_SLEEP_S:-3}"; done
   fi
   if [ -n "${CODEX_NOPROMPT:-}" ]; then
     echo "error: unrecognized subcommand 'prompt-input'" >&2
@@ -164,7 +169,8 @@ if [ "${1:-}" = debug ] && [ "${2:-}" = prompt-input ]; then
     const args = process.argv.slice(1);
     const table = args.find((a) => /^permissions\.[A-Za-z0-9_-]+\.filesystem=/.test(a)) || "";
     const entries = [...table.matchAll(/("(?:[^"\\]|\\.)*")="(\w+)"/g)].map((m) => [JSON.parse(m[1]), m[2]]);
-    if (process.env.CODEX_OPEN) entries.push([":root", "read"]);
+    const keyed = process.env.CODEX_OPEN_MODEL && args.includes(`model=${JSON.stringify(process.env.CODEX_OPEN_MODEL)}`);
+    if (process.env.CODEX_OPEN || keyed) entries.push([":root", "read"]);
     entries.push([`${process.env.CODEX_HOME || `${process.env.HOME}/.codex`}/tmp/arg0/codex-arg0stub`, "read"]);
     const esc = (v) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     if (process.env.CODEX_DENY) entries.push([`${process.env.HOME}/.ssh`, "deny"]);
@@ -197,6 +203,9 @@ fi
 if [ "${1:-}" = mcp ] && [ "${2:-}" = list ]; then
   printf '%s\n' "$@" > "$mark.codex-mcp-argv"
   printf '%s' "$cfg" | node -e 'console.log(JSON.stringify(JSON.parse(require("fs").readFileSync(0, "utf8")).servers))'
+  if [ -n "${CODEX_GONE_MODEL:-}" ]; then
+    for a in "$@"; do [ "$a" = "model=\"$CODEX_GONE_MODEL\"" ] && mv "$(pwd -P)" "${TMPDIR:?}/gone-checkout"; done
+  fi
   exit 0
 fi
 [ "${1:-}" = exec ] || { echo "codex stub: '$*' is not a call this stub answers" >&2; exit 64; }
