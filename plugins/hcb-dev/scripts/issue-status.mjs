@@ -21,7 +21,8 @@
 // stands in that category already, or further on — the open categories run backlog, planned,
 // started, and a closed category, or a closed issue whatever status it reads, is further than any
 // of them, so a closed issue answers `ahead` to an open key first; on an issue already closed, a closed
-// key it does not stand in is further on too, since writing it would rewrite the close — unless
+// key it does not stand in is further on too, since writing it would rewrite the close — nor, as
+// `refused`, where an open issue stands in a status of a category no key orders — unless
 // `--back` allows the move. Of several statuses in a category it takes the one the forge singles
 // out — on GitHub named as the category, on GitLab the work item type's default open or closed
 // status — else the one carrying the name that key's status has in the forge's own default set,
@@ -189,7 +190,11 @@ const lacking = (e) => {
   return false;
 };
 // Unsupported only where every error says so: one beside them about anything else is a failed read.
-const unsupportedBy = (errs) => errs.length > 0 && errs.every(lacking);
+// The duplicate link is older than the status widget, so a server refusing both has no statuses;
+// refused alone, it is a failed read.
+const onDupLink = (e) => Boolean(e && e.extensions && e.extensions.code === 'undefinedField'
+  && e.extensions.typeName === 'WorkItem' && e.extensions.fieldName === 'duplicatedToWorkItemUrl');
+const unsupportedBy = (errs) => errs.some(lacking) && errs.every((e) => lacking(e) || onDupLink(e));
 // What a failed read says: the error that is not about statuses, where one is.
 const firstSaid = (errs) => said(errs.find((e) => !lacking(e)) || errs[0]);
 
@@ -425,6 +430,11 @@ if (opts.setName !== null) {
   const at = Math.max(current && Object.hasOwn(RANK, current.key) ? RANK[current.key] : -1, issue.state === 'closed' ? 3 : -1);
   if (!opts.back && RANK[key] < 3 && at > RANK[key]) {
     settle('ahead', `the issue is ahead already: ${issue.state === 'closed' ? 'closed' : `${current.name} (${current.key})`} — --back moves it back`);
+  }
+  // An open issue in a status of no category this script orders stands nowhere it can compare: a
+  // key never writes over it, since that may be a move back.
+  if (!opts.back && issue.state !== 'closed' && current && !Object.hasOwn(RANK, current.key ?? '')) {
+    settle('refused', `the issue stands in ${current.name}, of ${current.key ? `the category ${current.key}` : 'no category'}, which no key orders — --back writes over it`);
   }
   // A duplicate of another original is not the duplicate asked for: the status stays, the link moves.
   if (current && current.key === key && (key !== 'duplicate' || issue.duplicateOf === `#${opts.dup}`)) {
