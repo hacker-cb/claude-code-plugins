@@ -289,7 +289,7 @@ done < <(find plugins -type f -path '*/skills/*/SKILL.md' 2>/dev/null | sort)
 agent_ceiling=200
 # An output over the tool's limit comes back as a file's path, and whoever opens that file
 # through the shell can stop the session on a permission prompt. An agent that runs Bash carries
-# the line below, and so does a file whose reader runs the review store's long answers itself.
+# the line below, and so does a skill or a reference that gives a session the review store's commands.
 saved_output_line='**A saved output is read with the `Read` tool.** Where an output is too long for one call, Claude Code saves it to a file and answers with that file'\''s path: open that file with `Read`, in parts by `offset` and `limit` — never with `grep`, `sed`, `cat` or another shell command, which can stop the session to ask.'
 # Once in the file, a paragraph of its own, outside a fence.
 carries_saved_output_line() { # file
@@ -760,17 +760,19 @@ done
 
 
 # --- the saved output -------------------------------------------------------
-# A session told to run the review store's long answers itself — the change, a file, the
-# candidates, the result — meets a saved output as an agent does, so the file giving it one of
-# those commands carries the agents' line too.
+# A session told to run the review store's commands itself meets a saved output as an agent
+# does, so the file giving it one carries the agents' line too. Every command counts, a
+# continued line joined first, but the opening of a pass, whose answer is a few fields.
 while IFS= read -r md; do
-  case "$md" in plugins/*) ;; *) continue ;; esac
-  case "$md" in */agents/*.md|*/README.md) continue ;; esac
-  [ -f "$md" ] || continue
-  grep -qE 'review-round\.mjs"?[[:space:]]+(brief|diff|show|log|merge|queue|result)([^a-z]|$)' "$md" || continue
+  [ -n "$md" ] || continue
+  awk '{ if (sub(/\\$/, "")) { held = held $0 " "; next }
+      line = held $0; held = "" }
+    line ~ /review-round\.mjs"[[:space:]]+[a-z]+/ \
+      && line !~ /review-round\.mjs"[[:space:]]+init[[:space:]]+--mode[[:space:]]+pass/ { found = 1 }
+    END { exit !found }' "$md" || continue
   carries_saved_output_line "$md" \
-    || err "$md: gives a review-round.mjs command with a long answer and must carry the saved-output line once, a paragraph of its own — CLAUDE.md, 'Agents'"
-done < <(md_files)
+    || err "$md: gives a review-round.mjs command and must carry the saved-output line once, a paragraph of its own — CLAUDE.md, 'Skills'"
+done < <(find plugins -type f \( -path '*/skills/*/SKILL.md' -o -path '*/references/*.md' \) 2>/dev/null | sort)
 
 # --- the size gate ----------------------------------------------------------
 # What a skill costs a session is what it loads, and prose grows one paragraph at a
