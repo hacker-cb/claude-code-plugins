@@ -67,9 +67,10 @@ It follows the `SKILL.md` rules for scripts and positional parameters, plus its 
 [`CLAUDE.md`](CLAUDE.md) gives and `scripts/validate.sh` enforces: the `name` equals the file name,
 `tools` is always declared, whole on its own line, nothing but agent definitions sits under `agents/`, no reference is
 linked from the body, an agent that submits through a schema-checked script names every field
-and enum value of that schema, and one whose `tools` include `Bash` carries two lines of
-[`scripts/validate.sh`](scripts/validate.sh) verbatim: `saved_output_line`, on reading a saved output,
-and `agent_limits_line`, on ending no process and searching nowhere but the checkout under review.
+and enum value of that schema, and two lines of [`scripts/validate.sh`](scripts/validate.sh) are
+carried verbatim: `saved_output_line`, on reading a saved output, by one whose `tools` include `Bash`,
+and `agent_limits_line`, on ending no process and searching nowhere but the checkout under review, by
+one with `omitClaudeMd: true`.
 
 A **rule** is the same artifact: a skill whose body is guidance rather than a step-by-step procedure, with the triggering conditions carried by the `description` so it's pulled in exactly when relevant. To keep one out of the `/` menu, add frontmatter `user-invocable: false` (it can still be model-invoked); to keep Claude from auto-invoking it, add `disable-model-invocation: true` (it stays available as a slash command). Setting both makes the skill unreachable.
 

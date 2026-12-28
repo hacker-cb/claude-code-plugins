@@ -293,7 +293,7 @@ agent_ceiling=200
 saved_output_line='**A saved output is read with the `Read` tool.** Where an output is too long for one call, Claude Code saves it to a file and answers with that file'\''s path: open that file with `Read`, in parts by `offset` and `limit` — never with `grep`, `sed`, `cat` or another shell command, which can stop the session to ask.'
 # An agent started with `omitClaudeMd` never sees what the user's own instructions say of ending
 # processes and of walking the disk, and a pattern or a walk of its own reaches everything on the
-# machine — so it carries this line too.
+# machine — so it carries this line.
 agent_limits_line='**End no process, and search nowhere but the checkout under review.** Never run `kill`, `pkill` or `killall`, by pattern or by pid: a command of yours still running is left to end by itself. Never search or walk `/`, the home directory or any other tree outside that checkout, by a command or by a tool.'
 # Once in the file, a paragraph of its own, outside a fence.
 carries_line() { # line, file
@@ -364,10 +364,12 @@ while IFS= read -r agent; do
   if grep -qx Bash <<< "$tools"; then
     carries_line "$saved_output_line" "$agent" \
       || err "$label: runs Bash and must carry the saved-output line once, a paragraph of its own — CLAUDE.md, 'Agents'"
-    carries_line "$agent_limits_line" "$agent" \
-      || err "$label: runs Bash and must carry agent_limits_line once, a paragraph of its own — CLAUDE.md, 'Agents'"
     { grep -qx Read <<< "$tools" && ! grep -qx Read <<< "$denied"; } \
       || err "$label: runs Bash but cannot use the Read tool that opens a saved output"
+  fi
+  if grep -Eq '^omitClaudeMd[[:space:]]*:[[:space:]]*["'\'']?true' <<< "$fm"; then
+    carries_line "$agent_limits_line" "$agent" \
+      || err "$label: starts with omitClaudeMd and must carry agent_limits_line once, a paragraph of its own — CLAUDE.md, 'Agents'"
   fi
   plugin_dir=${agent%%/agents/*}
   while IFS= read -r ref; do
