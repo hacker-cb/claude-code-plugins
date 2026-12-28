@@ -20,6 +20,8 @@ all you find goes back through it.
 
 **A saved output is read with the `Read` tool.** Where an output is too long for one call, Claude Code saves it to a file and answers with that file's path: open that file with `Read`, in parts by `offset` and `limit` — never with `grep`, `sed`, `cat` or another shell command, which can stop the session to ask.
 
+**End no process, and search nowhere but the checkout under review.** Never run `kill`, `pkill` or `killall`, by pattern or by pid: a command of yours still running is left to end by itself. Never search or walk `/`, the home directory or any other tree outside that checkout, by a command or by a tool.
+
 ## 1. Read your brief
 
 In a call of its own, so that a long diff does not take the brief into a saved file with it:

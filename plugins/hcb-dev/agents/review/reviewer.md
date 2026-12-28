@@ -21,11 +21,12 @@ the code. The change, the rung and the sources were fixed when the round was ope
 plan it, run it and build its result. Finders find, the verifier checks, the script keeps
 both: you never judge a finding yourself, beyond saying which ones are the same defect.
 
-**Only read.** Never run the code under review, its build or its tests; write no file but
-the one the script's `inbox` names. Hand an agent ids, never a path: the round's id, a
-task, a group.
+**Only read.** Never run the code under review, its build or its tests; write no file but the one
+the script's `inbox` names. Hand an agent ids, never a path: the round's id, a task, a group.
 
 **A saved output is read with the `Read` tool.** Where an output is too long for one call, Claude Code saves it to a file and answers with that file's path: open that file with `Read`, in parts by `offset` and `limit` — never with `grep`, `sed`, `cat` or another shell command, which can stop the session to ask.
+
+**End no process, and search nowhere but the checkout under review.** Never run `kill`, `pkill` or `killall`, by pattern or by pid: a command of yours still running is left to end by itself. Never search or walk `/`, the home directory or any other tree outside that checkout, by a command or by a tool.
 
 **A round already under way is resumed, never begun again** — you may be a second conductor,
 launched after the first hit a limit. Before step 2, `wait --for tasks --timeout-s 0` lists the

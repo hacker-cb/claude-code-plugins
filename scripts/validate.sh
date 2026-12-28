@@ -289,16 +289,20 @@ done < <(find plugins -type f -path '*/skills/*/SKILL.md' 2>/dev/null | sort)
 agent_ceiling=200
 # An output over the tool's limit comes back as a file's path, and whoever opens that file
 # through the shell can stop the session on a permission prompt. An agent that runs Bash carries
-# the line below, and so does a skill or a reference that gives a session the review store's commands.
+# the line below; a session is told the same by the reading line of whatever skill it loaded.
 saved_output_line='**A saved output is read with the `Read` tool.** Where an output is too long for one call, Claude Code saves it to a file and answers with that file'\''s path: open that file with `Read`, in parts by `offset` and `limit` — never with `grep`, `sed`, `cat` or another shell command, which can stop the session to ask.'
+# An agent started with `omitClaudeMd` never sees what the user's own instructions say of ending
+# processes and of walking the disk, and a pattern or a walk of its own reaches everything on the
+# machine — so it carries this line.
+agent_limits_line='**End no process, and search nowhere but the checkout under review.** Never run `kill`, `pkill` or `killall`, by pattern or by pid: a command of yours still running is left to end by itself. Never search or walk `/`, the home directory or any other tree outside that checkout, by a command or by a tool.'
 # Once in the file, a paragraph of its own, outside a fence.
-carries_saved_output_line() { # file
-  LINE="$saved_output_line" awk '
+carries_line() { # line, file
+  LINE="$1" awk '
     /^[[:space:]]*(```|~~~)/ { fenced = !fenced }
     $0 == ENVIRON["LINE"] { n++; if (!fenced && prev == "") at = NR }
     NR == at + 1 && at && $0 != "" { at = 0 }
     { prev = $0 }
-    END { exit !(n == 1 && at) }' "$1"
+    END { exit !(n == 1 && at) }' "$2"
 }
 # The tools a frontmatter field names, one a line, a permission's arguments left out.
 tool_list() { # frontmatter, field
@@ -358,10 +362,14 @@ while IFS= read -r agent; do
     err "$label: 'tools' or 'disallowedTools' goes on below its own line — write the whole list there, comma-separated"
   fi
   if grep -qx Bash <<< "$tools"; then
-    carries_saved_output_line "$agent" \
+    carries_line "$saved_output_line" "$agent" \
       || err "$label: runs Bash and must carry the saved-output line once, a paragraph of its own — CLAUDE.md, 'Agents'"
     { grep -qx Read <<< "$tools" && ! grep -qx Read <<< "$denied"; } \
       || err "$label: runs Bash but cannot use the Read tool that opens a saved output"
+  fi
+  if grep -Eq '^omitClaudeMd[[:space:]]*:[[:space:]]*["'\'']?true' <<< "$fm"; then
+    carries_line "$agent_limits_line" "$agent" \
+      || err "$label: starts with omitClaudeMd and must carry agent_limits_line once, a paragraph of its own — CLAUDE.md, 'Agents'"
   fi
   plugin_dir=${agent%%/agents/*}
   while IFS= read -r ref; do
@@ -570,8 +578,9 @@ binding_line='**Paths**, substituted at invocation — use verbatim: `<plugin ro
 # loads where the plugin runs. The plugin cache sits outside the workspace, and `sed` — the
 # stream *editor* auto mode reaches for to slice a file — is judged a write there, which
 # stops the run for the user's word, under a path pinned to the cached version: every
-# release asks again, in every project.
-reading_line='**References** are read with the `Read` tool — never `sed`, `awk` or another shell command: they sit outside the workspace, where such a read is taken for a write and stops to ask.'
+# release asks again, in every project. An output Claude Code saved to a file is in the same line:
+# a session meets one from any script with a long answer, whichever skill or reference sent it there.
+reading_line='**References** are read with the `Read` tool — never `sed`, `awk` or another shell command: they sit outside the workspace, where such a read is taken for a write and stops to ask. An output too long for one call, which Claude Code saves to a file and answers with that file'\''s path, is read the same way, in parts by `offset` and `limit`: a shell read of it, by `grep` or `cat` too, can stop the session to ask.'
 # One list, two patterns built from it: a name in only one of them is a name one check
 # stops and the other waves through.
 placeholder_names='CLAUDE_PLUGIN_ROOT|CLAUDE_PLUGIN_DATA|CLAUDE_SKILL_DIR|CLAUDE_PROJECT_DIR|CLAUDE_SESSION_ID|CLAUDE_EFFORT'
@@ -757,23 +766,6 @@ for plugin_dir in plugins/*/; do
   [ "$distinct" -le 1 ] \
     || err "$plugin_dir: $distinct different lines carry \${user_config.…} — one settings line is the contract"
 done
-
-
-# --- the saved output -------------------------------------------------------
-# A session told to run the review store's commands itself meets a saved output as an agent
-# does, so the file giving it one carries the agents' line too. The script's quoted path is what
-# makes a command, run at once or through a variable; only the opening of a pass, whose answer is
-# a few fields, does not count.
-while IFS= read -r md; do
-  [ -n "$md" ] || continue
-  awk '{ if (sub(/\\$/, "")) { held = held $0 " "; next }
-      line = held $0; held = ""
-      gsub(/review-round\.mjs"[[:space:]]+init[[:space:]]+--mode[[:space:]]+pass/, "", line) }
-    line ~ /review-round\.mjs"/ { found = 1 }
-    END { exit !found }' "$md" || continue
-  carries_saved_output_line "$md" \
-    || err "$md: gives a review-round.mjs command and must carry the saved-output line once, a paragraph of its own — CLAUDE.md, 'Skills'"
-done < <(find plugins -type f \( -path '*/skills/*/SKILL.md' -o -path '*/references/*.md' \) 2>/dev/null | sort)
 
 # --- the size gate ----------------------------------------------------------
 # What a skill costs a session is what it loads, and prose grows one paragraph at a

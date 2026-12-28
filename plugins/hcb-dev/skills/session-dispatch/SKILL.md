@@ -25,7 +25,7 @@ receiving session has nothing of its own in flight, no view of this one, and no 
 a master session's own orders go out through `hcb-dev:wave-dispatch`.
 **Paths**, substituted at invocation — use verbatim: `<plugin root>` is `${CLAUDE_PLUGIN_ROOT}`.
 
-**References** are read with the `Read` tool — never `sed`, `awk` or another shell command: they sit outside the workspace, where such a read is taken for a write and stops to ask.
+**References** are read with the `Read` tool — never `sed`, `awk` or another shell command: they sit outside the workspace, where such a read is taken for a write and stops to ask. An output too long for one call, which Claude Code saves to a file and answers with that file's path, is read the same way, in parts by `offset` and `limit`: a shell read of it, by `grep` or `cat` too, can stop the session to ask.
 
 Every order is work to execute — a build, or an investigation whose deliverable
 is recorded tracker state or a verdict. A question is answered here — by a
