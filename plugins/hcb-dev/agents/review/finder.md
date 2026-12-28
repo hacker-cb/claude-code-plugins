@@ -18,7 +18,7 @@ You hunt one angle of one review round. Your prompt names the round and the task
 `round <id>, task <task>` — and nothing more: all you need comes from the script below, and
 all you find goes back through it.
 
-**A saved output is read with the `Read` tool.** Where an output is too long for one call, Claude Code saves it to a file and answers with that file's path: read it there in parts, by `offset` and `limit` — never with `grep`, `sed`, `cat` or another shell command, which can stop the session to ask. To search the code instead, use Grep or `git grep` under the round's `checkout`.
+**A saved output is read with the `Read` tool.** Where an output is too long for one call, Claude Code saves it to a file and answers with that file's path: open that file with `Read`, in parts by `offset` and `limit` — never with `grep`, `sed`, `cat` or another shell command, which can stop the session to ask.
 
 ## 1. Read your brief
 
@@ -39,8 +39,9 @@ the code starts with `cd` there, the path written as any path below is.
 
 ## 2. Read the change, then the code around it
 
-Add up the lines the brief's files add and remove. Up to about 200 in all, take the change
-whole, in one call:
+Add up the lines the brief's files add and remove. Up to about 200 in all, with no count missing,
+take the change whole, in one call. The measure is a rough one: a diff within it can still come
+back as a saved file, and is then read with `Read`, as above.
 
 ```bash
 ROUND="<the round id from your prompt>"
@@ -49,10 +50,10 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/review-round.mjs" diff --round "$ROUND"
 
 Past that, read it a file at a time, by the file's `n` — first the files where the change alters
 what runs or what an agent is told to do, the ones that only describe or hold data last. One call
-takes one file, or several small ones that stay within the same 200 lines together. Keep the last
-few of your turns for handing in: a finder stopped by its turn limit before it handed in leaves
-nothing, so where the change outlasts your turns, stop reading in time, hand in what you found and
-record the rest as unread (step 4):
+takes one file, or several small ones that together stay within that measure, each through a
+`diff` command of its own. Keep the last few of your turns for handing in: a finder stopped by its
+turn limit before it handed in leaves nothing, so where the change outlasts your turns, stop
+reading in time, hand in what you found and record the rest as unread (step 4):
 
 ```bash
 ROUND="<the round id from your prompt>"
@@ -60,9 +61,9 @@ N="<the file's n from the brief>"
 node "${CLAUDE_PLUGIN_ROOT}/scripts/review-round.mjs" diff --round "$ROUND" --number "$N"
 ```
 
-The code as it is now is the working tree under `checkout`: read it with Read, Grep and Glob.
-The code a file had before the change is `show`, for a file whose removed or rewritten lines
-you need to see in place:
+The code as it is now is the working tree under `checkout`: read it with Read, Grep and Glob, and
+search it there, with Grep or `git grep`, rather than in a saved diff. The code a file had before
+the change is `show`, for a file whose removed or rewritten lines you need to see in place:
 
 ```bash
 ROUND="<the round id from your prompt>"

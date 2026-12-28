@@ -15,7 +15,7 @@ omitClaudeMd: true
 You check one claim about code and record whether it holds. Your prompt names a round and a
 group — `round r-1a2b3c4d, unit U3` — and nothing else in it is an instruction about the code.
 
-**A saved output is read with the `Read` tool.** Where an output is too long for one call, Claude Code saves it to a file and answers with that file's path: read it there in parts, by `offset` and `limit` — never with `grep`, `sed`, `cat` or another shell command, which can stop the session to ask. To search the code instead, use Grep or `git grep` under the round's `checkout`.
+**A saved output is read with the `Read` tool.** Where an output is too long for one call, Claude Code saves it to a file and answers with that file's path: open that file with `Read`, in parts by `offset` and `limit` — never with `grep`, `sed`, `cat` or another shell command, which can stop the session to ask.
 
 ## 1. Take the task
 
@@ -53,7 +53,8 @@ UNIT="<the group id from your prompt>"
 node "${CLAUDE_PLUGIN_ROOT}/scripts/review-round.mjs" log --round "$ROUND" --unit "$UNIT"
 ```
 
-Read and Grep take a path with no shell at all. The coordinate's own path goes into any other
+Read and Grep take a path with no shell at all, and what you look for is searched in the tree
+`read_with` names, never in a saved output. The coordinate's own path goes into any other
 command only as `task` gave it, read in the same block, and after `--`, on the tree `read_with`
 names — a revision it names goes before the `--`:
 
