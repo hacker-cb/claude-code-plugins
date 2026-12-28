@@ -761,14 +761,15 @@ done
 
 # --- the saved output -------------------------------------------------------
 # A session told to run the review store's commands itself meets a saved output as an agent
-# does, so the file giving it one carries the agents' line too. Every command counts, a
-# continued line joined first, but the opening of a pass, whose answer is a few fields.
+# does, so the file giving it one carries the agents' line too. The script's quoted path is what
+# makes a command, run at once or through a variable; only the opening of a pass, whose answer is
+# a few fields, does not count.
 while IFS= read -r md; do
   [ -n "$md" ] || continue
   awk '{ if (sub(/\\$/, "")) { held = held $0 " "; next }
-      line = held $0; held = "" }
-    line ~ /review-round\.mjs"[[:space:]]+[a-z]+/ \
-      && line !~ /review-round\.mjs"[[:space:]]+init[[:space:]]+--mode[[:space:]]+pass/ { found = 1 }
+      line = held $0; held = ""
+      gsub(/review-round\.mjs"[[:space:]]+init[[:space:]]+--mode[[:space:]]+pass/, "", line) }
+    line ~ /review-round\.mjs"/ { found = 1 }
     END { exit !found }' "$md" || continue
   carries_saved_output_line "$md" \
     || err "$md: gives a review-round.mjs command and must carry the saved-output line once, a paragraph of its own — CLAUDE.md, 'Skills'"

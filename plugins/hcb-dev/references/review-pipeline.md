@@ -53,11 +53,11 @@ round over code nobody here wrote, or sending a checkout to Codex, is the user's
    entry's to do: a rule admitting subagents only on a skill's ask is met by it.
 4. **Read the result** and report from it — *Reading the result* below. A refusal from a
    conductor that stopped the entry finishes. Tasks it names as running: `wait --for tasks
-   --expect` them until they answer or `since_start_s` passes an hour, then `status --state
-   unavailable` for each still pending, the stop in the note. Then `merge`, each candidate no
-   group holds grouped alone (`units`, or `units --append` where a grouping exists), and
-   `result` again. What was found reaches the report, checked no further, its source's row
-   `partial` with that reason, whatever `coverage` says.
+   --expect` them, each call at the Bash tool's maximum timeout, until they answer or
+   `since_start_s` passes an hour, then `status --state unavailable` for each still pending, the
+   stop in the note. Then `merge`, each candidate no group holds, save an `unreachable` one,
+   grouped alone (`units`, or `units --append` where a grouping exists), and `result` again. The
+   findings go in as far as checked, their source's row `partial` with why, whatever `coverage` says.
 
 The conductor launches Codex and one `hcb-dev:review:finder` per angle, groups what they hand in,
 has the severe groups the budget reaches checked by `hcb-dev:findings:verifier`, and builds the
@@ -66,9 +66,9 @@ result. **A round already under way is resumed**, starting only what the store s
 **Without agents.** Whoever should launch agents and has no Agent tool does the round's tasks itself,
 each command below a call of its own, on a plan made with `--depth`: the Codex pass first, where the
 plan has one; each finder task's brief, the change, and the code under the brief's `checkout`,
-searched there and not in a saved diff, its candidates handed in through `add`; the `wait` for the
-Codex task, as step 4 has it; `merge`, `units`, `queue`, which checks nothing here and lets a
-carried verdict stand; and `result`.
+searched there and not in a saved diff, its candidates handed in through `add`, an empty list where
+there are none; the `wait` for the Codex task, as step 4 has it; `merge`, `units`, `queue`, which
+checks nothing here and lets a carried verdict stand; and `result`.
 
 ```bash
 node "<plugin root>/scripts/review-round.mjs" plan --round "<round>" --depth
