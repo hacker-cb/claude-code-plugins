@@ -50,11 +50,11 @@ on, the steps are the ones below.
 
 `merge` lists every accepted candidate by id. Group them by the key
 `findings.md` fixes — one defect at one coordinate, or one mechanism anchored at
-several — and hand the grouping to `units`: every candidate in exactly one group, the lead being the
-member whose failure scenario is the most concrete. The group is rated by its most severe member
-and checked by its lead's claim, so only the lead's carried verdict can stand for it. Distinct
-defects sharing a cause stay apart here; joining them is a reading of the verdicts, after the
-checks.
+several — and hand the grouping to `units`: every candidate in exactly one group, save one marked
+`unreachable`, which stands alone and is left out; the lead being the member whose failure scenario
+is the most concrete. The group is rated by its most severe member and checked by its lead's claim,
+so only the lead's carried verdict can stand for it. Distinct defects sharing a cause stay apart
+here; joining them is a reading of the verdicts, after the checks.
 
 Group once and queue once: a second `units` drops the queue and every verdict recorded, and a
 second `queue` drops the verdicts — both start the checks over.
