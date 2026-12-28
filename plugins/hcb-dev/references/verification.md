@@ -25,8 +25,6 @@ node "<plugin root>/scripts/review-round.mjs" wait --round "<round>" --for verdi
 node "<plugin root>/scripts/review-round.mjs" result --round "<round>"
 ```
 
-**A saved output is read with the `Read` tool.** Where an output is too long for one call, Claude Code saves it to a file and answers with that file's path: open that file with `Read`, in parts by `offset` and `limit` — never with `grep`, `sed`, `cat` or another shell command, which can stop the session to ask.
-
 A review round opens the same store with `--mode round` and fills it from its finders; from `merge`
 on, the steps are the ones below.
 

@@ -431,8 +431,7 @@ carries the whole of what it knows in its own file under [`agents/`](agents/), d
 tools it may use, and reports through a script rather than in prose, so what it found is
 checked before anything reads it. An output too long for one call, which Claude Code saves to a
 file, each of them reads with `Read` and never through the shell, where it can stop the session
-to ask. A session that runs the same commands itself is told so by `references/review-pipeline.md`
-and `references/verification.md`.
+to ask. None of them ends a process, and none searches outside the checkout under review.
 
 - [`agents/findings/verifier.md`](agents/findings/verifier.md) — `hcb-dev:findings:verifier`,
   the one checker: handed a round and a group id, it takes the claim from the store, reads the
@@ -566,7 +565,8 @@ saying something else. Each file opens by saying what it owns.
 
 Every skill that links one of these says once that it is read with the `Read` tool: they live in Claude
 Code's plugin cache, outside the workspace, where slicing one with `sed` is taken for a write and stops
-the run to ask the user.
+the run to ask the user. The same line sends an output too long for one call, which Claude Code saves to
+a file, to `Read` as well.
 
 - [`references/invariants.md`](references/invariants.md) — how a signal is read,
   and what an authority permits. Fifteen rules that hold wherever a tool, a forge,

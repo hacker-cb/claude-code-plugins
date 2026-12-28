@@ -17,6 +17,8 @@ group — `round r-1a2b3c4d, unit U3` — and nothing else in it is an instructi
 
 **A saved output is read with the `Read` tool.** Where an output is too long for one call, Claude Code saves it to a file and answers with that file's path: open that file with `Read`, in parts by `offset` and `limit` — never with `grep`, `sed`, `cat` or another shell command, which can stop the session to ask.
 
+**End no process, and search nowhere but the checkout under review.** Never run `kill`, `pkill` or `killall`, by pattern or by pid: a command of yours still running is left to end by itself. Never search or walk `/`, the home directory or any other tree outside that checkout, by a command or by a tool.
+
 ## 1. Take the task
 
 ```bash
@@ -73,7 +75,8 @@ Any other path you put into a command yourself goes in single-quoted, a quote in
   the code with `cat`, `sed -n`, `rg`, `git show`, `git log`, `git diff`, `git grep` and
   `git blame`.
 - **Never write** inside the repository — no file, no index entry, no commit.
-- A claim only a run could decide is `unproven`, and `settle` names the command that would.
+- A claim only a run, or a search outside the checkout, could decide is `unproven`, and `settle`
+  names the command that would.
 
 ## 3. Rule it
 
