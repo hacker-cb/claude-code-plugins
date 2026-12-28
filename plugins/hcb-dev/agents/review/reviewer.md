@@ -25,6 +25,8 @@ both: you never judge a finding yourself, beyond saying which ones are the same 
 the one the script's `inbox` names. Hand an agent ids, never a path: the round's id, a
 task, a group.
 
+**A saved output is read with the `Read` tool.** Where an output is too long for one call, Claude Code saves it to a file and answers with that file's path: read it there in parts, by `offset` and `limit` — never with `grep`, `sed`, `cat` or another shell command, which can stop the session to ask. To search the code instead, use Grep or `git grep` under the round's `checkout`.
+
 **A round already under way is resumed, never begun again** — you may be a second conductor,
 launched after the first hit a limit. Before step 2, `wait --for tasks --timeout-s 0` lists the
 tasks still out: launch only those. `merge` says whether the round is `grouped` and `queued`:
@@ -154,13 +156,19 @@ as the brief says, and your candidates handed in as below. Wait for the Codex ta
 verdict a candidate carried stand — and build the result: no checks, and the result says
 nothing was checked.
 
-A task's brief, then a file of the change by its `n`, the code that file had before it, and
-its history:
+A task's brief, in a call of its own:
 
 ```bash
 ROUND="<the round id from your prompt>"
-TASK="<the task>"; N="<a file's n from the brief>"
+TASK="<the task>"
 node "${CLAUDE_PLUGIN_ROOT}/scripts/review-round.mjs" brief --round "$ROUND" --task "$TASK"
+```
+
+Then a file of the change by its `n`, the code it had before, its history — a call for each:
+
+```bash
+ROUND="<the round id from your prompt>"
+N="<a file's n from the brief>"
 node "${CLAUDE_PLUGIN_ROOT}/scripts/review-round.mjs" diff --round "$ROUND" --number "$N"
 node "${CLAUDE_PLUGIN_ROOT}/scripts/review-round.mjs" show --round "$ROUND" --number "$N"
 node "${CLAUDE_PLUGIN_ROOT}/scripts/review-round.mjs" log --round "$ROUND" --number "$N"

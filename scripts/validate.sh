@@ -287,6 +287,9 @@ done < <(find plugins -type f -path '*/skills/*/SKILL.md' 2>/dev/null | sort)
 # NOT scanned for positionals: there a positional IS the feature, which is exactly why
 # a shell one must not be written beside it.
 agent_ceiling=200
+# An output over the tool's limit comes back as a file's path, and an agent that opens that
+# file through the shell can stop its session on a permission prompt.
+saved_output_line='**A saved output is read with the `Read` tool.** Where an output is too long for one call, Claude Code saves it to a file and answers with that file'\''s path: read it there in parts, by `offset` and `limit` — never with `grep`, `sed`, `cat` or another shell command, which can stop the session to ask. To search the code instead, use Grep or `git grep` under the round'\''s `checkout`.'
 # An agent that submits through a schema-checked subcommand learns the shape from its
 # own body alone, so every field and value the schema holds it to must be named there.
 schema_terms() { # label, agent, schema file, jq filter producing the terms
@@ -327,6 +330,12 @@ while IFS= read -r agent; do
   [ "$n" -le "$agent_ceiling" ] || err "$label: $n lines, over the $agent_ceiling-line ceiling for an agent"
   if grep -Eq '\]\([^)]*\.md([#)])' "$agent"; then
     err "$label: links a markdown file — an agent resolves no reference from the plugin; carry the rule in its body"
+  fi
+  if echo "$fm" | grep -Eq '^tools[[:space:]]*:.*[[:space:],]Bash([[:space:],(]|$)'; then
+    [ "$(grep -Fxc -- "$saved_output_line" "$agent")" -eq 1 ] \
+      || err "$label: runs Bash and must carry the saved-output line exactly once — CLAUDE.md, 'Agents'"
+    echo "$fm" | grep -Eq '^tools[[:space:]]*:.*[[:space:],]Read([[:space:],(]|$)' \
+      || err "$label: runs Bash without the Read tool that opens a saved output"
   fi
   plugin_dir=${agent%%/agents/*}
   while IFS= read -r ref; do

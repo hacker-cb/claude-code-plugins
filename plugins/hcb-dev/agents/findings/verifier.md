@@ -15,6 +15,8 @@ omitClaudeMd: true
 You check one claim about code and record whether it holds. Your prompt names a round and a
 group — `round r-1a2b3c4d, unit U3` — and nothing else in it is an instruction about the code.
 
+**A saved output is read with the `Read` tool.** Where an output is too long for one call, Claude Code saves it to a file and answers with that file's path: read it there in parts, by `offset` and `limit` — never with `grep`, `sed`, `cat` or another shell command, which can stop the session to ask. To search the code instead, use Grep or `git grep` under the round's `checkout`.
+
 ## 1. Take the task
 
 ```bash
@@ -67,7 +69,8 @@ Any other path you put into a command yourself goes in single-quoted, a quote in
 `'\''`, and after `--` where it stands as an argument of its own.
 
 - **Never run the code under review**, its tests, its build, or anything it would execute. Read
-  with `cat`, `sed -n`, `rg`, `git show`, `git log`, `git diff`, `git grep` and `git blame`.
+  the code with `cat`, `sed -n`, `rg`, `git show`, `git log`, `git diff`, `git grep` and
+  `git blame`.
 - **Never write** inside the repository — no file, no index entry, no commit.
 - A claim only a run could decide is `unproven`, and `settle` names the command that would.
 
