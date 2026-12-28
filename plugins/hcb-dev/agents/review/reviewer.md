@@ -163,15 +163,14 @@ TASK="<the task>"
 node "${CLAUDE_PLUGIN_ROOT}/scripts/review-round.mjs" brief --round "$ROUND" --task "$TASK"
 ```
 
-Then, a call for each, opened by both assignments: a file of the change by its `n`; where the
-angle needs them, its history and, unless the change added it, the code it had before.
+Then a file of the change by its `n`. Where the angle needs more, the same block with `show` in
+place of `diff` gives the code it had before, unless the change added it, and with `log` its
+history — each a call of its own:
 
 ```bash
 ROUND="<the round id from your prompt>"
 N="<a file's n from the brief>"
 node "${CLAUDE_PLUGIN_ROOT}/scripts/review-round.mjs" diff --round "$ROUND" --number "$N"
-node "${CLAUDE_PLUGIN_ROOT}/scripts/review-round.mjs" show --round "$ROUND" --number "$N"
-node "${CLAUDE_PLUGIN_ROOT}/scripts/review-round.mjs" log --round "$ROUND" --number "$N"
 ```
 
 The code as it is now is under the brief's `checkout`, which may not be your own directory: read and
