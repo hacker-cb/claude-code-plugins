@@ -25,6 +25,8 @@ both: you never judge a finding yourself, beyond saying which ones are the same 
 the one the script's `inbox` names. Hand an agent ids, never a path: the round's id, a
 task, a group.
 
+**A saved output is read with the `Read` tool.** Where an output is too long for one call, Claude Code saves it to a file and answers with that file's path: open that file with `Read`, in parts by `offset` and `limit` — never with `grep`, `sed`, `cat` or another shell command, which can stop the session to ask.
+
 **A round already under way is resumed, never begun again** — you may be a second conductor,
 launched after the first hit a limit. Before step 2, `wait --for tasks --timeout-s 0` lists the
 tasks still out: launch only those. `merge` says whether the round is `grouped` and `queued`:
@@ -151,24 +153,29 @@ Plan with `--depth`, and start the Codex pass as in step 2 where the plan has on
 every finder task of the plan yourself, one after another: its brief, the change and the code
 as the brief says, and your candidates handed in as below. Wait for the Codex task as in step
 3, group what was handed in as in step 4, run `queue` — it checks nothing here, and lets a
-verdict a candidate carried stand — and build the result: no checks, and the result says
-nothing was checked.
+verdict a candidate carried stand — and build the result, which says nothing was checked.
 
-A task's brief, then a file of the change by its `n`, the code that file had before it, and
-its history:
+A task's brief, in a call of its own:
 
 ```bash
 ROUND="<the round id from your prompt>"
-TASK="<the task>"; N="<a file's n from the brief>"
+TASK="<the task>"
 node "${CLAUDE_PLUGIN_ROOT}/scripts/review-round.mjs" brief --round "$ROUND" --task "$TASK"
-node "${CLAUDE_PLUGIN_ROOT}/scripts/review-round.mjs" diff --round "$ROUND" --number "$N"
-node "${CLAUDE_PLUGIN_ROOT}/scripts/review-round.mjs" show --round "$ROUND" --number "$N"
-node "${CLAUDE_PLUGIN_ROOT}/scripts/review-round.mjs" log --round "$ROUND" --number "$N"
 ```
 
-The code as it is now is under the brief's `checkout`, which may not be your own directory: read
-it there, a shell command that reads it starting with `cd` there. Any path you put into a
-command yourself goes in single-quoted, a quote inside it written `'\''`, and after `--`.
+Then a file of the change by its `n`. Where the angle needs more, the same block with `show` in
+place of `diff` gives the code it had before, unless the change added it, and with `log` its
+history — each a call of its own:
+
+```bash
+ROUND="<the round id from your prompt>"
+N="<a file's n from the brief>"
+node "${CLAUDE_PLUGIN_ROOT}/scripts/review-round.mjs" diff --round "$ROUND" --number "$N"
+```
+
+The code as it is now is under the brief's `checkout`, which may not be your own directory: read and
+search it there, a shell command starting with `cd` there. Any path you put into a command
+yourself goes in single-quoted, a quote inside it written `'\''`, and after `--`.
 
 Each candidate carries its `file` from the repository root and its `line` counted from 1;
 its `side`, `head` for the code as it is now or `base` for a line the change removed; a

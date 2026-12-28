@@ -287,6 +287,14 @@ done < <(find plugins -type f -path '*/skills/*/SKILL.md' 2>/dev/null | sort)
 # NOT scanned for positionals: there a positional IS the feature, which is exactly why
 # a shell one must not be written beside it.
 agent_ceiling=200
+# An output over the tool's limit comes back as a file's path, and an agent that opens that
+# file through the shell can stop its session on a permission prompt.
+saved_output_line='**A saved output is read with the `Read` tool.** Where an output is too long for one call, Claude Code saves it to a file and answers with that file'\''s path: open that file with `Read`, in parts by `offset` and `limit` — never with `grep`, `sed`, `cat` or another shell command, which can stop the session to ask.'
+# The tools a frontmatter field names, one a line, a permission's arguments left out.
+tool_list() { # frontmatter, field
+  sed -nE "s/^$2[[:space:]]*:[[:space:]]*//p" <<< "$1" \
+    | sed -E 's/(^|[[:space:]]+)#.*$//; s/\([^)]*\)//g' | tr -d "[]\"' \t" | tr ',' '\n' | sed '/^$/d'
+}
 # An agent that submits through a schema-checked subcommand learns the shape from its
 # own body alone, so every field and value the schema holds it to must be named there.
 schema_terms() { # label, agent, schema file, jq filter producing the terms
@@ -328,6 +336,28 @@ while IFS= read -r agent; do
   if grep -Eq '\]\([^)]*\.md([#)])' "$agent"; then
     err "$label: links a markdown file — an agent resolves no reference from the plugin; carry the rule in its body"
   fi
+  tools=$(tool_list "$fm" tools)
+  denied=$(tool_list "$fm" disallowedTools)
+  # Both lists are read off the field's own line, so one going on below it would pass the
+  # checks here in part.
+  if awk '/^(tools|disallowedTools)[[:space:]]*:/ { open = 1; next }
+      open && /^[[:space:]]*(#.*)?$/ { next }
+      open && /^([[:space:]]|-|\])/ { below = 1 }
+      { open = 0 }
+      END { exit !below }' <<< "$fm"; then
+    err "$label: 'tools' or 'disallowedTools' goes on below its own line — write the whole list there, comma-separated"
+  fi
+  if grep -qx Bash <<< "$tools"; then
+    LINE="$saved_output_line" awk '
+      /^[[:space:]]*(```|~~~)/ { fenced = !fenced }
+      $0 == ENVIRON["LINE"] { n++; if (!fenced && prev == "") at = NR }
+      NR == at + 1 && at && $0 != "" { at = 0 }
+      { prev = $0 }
+      END { exit !(n == 1 && at) }' "$agent" \
+      || err "$label: runs Bash and must carry the saved-output line once, a paragraph of its own — CLAUDE.md, 'Agents'"
+    { grep -qx Read <<< "$tools" && ! grep -qx Read <<< "$denied"; } \
+      || err "$label: runs Bash but cannot use the Read tool that opens a saved output"
+  fi
   plugin_dir=${agent%%/agents/*}
   while IFS= read -r ref; do
     [ -n "$ref" ] || continue
@@ -352,8 +382,6 @@ while IFS= read -r agent; do
     # An inbox is written with the Write tool: an agent asking for one without it has no way
     # to hand anything in.
     if grep -qx inbox <<< "$subs"; then
-      tools=$(echo "$fm" | sed -nE 's/^tools[[:space:]]*:[[:space:]]*//p' | tr ',' '\n' | tr -d ' ')
-      denied=$(echo "$fm" | sed -nE 's/^disallowedTools[[:space:]]*:[[:space:]]*//p' | tr ',' '\n' | tr -d ' ')
       { grep -qx Write <<< "$tools" && ! grep -qx Write <<< "$denied"; } \
         || err "$label: asks review-round.mjs for an inbox but cannot use the Write tool that fills it"
     fi
