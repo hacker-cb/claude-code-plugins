@@ -25,6 +25,8 @@ node "<plugin root>/scripts/review-round.mjs" wait --round "<round>" --for verdi
 node "<plugin root>/scripts/review-round.mjs" result --round "<round>"
 ```
 
+**A saved output is read with the `Read` tool.** Where an output is too long for one call, Claude Code saves it to a file and answers with that file's path: open that file with `Read`, in parts by `offset` and `limit` — never with `grep`, `sed`, `cat` or another shell command, which can stop the session to ask.
+
 A review round opens the same store with `--mode round` and fills it from its finders; from `merge`
 on, the steps are the ones below.
 
@@ -48,11 +50,11 @@ on, the steps are the ones below.
 
 `merge` lists every accepted candidate by id. Group them by the key
 `findings.md` fixes — one defect at one coordinate, or one mechanism anchored at
-several — and hand the grouping to `units`: every candidate in exactly one group, the lead being the
-member whose failure scenario is the most concrete. The group is rated by its most severe member
-and checked by its lead's claim, so only the lead's carried verdict can stand for it. Distinct
-defects sharing a cause stay apart here; joining them is a reading of the verdicts, after the
-checks.
+several — and hand the grouping to `units`: every candidate in exactly one group, save one marked
+`unreachable`, which stands alone and is left out; the lead being the member whose failure scenario
+is the most concrete. The group is rated by its most severe member and checked by its lead's claim,
+so only the lead's carried verdict can stand for it. Distinct defects sharing a cause stay apart
+here; joining them is a reading of the verdicts, after the checks.
 
 Group once and queue once: a second `units` drops the queue and every verdict recorded, and a
 second `queue` drops the verdicts — both start the checks over.

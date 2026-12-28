@@ -431,7 +431,8 @@ carries the whole of what it knows in its own file under [`agents/`](agents/), d
 tools it may use, and reports through a script rather than in prose, so what it found is
 checked before anything reads it. An output too long for one call, which Claude Code saves to a
 file, each of them reads with `Read` and never through the shell, where it can stop the session
-to ask.
+to ask. A session that runs the same commands itself is told so by `references/review-pipeline.md`
+and `references/verification.md`.
 
 - [`agents/findings/verifier.md`](agents/findings/verifier.md) — `hcb-dev:findings:verifier`,
   the one checker: handed a round and a group id, it takes the claim from the store, reads the

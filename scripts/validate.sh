@@ -287,9 +287,19 @@ done < <(find plugins -type f -path '*/skills/*/SKILL.md' 2>/dev/null | sort)
 # NOT scanned for positionals: there a positional IS the feature, which is exactly why
 # a shell one must not be written beside it.
 agent_ceiling=200
-# An output over the tool's limit comes back as a file's path, and an agent that opens that
-# file through the shell can stop its session on a permission prompt.
+# An output over the tool's limit comes back as a file's path, and whoever opens that file
+# through the shell can stop the session on a permission prompt. An agent that runs Bash carries
+# the line below, and so does a skill or a reference that gives a session the review store's commands.
 saved_output_line='**A saved output is read with the `Read` tool.** Where an output is too long for one call, Claude Code saves it to a file and answers with that file'\''s path: open that file with `Read`, in parts by `offset` and `limit` — never with `grep`, `sed`, `cat` or another shell command, which can stop the session to ask.'
+# Once in the file, a paragraph of its own, outside a fence.
+carries_saved_output_line() { # file
+  LINE="$saved_output_line" awk '
+    /^[[:space:]]*(```|~~~)/ { fenced = !fenced }
+    $0 == ENVIRON["LINE"] { n++; if (!fenced && prev == "") at = NR }
+    NR == at + 1 && at && $0 != "" { at = 0 }
+    { prev = $0 }
+    END { exit !(n == 1 && at) }' "$1"
+}
 # The tools a frontmatter field names, one a line, a permission's arguments left out.
 tool_list() { # frontmatter, field
   sed -nE "s/^$2[[:space:]]*:[[:space:]]*//p" <<< "$1" \
@@ -348,12 +358,7 @@ while IFS= read -r agent; do
     err "$label: 'tools' or 'disallowedTools' goes on below its own line — write the whole list there, comma-separated"
   fi
   if grep -qx Bash <<< "$tools"; then
-    LINE="$saved_output_line" awk '
-      /^[[:space:]]*(```|~~~)/ { fenced = !fenced }
-      $0 == ENVIRON["LINE"] { n++; if (!fenced && prev == "") at = NR }
-      NR == at + 1 && at && $0 != "" { at = 0 }
-      { prev = $0 }
-      END { exit !(n == 1 && at) }' "$agent" \
+    carries_saved_output_line "$agent" \
       || err "$label: runs Bash and must carry the saved-output line once, a paragraph of its own — CLAUDE.md, 'Agents'"
     { grep -qx Read <<< "$tools" && ! grep -qx Read <<< "$denied"; } \
       || err "$label: runs Bash but cannot use the Read tool that opens a saved output"
@@ -753,6 +758,22 @@ for plugin_dir in plugins/*/; do
     || err "$plugin_dir: $distinct different lines carry \${user_config.…} — one settings line is the contract"
 done
 
+
+# --- the saved output -------------------------------------------------------
+# A session told to run the review store's commands itself meets a saved output as an agent
+# does, so the file giving it one carries the agents' line too. The script's quoted path is what
+# makes a command, run at once or through a variable; only the opening of a pass, whose answer is
+# a few fields, does not count.
+while IFS= read -r md; do
+  [ -n "$md" ] || continue
+  awk '{ if (sub(/\\$/, "")) { held = held $0 " "; next }
+      line = held $0; held = ""
+      gsub(/review-round\.mjs"[[:space:]]+init[[:space:]]+--mode[[:space:]]+pass/, "", line) }
+    line ~ /review-round\.mjs"/ { found = 1 }
+    END { exit !found }' "$md" || continue
+  carries_saved_output_line "$md" \
+    || err "$md: gives a review-round.mjs command and must carry the saved-output line once, a paragraph of its own — CLAUDE.md, 'Skills'"
+done < <(find plugins -type f \( -path '*/skills/*/SKILL.md' -o -path '*/references/*.md' \) 2>/dev/null | sort)
 
 # --- the size gate ----------------------------------------------------------
 # What a skill costs a session is what it loads, and prose grows one paragraph at a

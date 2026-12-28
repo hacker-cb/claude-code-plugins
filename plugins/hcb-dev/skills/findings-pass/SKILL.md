@@ -73,7 +73,7 @@ one `(file, line)`, or anchored at several by reviewers naming the same mechanis
 candidate. Distinct defects sharing a cause stay apart here; step 4 joins them once they are
 measured. One that came out of work on an issue is measured against that issue first (*Where it
 came from*). `merge` lists what was handed in; the grouping goes to `units`, every candidate in
-exactly one group.
+exactly one group, an `unreachable` one left out.
 
 ## 3. Verify
 
