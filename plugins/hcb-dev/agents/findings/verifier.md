@@ -65,7 +65,7 @@ cd '<checkout, from the task>' || exit 1
 ROUND="<the round id from your prompt>"
 UNIT="<the group id from your prompt>"
 P="$(node "${CLAUDE_PLUGIN_ROOT}/scripts/review-round.mjs" task --round "$ROUND" --unit "$UNIT" | jq -r .coordinate.file)"
-git grep -n '<what you look for>' -- "$P"
+git --literal-pathspecs grep -n '<what you look for>' -- "$P"
 ```
 
 Any other path you put into a command yourself goes in single-quoted, a quote inside it written
