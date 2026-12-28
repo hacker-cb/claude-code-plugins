@@ -338,16 +338,18 @@ while IFS= read -r agent; do
   fi
   tools=$(tool_list "$fm" tools)
   denied=$(tool_list "$fm" disallowedTools)
-  # The checks below read both lists off the field's own line, so a list written under it
-  # would pass them unread.
-  for field in tools disallowedTools; do
-    if grep -Eq "^$field[[:space:]]*:" <<< "$fm" && [ -z "$(tool_list "$fm" "$field")" ]; then
-      err "$label: '$field' names no tool on its own line — write the list there, comma-separated"
-    fi
-  done
+  # Both lists are read off the field's own line, so one going on below it would pass the
+  # checks here in part.
+  if awk '/^(tools|disallowedTools)[[:space:]]*:/ { open = 1; next }
+      open && /^[[:space:]]*(#.*)?$/ { next }
+      open && /^([[:space:]]|-|\])/ { below = 1 }
+      { open = 0 }
+      END { exit !below }' <<< "$fm"; then
+    err "$label: 'tools' or 'disallowedTools' goes on below its own line — write the whole list there, comma-separated"
+  fi
   if grep -qx Bash <<< "$tools"; then
     LINE="$saved_output_line" awk '
-      /^```/ { fenced = !fenced }
+      /^[[:space:]]*(```|~~~)/ { fenced = !fenced }
       $0 == ENVIRON["LINE"] { n++; if (!fenced && prev == "") at = NR }
       NR == at + 1 && at && $0 != "" { at = 0 }
       { prev = $0 }

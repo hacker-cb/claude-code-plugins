@@ -65,7 +65,7 @@ The whole of what the agent knows: its task, its limits, and the one command it 
 
 It follows the `SKILL.md` rules for scripts and positional parameters, plus its own, which
 [`CLAUDE.md`](CLAUDE.md) gives and `scripts/validate.sh` enforces: the `name` equals the file name,
-`tools` is always declared, nothing but agent definitions sits under `agents/`, no reference is
+`tools` is always declared, whole on its own line, nothing but agent definitions sits under `agents/`, no reference is
 linked from the body, an agent that submits through a schema-checked script names every field
 and enum value of that schema, and one whose `tools` include `Bash` carries the saved-output line,
 `saved_output_line` in [`scripts/validate.sh`](scripts/validate.sh), verbatim.

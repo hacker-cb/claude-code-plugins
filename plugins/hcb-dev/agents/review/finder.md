@@ -39,9 +39,9 @@ the code starts with `cd` there, the path written as any path below is.
 
 ## 2. Read the change, then the code around it
 
-Add up the lines the brief's files add and remove. Up to about 200 in all, with no count missing,
-take the change whole, in one call. The measure is a rough one: a diff within it can still come
-back as a saved file, and is then read with `Read`, as above.
+Add up the lines the brief's files add and remove. Up to about 200 in all, take the change
+whole, in one call. The measure is a rough one: a diff within it can still come back as a saved
+file, and is then read with `Read`, as above.
 
 ```bash
 ROUND="<the round id from your prompt>"

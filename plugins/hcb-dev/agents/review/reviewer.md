@@ -163,8 +163,8 @@ TASK="<the task>"
 node "${CLAUDE_PLUGIN_ROOT}/scripts/review-round.mjs" brief --round "$ROUND" --task "$TASK"
 ```
 
-Then, a call for each, opened by both assignments: a file of the change by its `n`, the code it
-had before unless the change added it, its history.
+Then, a call for each, opened by both assignments: a file of the change by its `n`; where the
+angle needs them, its history and, unless the change added it, the code it had before.
 
 ```bash
 ROUND="<the round id from your prompt>"
