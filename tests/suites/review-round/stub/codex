@@ -62,7 +62,11 @@
 #                        with inputs/endings/$CODEX_FAIL_WITH.txt, `capacity` where unset;
 #                        CODEX_REFUSE_MODEL=<slug> on that model, with `refusal`;
 #                        CODEX_CUT=1 kills itself once the error is out, before the turn's
-#                        failure; CODEX_KILLED_MODEL=<slug> kills itself on that model with
+#                        failure, CODEX_CUT=line in the middle of the error's own line,
+#                        CODEX_CUT=hang waits for the watchdog there instead; CODEX_ODD_FAILURE=1
+#                        fails the turn with a code in place of a message;
+#                        CODEX_RECONNECTED=1 first reports a reconnection and goes on working;
+#                        CODEX_KILLED_MODEL=<slug> kills itself on that model with
 #                        nothing said; CODEX_PROSE=1 completes its turn with a refusal in words
 #                        for an answer; CODEX_NOTHING=1 completes it with none; CODEX_NOSESSION=1
 #                        stops at its configuration, before any event. CODEX_QUOTES=1 first runs a
@@ -252,12 +256,16 @@ event() { node -e '
     : kind === "error" ? JSON.stringify({ type: "error", message: text }) : failed);
 ' "$1" "$here/inputs/endings/$2.txt"; }
 fail() {
+  if [ "${CODEX_CUT:-}" = line ]; then event error "$1" | cut -c1-40 | tr -d '\n'; kill -KILL $$; fi
   event error "$1"
+  if [ "${CODEX_CUT:-}" = hang ]; then sleep 30 & wait $!; fi
   [ -n "${CODEX_CUT:-}" ] && kill -KILL $$
+  if [ -n "${CODEX_ODD_FAILURE:-}" ]; then echo '{"type":"turn.failed","error":{"code":"new_kind"}}'; exit 1; fi
   event failed "$1"
   exit 1
 }
-[ -n "${CODEX_QUOTES:-}" ] && event command refusal
+[ -n "${CODEX_RECONNECTED:-}" ] && event error reconnecting
+[ -n "${CODEX_QUOTES:-}${CODEX_RECONNECTED:-}" ] && event command refusal
 [ -n "${CODEX_KILLED_MODEL:-}" ] && [ "$model" = "$CODEX_KILLED_MODEL" ] && kill -KILL $$
 [ -n "${CODEX_REFUSE_MODEL:-}" ] && [ "$model" = "$CODEX_REFUSE_MODEL" ] && fail refusal
 [ -n "${CODEX_FAIL_MODEL:-}" ] && [ "$model" = "$CODEX_FAIL_MODEL" ] && fail "${CODEX_FAIL_WITH:-capacity}"
