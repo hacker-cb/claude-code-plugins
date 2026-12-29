@@ -1684,12 +1684,13 @@ const endingOf = (message) => {
   return MAY_RUN_AGAIN.some((r) => r.test(own)) ? 'again' : 'unknown';
 };
 // The CLI's last word in what a run printed: `message`, the one its turn failed with, or the
-// last error it reported where no turn's end followed; `done`, a turn completed; `cut`, the
-// last line is part of an event, which may have been the last word. Only a line that is an
-// event of the CLI's own is read — what the pass's commands printed travels inside one, as a
-// string — so a repository holding a refusal's text is never taken for one. An error in a form
-// this does not know is a word all the same, never the one before it; and a reconnection the
-// pass went on working after is behind it. `windowed`: `printed` opens inside a line.
+// last error it reported where no turn's end followed; `done`, a turn completed; `failed`, it
+// did not; `cut`, the last line is part of an event, which may have been the last word. Only a
+// line that is an event of the CLI's own is read — what the pass's commands printed travels
+// inside one, as a string — so a repository holding a refusal's text is never taken for one.
+// An error in a form this does not know is a word all the same, never the one before it; and a
+// reconnection the pass went on working after is behind it. `windowed`: `printed` opens inside
+// a line.
 function lastWord(printed, windowed) {
   const lines = printed.trim().split('\n');
   const events = lines.map((line) => { try { return JSON.parse(line); } catch { return null; } });
@@ -1699,7 +1700,7 @@ function lastWord(printed, windowed) {
   let worked = false;
   for (const e of events.reverse()) {
     if (e?.type === 'turn.completed') return { done: true, cut, message: null };
-    if (e?.type === 'turn.failed') return { done: false, cut: false, message: said(e.error) };
+    if (e?.type === 'turn.failed') return { done: false, cut: false, failed: true, message: said(e.error) };
     if (typeof e?.type === 'string' && e.type.startsWith('item.')) worked = true;
     if (e?.type === 'error' && !(worked && said(e).startsWith('Reconnecting... '))) error ??= said(e);
   }
@@ -1939,6 +1940,8 @@ async function codex() {
         const printed = buf.toString('utf8');
         const windowed = size - from > buf.length;
         word = lastWord(printed, windowed);
+        // Whatever stands in the answer's file, a turn that failed gave none.
+        if (word.failed) value = null;
         if (word.message !== null) {
           said = quote(word.message);
           ending = endingOf(word.message);

@@ -61,6 +61,7 @@
 #                        output where CODEX_NOISE=1; CODEX_FAIL_MODEL=<slug> on that model alone,
 #                        with inputs/endings/$CODEX_FAIL_WITH.txt, `capacity` where unset;
 #                        CODEX_REFUSE_MODEL=<slug> on that model, with `refusal`;
+#                        CODEX_LEFTOVER=1 leaves the answer in its file though the turn fails;
 #                        CODEX_CUT=1 kills itself once the error is out, before the turn's
 #                        failure, CODEX_CUT=line in the middle of the error's own line,
 #                        CODEX_CUT=failure after it, in the middle of a refusal's line,
@@ -262,6 +263,7 @@ event() { node -e '
 fail() {
   if [ "${CODEX_CUT:-}" = line ]; then event error "$1" | cut -c1-40 | tr -d '\n'; kill -KILL $$; fi
   event error "$1"
+  [ -n "${CODEX_LEFTOVER:-}" ] && cp "$here/inputs/$CODEX_ANSWER" "$out"
   if [ "${CODEX_CUT:-}" = failure ]; then event failed refusal | cut -c1-40 | tr -d '\n'; kill -KILL $$; fi
   if [ "${CODEX_CUT:-}" = hang ]; then exec sleep 30; fi
   [ -n "${CODEX_CUT:-}" ] && kill -KILL $$
