@@ -1676,7 +1676,7 @@ const MAY_RUN_AGAIN = [
 ];
 const REFUSED = [
   /\bflagged (?:for|as) /i, /\breason: content_filter\b/, /\bcontent policy\b/i,
-  /\bmisalignment policy violation\b/i, /\binference hook\b/i,
+  /\bmisalignment policy violation\b/i, /\binference hook (?:blocked|denied)\b/i,
 ];
 const endingOf = (message) => {
   const own = message.trim().replace(CLI_PREFIX, '');
@@ -1684,24 +1684,26 @@ const endingOf = (message) => {
   return MAY_RUN_AGAIN.some((r) => r.test(own)) ? 'again' : 'unknown';
 };
 // The CLI's last word in what a run printed: `message`, the one its turn failed with, or the
-// last error it reported where no turn's end followed; `done`, a turn completed; `whole`, the
-// last line is an event no kill cut short. Only a line that is an event of the CLI's own is
-// read — what the pass's commands printed travels inside one, as a string — so a repository
-// holding a refusal's text is never taken for one. A turn that failed in a form this does not
-// know is still the last word, its earlier errors none; and a reconnection the pass went on
-// working after is behind it.
-function lastWord(printed) {
-  const events = printed.trim().split('\n').map((line) => { try { return JSON.parse(line); } catch { return null; } });
-  const whole = typeof events.at(-1)?.type === 'string';
+// last error it reported where no turn's end followed; `done`, a turn completed; `cut`, the
+// last line is part of an event, which may have been the last word. Only a line that is an
+// event of the CLI's own is read — what the pass's commands printed travels inside one, as a
+// string — so a repository holding a refusal's text is never taken for one. An error in a form
+// this does not know is a word all the same, never the one before it; and a reconnection the
+// pass went on working after is behind it. `windowed`: `printed` opens inside a line.
+function lastWord(printed, windowed) {
+  const lines = printed.trim().split('\n');
+  const events = lines.map((line) => { try { return JSON.parse(line); } catch { return null; } });
+  const cut = !events.at(-1) && (lines.at(-1).startsWith('{') || (windowed && lines.length === 1));
+  const said = (v) => (typeof v?.message === 'string' ? v.message : `an error with no message: ${JSON.stringify(v)}`);
   let error = null;
   let worked = false;
   for (const e of events.reverse()) {
-    if (e?.type === 'turn.completed') return { done: true, whole, message: null };
-    if (e?.type === 'turn.failed') return { done: false, whole, message: typeof e.error?.message === 'string' ? e.error.message : `its turn failed: ${JSON.stringify(e.error)}` };
+    if (e?.type === 'turn.completed') return { done: true, cut, message: null };
+    if (e?.type === 'turn.failed') return { done: false, cut: false, message: said(e.error) };
     if (typeof e?.type === 'string' && e.type.startsWith('item.')) worked = true;
-    if (e?.type === 'error' && typeof e.message === 'string' && !(worked && e.message.startsWith('Reconnecting... '))) error ??= e.message;
+    if (e?.type === 'error' && !(worked && said(e).startsWith('Reconnecting... '))) error ??= said(e);
   }
-  return { done: false, whole, message: error };
+  return { done: false, cut, message: error };
 }
 
 // The pass itself, off the event loop's back: a process that outlives its watchdog is asked
@@ -1935,22 +1937,24 @@ async function codex() {
         const buf = Buffer.alloc(Math.max(0, Math.min(size - from, 64 * 1024)));
         readSync(at, buf, 0, buf.length, size - buf.length);
         const printed = buf.toString('utf8');
-        word = lastWord(printed);
+        const windowed = size - from > buf.length;
+        word = lastWord(printed, windowed);
         if (word.message !== null) {
           said = quote(word.message);
           ending = endingOf(word.message);
+          if (word.cut && ending === 'again') ending = 'unknown';
         } else if (left) {
           said = `it answered with no JSON: ${quote(left)}`;
         } else {
           // The first line may be an event's end, where the window opened inside one.
-          const lines = printed.split('\n').slice(size - from > buf.length ? 1 : 0).filter((l) => !l.startsWith('{'));
+          const lines = printed.split('\n').slice(windowed ? 1 : 0).filter((l) => !l.startsWith('{'));
           said = tail(lines.join('\n'), 5) || (word.done ? 'its turn completed with no answer' : 'the CLI did not say why');
-          if (r.signal && !r.timedOut && !word.done && word.whole) ending = 'again';
+          if (r.signal && !r.timedOut && !word.done && !word.cut) ending = 'again';
         }
       } finally {
         closeSync(at);
       }
-      return { model, effort, value, ran: true, timedOut: r.timedOut, span, how, ending, said, word: word.message !== null };
+      return { model, effort, value, ran: true, timedOut: r.timedOut, span, how, ending, said, word: word.message !== null || left !== '' };
     };
     const unknown = 'and not for a limit or a failure this script knows';
     const overtime = (r) => `the watchdog ended it${r.word ? `; the CLI had said last: ${r.said}` : ''}`;

@@ -63,12 +63,15 @@
 #                        CODEX_REFUSE_MODEL=<slug> on that model, with `refusal`;
 #                        CODEX_CUT=1 kills itself once the error is out, before the turn's
 #                        failure, CODEX_CUT=line in the middle of the error's own line,
+#                        CODEX_CUT=failure after it, in the middle of a refusal's line,
 #                        CODEX_CUT=hang waits for the watchdog there instead; CODEX_ODD_FAILURE=1
-#                        fails the turn with a code in place of a message;
+#                        fails the turn with a code in place of a message, CODEX_ODD_FAILURE=error
+#                        reports such an error and kills itself; CODEX_SILENT_MODEL=<slug>
+#                        kills itself on that model before it prints anything;
 #                        CODEX_RECONNECTED=1 first reports a reconnection and goes on working;
 #                        CODEX_KILLED_MODEL=<slug> kills itself on that model with
 #                        nothing said; CODEX_PROSE=1 completes its turn with a refusal in words
-#                        for an answer; CODEX_NOTHING=1 completes it with none; CODEX_NOSESSION=1
+#                        for an answer, CODEX_PROSE=hang leaves one and never ends; CODEX_NOTHING=1 completes it with none; CODEX_NOSESSION=1
 #                        stops at its configuration, before any event. CODEX_QUOTES=1 first runs a
 #                        command that prints a refusal, in prose and as an event of the CLI's.
 set -u
@@ -245,6 +248,7 @@ if [ -n "${CODEX_NOSESSION:-}" ]; then
   echo "Error loading config.toml: unknown variant" >&2
   exit 1
 fi
+[ -n "${CODEX_SILENT_MODEL:-}" ] && [ "$model" = "$CODEX_SILENT_MODEL" ] && kill -KILL $$
 echo '{"type":"thread.started","thread_id":"00000000-0000-7000-8000-000000000000"}'
 echo '{"type":"turn.started"}'
 # An event carrying the text of the file named, as the CLI writes one.
@@ -258,8 +262,10 @@ event() { node -e '
 fail() {
   if [ "${CODEX_CUT:-}" = line ]; then event error "$1" | cut -c1-40 | tr -d '\n'; kill -KILL $$; fi
   event error "$1"
-  if [ "${CODEX_CUT:-}" = hang ]; then sleep 30 & wait $!; fi
+  if [ "${CODEX_CUT:-}" = failure ]; then event failed refusal | cut -c1-40 | tr -d '\n'; kill -KILL $$; fi
+  if [ "${CODEX_CUT:-}" = hang ]; then exec sleep 30; fi
   [ -n "${CODEX_CUT:-}" ] && kill -KILL $$
+  if [ "${CODEX_ODD_FAILURE:-}" = error ]; then echo '{"type":"error","code":"new_kind"}'; kill -KILL $$; fi
   if [ -n "${CODEX_ODD_FAILURE:-}" ]; then echo '{"type":"turn.failed","error":{"code":"new_kind"}}'; exit 1; fi
   event failed "$1"
   exit 1
@@ -274,7 +280,10 @@ if [ -n "${CODEX_EMPTY:-}" ]; then
   fail usage-limit
 fi
 if [ -n "${CODEX_PROSE:-}${CODEX_NOTHING:-}" ]; then
-  if [ -n "${CODEX_PROSE:-}" ]; then echo "I can't help with reviewing this change." > "$out"; else : > "$out"; fi
+  if [ -n "${CODEX_PROSE:-}" ]; then
+    echo "I can't help with reviewing this change." > "$out"
+    [ "$CODEX_PROSE" = hang ] && exec sleep 30
+  else : > "$out"; fi
   echo '{"type":"turn.completed","usage":{}}'
   exit 0
 fi
