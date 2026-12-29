@@ -1,0 +1,1 @@
+{"detail":"The 'gpt-test' model is not supported when using Codex with a ChatGPT account."}

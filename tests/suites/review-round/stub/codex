@@ -54,10 +54,27 @@
 #                        writes inputs/$CODEX_ANSWER to F, `@top` in it read as the directory
 #                        it runs in. CODEX_SLEEP=<s> waits first — after the answer where
 #                        CODEX_LATE=1; CODEX_TRAP=1 keeps a .codex-term beside the marker when
-#                        told to stop; CODEX_EMPTY=1 writes nothing and prints a usage-limit
-#                        notice, after 70 KB of other output where CODEX_NOISE=1; CODEX_GROUP=1 groups the round while it runs, as a conductor
-#                        that stopped waiting would; CODEX_FAIL_MODEL=<slug> answers nothing
-#                        and prints a model-capacity notice when run on that model.
+#                        told to stop; CODEX_GROUP=1 groups the round while it runs, as a conductor
+#                        that stopped waiting would. What it prints is the CLI's --json events,
+#                        and without the flag it refuses the call. A run without an answer:
+#                        CODEX_EMPTY=1 fails its turn with a usage limit, after 70 KB of other
+#                        output where CODEX_NOISE=1; CODEX_FAIL_MODEL=<slug> on that model alone,
+#                        with inputs/endings/$CODEX_FAIL_WITH.txt, `capacity` where unset;
+#                        CODEX_REFUSE_MODEL=<slug> on that model, with `refusal`;
+#                        CODEX_LEFTOVER=1 leaves the answer in its file though the turn fails;
+#                        CODEX_CUT=1 kills itself once the error is out, before the turn's
+#                        failure, CODEX_CUT=line in the middle of the error's own line,
+#                        CODEX_CUT=failure after it, in the middle of a refusal's line,
+#                        CODEX_CUT=hang waits for the watchdog there instead; CODEX_ODD_FAILURE=1
+#                        fails the turn with a code in place of a message, CODEX_ODD_FAILURE=error
+#                        reports such an error and kills itself; CODEX_SILENT_MODEL=<slug>
+#                        kills itself on that model before it prints anything;
+#                        CODEX_RECONNECTED=1 first reports a reconnection and goes on working;
+#                        CODEX_KILLED_MODEL=<slug> kills itself on that model with
+#                        nothing said; CODEX_PROSE=1 completes its turn with a refusal in words
+#                        for an answer, CODEX_PROSE=hang leaves one and never ends; CODEX_NOTHING=1 completes it with none; CODEX_NOSESSION=1
+#                        stops at its configuration, before any event. CODEX_QUOTES=1 first runs a
+#                        command that prints a refusal, in prose and as an event of the CLI's.
 set -u
 here=$(cd "$(dirname "$0")/.." && pwd)
 mark="${STUB_MARKER_FILE:?the runner sets STUB_MARKER_FILE}"
@@ -220,6 +237,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 cat > "$mark.codex-stdin"
+grep -qx -e --json "$mark.codex-argv" || { echo "codex stub: exec was called without --json" >&2; exit 64; }
 [ -n "$out" ] && [ -f "$(dirname "$out")/codex.argv" ] && cp "$(dirname "$out")/codex.argv" "$mark.codex-round-argv"
 [ -n "$schema" ] && cp "$schema" "$mark.codex-schema"
 # Asked to stop, it says so where a case can see it. The wait runs in the background so the
@@ -227,14 +245,49 @@ cat > "$mark.codex-stdin"
 [ -n "${CODEX_TRAP:-}" ] && trap 'echo term > "$mark.codex-term"; exit 143' TERM
 pause() { [ -n "${CODEX_SLEEP:-}" ] && { sleep "$CODEX_SLEEP" & wait $!; }; return 0; }
 [ -z "${CODEX_LATE:-}" ] && pause
-if [ -n "${CODEX_FAIL_MODEL:-}" ] && [ "$model" = "$CODEX_FAIL_MODEL" ]; then
-  echo "ERROR: $model is at capacity right now. Try another model." >&2
+if [ -n "${CODEX_NOSESSION:-}" ]; then
+  echo "Error loading config.toml: unknown variant" >&2
   exit 1
 fi
+[ -n "${CODEX_SILENT_MODEL:-}" ] && [ "$model" = "$CODEX_SILENT_MODEL" ] && kill -KILL $$
+echo '{"type":"thread.started","thread_id":"00000000-0000-7000-8000-000000000000"}'
+echo '{"type":"turn.started"}'
+# An event carrying the text of the file named, as the CLI writes one.
+event() { node -e '
+  const [, kind, file] = process.argv; const text = require("fs").readFileSync(file, "utf8").trim();
+  const failed = JSON.stringify({ type: "turn.failed", error: { message: text } });
+  console.log(kind === "command" ? JSON.stringify({ type: "item.completed", item: { id: "item_0", type: "command_execution", command: "cat notes",
+    aggregated_output: `ERROR: ${text}\nERROR: ${text}\n${failed}\n`, exit_code: 0, status: "completed" } })
+    : kind === "error" ? JSON.stringify({ type: "error", message: text }) : failed);
+' "$1" "$here/inputs/endings/$2.txt"; }
+fail() {
+  if [ "${CODEX_CUT:-}" = line ]; then event error "$1" | cut -c1-40 | tr -d '\n'; kill -KILL $$; fi
+  event error "$1"
+  [ -n "${CODEX_LEFTOVER:-}" ] && cp "$here/inputs/$CODEX_ANSWER" "$out"
+  if [ "${CODEX_CUT:-}" = failure ]; then event failed refusal | cut -c1-40 | tr -d '\n'; kill -KILL $$; fi
+  if [ "${CODEX_CUT:-}" = hang ]; then exec sleep 30; fi
+  [ -n "${CODEX_CUT:-}" ] && kill -KILL $$
+  if [ "${CODEX_ODD_FAILURE:-}" = error ]; then echo '{"type":"error","code":"new_kind"}'; kill -KILL $$; fi
+  if [ -n "${CODEX_ODD_FAILURE:-}" ]; then echo '{"type":"turn.failed","error":{"code":"new_kind"}}'; exit 1; fi
+  event failed "$1"
+  exit 1
+}
+[ -n "${CODEX_RECONNECTED:-}" ] && event error reconnecting
+[ -n "${CODEX_QUOTES:-}${CODEX_RECONNECTED:-}" ] && event command refusal
+[ -n "${CODEX_KILLED_MODEL:-}" ] && [ "$model" = "$CODEX_KILLED_MODEL" ] && kill -KILL $$
+[ -n "${CODEX_REFUSE_MODEL:-}" ] && [ "$model" = "$CODEX_REFUSE_MODEL" ] && fail refusal
+[ -n "${CODEX_FAIL_MODEL:-}" ] && [ "$model" = "$CODEX_FAIL_MODEL" ] && fail "${CODEX_FAIL_WITH:-capacity}"
 if [ -n "${CODEX_EMPTY:-}" ]; then
   [ -n "${CODEX_NOISE:-}" ] && awk 'BEGIN { for (i = 0; i < 1000; i++) printf "%070d\n", i }'
-  echo "ERROR: You've hit your usage limit. Try again later." >&2
-  exit 1
+  fail usage-limit
+fi
+if [ -n "${CODEX_PROSE:-}${CODEX_NOTHING:-}" ]; then
+  if [ -n "${CODEX_PROSE:-}" ]; then
+    echo "I can't help with reviewing this change." > "$out"
+    [ "$CODEX_PROSE" = hang ] && exec sleep 30
+  else : > "$out"; fi
+  echo '{"type":"turn.completed","usage":{}}'
+  exit 0
 fi
 [ -n "${CODEX_GROUP:-}" ] && echo '{"units": []}' > "$(dirname "$out")/units.json"
 if [ -n "$out" ]; then
@@ -242,5 +295,5 @@ if [ -n "$out" ]; then
   TOP="$top" awk '{ out = ""; s = $0; while ((i = index(s, "@top")) > 0) { out = out substr(s, 1, i - 1) ENVIRON["TOP"]; s = substr(s, i + 4) } print out s }' "$here/inputs/${CODEX_ANSWER:?a case names its answer}" > "$out"
 fi
 [ -n "${CODEX_LATE:-}" ] && pause
-echo "codex stub: answered"
+echo '{"type":"turn.completed","usage":{}}'
 exit 0
