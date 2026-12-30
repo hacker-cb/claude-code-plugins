@@ -15,7 +15,7 @@ catalogue is the order of a report; no report invents a heading outside it.
 | `## The picture` | bullets | a standing reading of ground nothing changed — counts, milestones, the front line, and what could not be seen |
 | `## Where it stands` | table | one row per unit the report tracks — a batch, a slice, an issue, the next wave — its state and what it waits on |
 | `## The plan` | table | what is proposed and not yet done — candidate batches, a layout, slices, branches and the settlements a gate shows |
-| `## Review coverage` | table | one row per source — what it covered, at what effort, how long it ran, and the result `multi-review` classified — and a last row for the round as a whole |
+| `## Review coverage` | table | one row per source — what it covered, which model did it and at what effort, how long it ran, and the result `multi-review` classified — and a last row for the round as a whole |
 | `## Findings` | table | the table [`findings-table.md`](findings-table.md) fixes, its header and footer lines with it |
 | `## Issues` | bullets | the issues the run settles, at their state now — an epic's own issue and its waves', being structure, are not among them |
 | `## What it leaves` | bullets | what the run leaves standing behind it |
@@ -47,7 +47,7 @@ left out of a report carrying it: with nothing, its header alone says `0 after d
   parent's history make it, in a batch its own build, request and return; each says when it was
   read, and one the tree does not confirm reads unknown.
 - **`Review coverage`** — `multi-review`'s own rows, unfolded, the slice in a column of its own
-  where a run has several, each as [`review-pipeline.md`](review-pipeline.md) classifies it.
+  where a run has several, each read as [`review-coverage.md`](review-coverage.md) has it.
 - **`Issues`** — closed, or still open and why: a merged slice does not say what became of its issue.
 - **`What it leaves`** — any ref a completion could not retire and why
   ([`branch-retirement.md`](branch-retirement.md)), any local branch of this run no merge took,
@@ -124,9 +124,11 @@ Answer by number; "go" takes every recommendation.
 ## Review coverage
 | slice | source | covered | effort | time | result |
 |---|---|---|---|---|---|
-| `export/csv` | `claude` | `<base>`, 4 files | high | 6 min 10 s | 🟢 no findings |
-| `export/csv` | `codex` | `<base>`, 4 files | xhigh | 11 min 40 s | 🟢 no findings |
+| `export/csv` | `claude` | `<base>`, 4 files | high · `<model>` | 6 min 10 s | 🟢 no findings |
+| `export/csv` | `codex` | `<base>`, 4 files | xhigh · `<second model>` | 11 min 40 s | 🟡 covered by another model, no findings — `<first model>` refused by the provider |
 | `export/csv` | `round` | — | — | 14 min 20 s | checks 0 s |
+
+- `codex`, `<first model>`, xhigh — refused by the provider (exit 1): "<its words, from the first>"
 
 ## Findings
 **Findings — 0 after dedup · verified by none · confirmed 0 · unproven 0 · not measured 0 · refuted 0, dropped**

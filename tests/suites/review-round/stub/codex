@@ -4,6 +4,7 @@
 #   codex debug models   prints a catalog: gpt-test (low → xhigh), gpt-small (low, medium,
 #                        a 50-token window) and gpt-bare (no levels) listed, gpt-test first by
 #                        priority, and gpt-hidden unlisted; CODEX_BARE_PRIORITY=<n> moves gpt-bare;
+#                        CODEX_MORE=1 lists gpt-third and gpt-fourth (low → high) after them;
 #                        CODEX_NOLIST=1 lists none of them; CODEX_NOCAT=1 fails to answer
 #   codex debug prompt-input -c …
 #                        keeps its argv beside the marker as .codex-preflight-argv, then
@@ -60,7 +61,8 @@
 #                        CODEX_EMPTY=1 fails its turn with a usage limit, after 70 KB of other
 #                        output where CODEX_NOISE=1; CODEX_FAIL_MODEL=<slug> on that model alone,
 #                        with inputs/endings/$CODEX_FAIL_WITH.txt, `capacity` where unset;
-#                        CODEX_REFUSE_MODEL=<slug> on that model, with `refusal`;
+#                        CODEX_REFUSE_MODEL=<slug> on that model, with `refusal` — either may
+#                        name several, a comma between them;
 #                        CODEX_LEFTOVER=1 leaves the answer in its file though the turn fails;
 #                        CODEX_CUT=1 kills itself once the error is out, before the turn's
 #                        failure, CODEX_CUT=line in the middle of the error's own line,
@@ -155,6 +157,10 @@ if [ "${1:-}" = debug ] && [ "${2:-}" = models ] && [ -n "${CODEX_NOLIST:-}" ]; 
   exit 0
 fi
 if [ "${1:-}" = debug ] && [ "${2:-}" = models ]; then
+  more=""
+  [ -n "${CODEX_MORE:-}" ] && more=',
+  {"slug": "gpt-fourth", "visibility": "list", "priority": 5, "supported_reasoning_levels": [{"effort": "low"}, {"effort": "medium"}, {"effort": "high"}]},
+  {"slug": "gpt-third", "visibility": "list", "priority": 4, "supported_reasoning_levels": [{"effort": "low"}, {"effort": "medium"}, {"effort": "high"}]}'
   cat <<JSON
 {"models": [
   {"slug": "gpt-small", "visibility": "list", "priority": 2, "context_window": 50,
@@ -163,7 +169,7 @@ if [ "${1:-}" = debug ] && [ "${2:-}" = models ]; then
    "supported_reasoning_levels": [{"effort": "low"}, {"effort": "medium"}, {"effort": "high"}, {"effort": "xhigh"}]},
   {"slug": "gpt-hidden", "visibility": "hide", "priority": 0,
    "supported_reasoning_levels": [{"effort": "high"}]},
-  {"slug": "gpt-bare", "visibility": "list", "priority": ${CODEX_BARE_PRIORITY:-3}, "supported_reasoning_levels": []}
+  {"slug": "gpt-bare", "visibility": "list", "priority": ${CODEX_BARE_PRIORITY:-3}, "supported_reasoning_levels": []}$more
 ]}
 JSON
   exit 0
@@ -275,8 +281,8 @@ fail() {
 [ -n "${CODEX_RECONNECTED:-}" ] && event error reconnecting
 [ -n "${CODEX_QUOTES:-}${CODEX_RECONNECTED:-}" ] && event command refusal
 [ -n "${CODEX_KILLED_MODEL:-}" ] && [ "$model" = "$CODEX_KILLED_MODEL" ] && kill -KILL $$
-[ -n "${CODEX_REFUSE_MODEL:-}" ] && [ "$model" = "$CODEX_REFUSE_MODEL" ] && fail refusal
-[ -n "${CODEX_FAIL_MODEL:-}" ] && [ "$model" = "$CODEX_FAIL_MODEL" ] && fail "${CODEX_FAIL_WITH:-capacity}"
+case ",${CODEX_REFUSE_MODEL:-}," in *",$model,"*) fail refusal ;; esac
+case ",${CODEX_FAIL_MODEL:-}," in *",$model,"*) fail "${CODEX_FAIL_WITH:-capacity}" ;; esac
 if [ -n "${CODEX_EMPTY:-}" ]; then
   [ -n "${CODEX_NOISE:-}" ] && awk 'BEGIN { for (i = 0; i < 1000; i++) printf "%070d\n", i }'
   fail usage-limit

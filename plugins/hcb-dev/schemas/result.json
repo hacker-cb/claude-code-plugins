@@ -47,8 +47,32 @@
         "rejected": { "type": "integer", "minimum": 0 },
         "effort": { "type": "string" },
         "model": { "type": "string" },
+        "unanswered": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/unansweredRun" } },
+        "switched": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/switchedTask" } },
+        "unrecorded": { "type": "array", "minItems": 1, "items": { "type": "string" } },
         "notes": { "type": "array", "items": { "type": "string" } },
         "time_s": { "$ref": "#/$defs/seconds" }
+      }
+    },
+    "unansweredRun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "effort", "ending", "how", "said"],
+      "properties": {
+        "model": { "type": "string", "minLength": 1 },
+        "effort": { "type": "string", "minLength": 1 },
+        "ending": { "type": "string", "enum": ["refused", "no answer", "timed out"] },
+        "how": { "type": "string", "minLength": 1 },
+        "said": { "type": "string", "minLength": 1 }
+      }
+    },
+    "switchedTask": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task", "models"],
+      "properties": {
+        "task": { "type": "string", "minLength": 1 },
+        "models": { "type": "array", "minItems": 2, "items": { "type": "string", "minLength": 1 } }
       }
     },
     "seconds": { "type": ["integer", "null"], "minimum": 0 },

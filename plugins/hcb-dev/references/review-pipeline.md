@@ -102,9 +102,9 @@ narrowing where there is one; never launch it.
 | it returned without handing in | one reminder; still nothing — `partial` |
 | a model's limit | launched again on another model, named in the status; failing again — `unavailable` |
 | the account's limit | `unavailable`, the notice in the status |
-| Codex answered nothing, for a limit or a failure the script knows | where its watchdog has time left, the pass runs once more on the next model the catalog lists, both named in the status whatever ends it — the second's sandbox refused among them; still nothing, or not in time — `unavailable`, what the CLI said last or the watchdog in the status |
-| the provider refused the Codex pass under its own rules, on either run, or it ended in a way the script does not know, which may be a refusal | `unavailable`, the CLI's words quoted in the status; never sent to another model, by the script or by hand — whether to ask for the access a refusal names is the user's |
-| Codex did not confirm its sandbox holds the pass to the tree | never run — `unavailable`, what the CLI showed in the status |
+| a model gave the Codex pass no answer — refused by the provider under its own rules, a limit, a failure, an answer that is no review | the pass goes on to the next model the catalog lists, the request unchanged, three models at the most and all inside its one watchdog; the status names each that gave none, with how it ended. An answer — `covered`, a review by Codex on the model named; none — `unavailable`. Never sent on by hand, nor reworded or split to get past a refusal; whether to ask for the access a refusal names is the user's |
+| the Codex CLI stopped before it opened a session, as it would on any model | `unavailable`, its last lines in the status; no other model is asked |
+| Codex did not confirm its sandbox holds the pass to the tree, on whichever model | not run on it, nor on one after it — `unavailable`, what the CLI showed in the status |
 | a verifier stopped by a model's limit | launched again on another model; failing again, its group reads `not measured — failed` |
 | it was never launched, or never returned | `partial` for its source, the task named — `unavailable` where no task of that source answered |
 | no agents at all | `depth` for the finders' source |
@@ -116,16 +116,8 @@ a line past a file's end, an untracked file — is dropped and named, and its ta
 
 ## The coverage it reports
 
-One row per source, as covered as its least covered task:
-
-| state | the row reads |
-|---|---|
-| `covered` | 🟢 |
-| `partial` | 🔴 `partial`, and what it missed |
-| `depth` | 🔴 `partial — depth`: the tasks ran with no agents, and nothing was checked |
-| `unavailable` | 🔴 `UNAVAILABLE`, with the notice |
-| `nothing` | 🔴 `nothing to review` |
-| `n/a` | ⚪ `n/a`, with the caller's reason |
+One row per source, as covered as its least covered task — how each state reads, and who did the
+review, is [`review-coverage.md`](review-coverage.md)'s.
 
 **What a gap stops.** A round holds the work back only where no source it ran covered the change
 whole, or one the caller asked for by name did not. Any other gap — a finder out of turns while
@@ -142,9 +134,9 @@ node "<plugin root>/scripts/review-round.mjs" result --round "<round>"
 
 What `result` holds besides the coverage above — the findings, the refuted, the warnings — is
 read as `verification.md`'s *Reading the result* reads it; a finding's `found_by` names every
-source that reported it, and Codex's row names the model and level it ran at. Report it as
-`## Review coverage` from `coverage` — a row per source the round was opened with, with the
-round's base, its file count, its rung and its `time_s`, then a last row, `round`, from `timing`:
-`wall_s` its time, `checks <check_s>` its result — and `## Findings` laid out
-by `findings-table.md`, `verified by verifier` where any check ran. A finding's text is its
-finder's, in the round's language: pass it on as written.
+source that reported it. Report it as `## Review coverage` from `coverage` — a row per source the
+round was opened with, read as `review-coverage.md` reads it, with the round's base, its file
+count, its rung and its `time_s`, then a last row, `round`, from `timing`: `wall_s` its time,
+`checks <check_s>` its result — and `## Findings` laid out by `findings-table.md`, `verified by
+verifier` where any check ran. A finding's text is its finder's, in the round's language: pass it
+on as written.

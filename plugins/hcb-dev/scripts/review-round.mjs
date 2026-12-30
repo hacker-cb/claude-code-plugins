@@ -126,17 +126,21 @@ const WAIT_CAP_S = 540; // under the Bash tool's 10-minute ceiling, so one windo
 // is killed, how long past both its lock still holds, and how much of the diff travels in its
 // prompt — a share of the model's window, or a fixed budget where the catalog gives none.
 const CATALOG_MS = 60_000;
-// The CLI calls a pass may make before its first run, each bounded by CATALOG_MS: the MCP
-// servers to switch off, the features that tell whether the apps connector has a switch, the
-// catalog, and the sandbox's two checks for each of two runs.
-const PRE_RUN_CALLS = 7;
+// A pass a model gave no answer goes on to the next, this many models at the most.
+const MAX_RUNS = 3;
+// The CLI calls a pass may make beside its runs, each bounded by CATALOG_MS: the MCP servers
+// to switch off, the features that tell whether the apps connector has a switch, the catalog,
+// and the sandbox's two checks before each run.
+const PRE_RUN_CALLS = 3 + 2 * MAX_RUNS;
 const TERM_GRACE_MS = 10_000;
 const LOCK_GRACE_MS = 60_000;
 const INLINE_SHARE = 0.25;
 const INLINE_KB = 256;
-// A pass that gave no answer runs once more on another model only where this much of its
-// watchdog is left: less is no time to review a change in.
+// It goes on only where this much of its watchdog is left: less is no time to review a
+// change in.
 const RERUN_MIN_MS = 60_000;
+// How much of a log's either end is read to say how a run went.
+const LOG_END = 64 * 1024;
 const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/;
 
 // A revision git is to read — a branch, a tag, a sha, `HEAD~1` — held only to never
@@ -1192,8 +1196,9 @@ function admits(round, task, source, append = false) {
 
 // A task's answer, checked and kept: the schema, the plan's limit, every anchor against the
 // tree the round reads, then the submission and the task's status — both claimed, never
-// written over. `extra` rides into the status: the model and level an engine ran at, the
-// notes it earned on the way in, and each way it says it covered less than the change.
+// written over. `extra` rides into the status: the model and level an engine ran at, the runs
+// that gave it no answer, the notes it earned on the way in, and each way it says it covered
+// less than the change.
 // With `extra.append` — `add`'s — a task's later submission adds to its earlier one instead:
 // an agent whose first hand-in carried part of what it found, a command refused on the way,
 // loses nothing by handing in the rest. A candidate already held, every field the same, is
@@ -1321,6 +1326,7 @@ function storeHeld(round, task, source, value, planned, extra, repo, file) {
     claimJson(path.join(round.dir, 'sources', `${task}.status.json`), {
       task, source, state, candidates: kept.length, rejected: rejected.length, notes,
       ...(extra.model ? { model: extra.model } : {}), ...(extra.effort ? { effort: extra.effort } : {}),
+      ...(extra.unanswered ? { unanswered: extra.unanswered } : {}),
       at: new Date().toISOString(),
     });
   }
@@ -1334,7 +1340,9 @@ function storeHeld(round, task, source, value, planned, extra, repo, file) {
 // path to it, the probe showed, lets a low level answer without reading anything — and the
 // answer comes back in a strict schema derived from the candidates' own. A watchdog ends the
 // process whatever happens, and the task gets a status either way; what Codex hands in meets
-// the same checks a finder's does, one candidate at a time.
+// the same checks a finder's does, one candidate at a time. A model that gave no answer, a
+// refusal by its provider among the reasons, hands the pass on to the next one the catalog
+// lists, the request unchanged; the status names every one of them.
 function codexSchema(limit) {
   const cand = load('candidates.json').$defs.candidate;
   const fields = Object.keys(cand.properties).filter((k) => k !== 'verdict');
@@ -1649,62 +1657,34 @@ function codexPrompt(round, text, limit, rules, inline) {
   ].filter((l) => l !== null).join('\n');
 }
 
-// How a run that gave no answer ended, which decides whether the pass may go to another model:
-// a limit or a failure of the CLI's may, a refusal by the provider never, and an ending
-// recognised as neither is held for a refusal the CLI has no name for yet — so what is listed
-// is the first kind, and the refusals only name a loss.
-// Read in codex-cli 0.179.0; look here again once the CLI words an ending differently:
-// - inside, the CLI tells every kind apart (`CodexErrorInfo`), but `exec --json` hands on the
-//   message alone (exec/src/exec_events.rs). A limit's or a failure's opens with the CLI's own
-//   words (protocol/src/error.rs), a refusal's is whatever the provider wrote.
-// - `stream disconnected before completion: ` is no proof of a lost connection: a stop by the
-//   content filter reads so, and so does the provider's text under any code the CLI does not
-//   know. Only the CLI's own words after it are.
-// - an error met while the context is compacted carries a prefix of the CLI's before its text.
-const CLI_PREFIX = /^Error running remote compact task: /;
-const MAY_RUN_AGAIN = [
-  /^You[’']ve hit your usage limit/, /^You hit your spend cap/, /^Your workspace is out of credits/,
-  /^Quota exceeded\./, /^Your API (?:key|project|organization) has reached its spend limit/,
-  /^Selected model is at capacity/, /^Flex capacity unavailable/, /^rate limit exceeded: /,
-  /^We[’']re currently experiencing high demand/, /^exceeded retry limit, last status: (?:429|5\d\d)\b/,
-  /^unexpected status (?:429|5\d\d)\b/, /^Connection failed: /, /^Error while reading the server response: /,
-  /^request timed out/, /^Codex ran out of room in the model's context window/,
-  /^stream disconnected before completion: (?:stream closed before response\.completed|idle timeout (?:waiting for (?:SSE|websocket)|sending websocket request)|websocket closed(?: by server before response\.completed)?|websocket connection is closed|Transport error: network error: .*|error sending request for url \(.*)$/,
-  // The provider's own words, whole, bare or as the body they came in: they are about the
-  // model, not about what it was sent.
-  /^(?:\{"detail":")?The '[^']+' model is not supported when using Codex with a ChatGPT account\.(?:"\})?$/,
-];
+// What names an ending a refusal: the words of a provider that turned a request down under its
+// own rules. It names the ending in the report and decides nothing — a pass with no answer goes
+// on to the next model whatever ended it, and one worded otherwise reads as no answer, its
+// words quoted. `exec --json` hands on the message alone, with no code (codex-cli 0.179.0,
+// exec/src/exec_events.rs).
 const REFUSED = [
   /\bflagged (?:for|as) /i, /\breason: content_filter\b/, /\bcontent policy\b/i,
   /\bmisalignment policy violation\b/i, /\binference hook (?:blocked|denied)\b/i,
 ];
-const endingOf = (message) => {
-  const own = message.trim().replace(CLI_PREFIX, '');
-  if (REFUSED.some((r) => r.test(own))) return 'refused';
-  return MAY_RUN_AGAIN.some((r) => r.test(own)) ? 'again' : 'unknown';
-};
+// A line of the log that is an event of the CLI's own, or null.
+const eventOf = (line) => { try { const e = JSON.parse(line); return typeof e?.type === 'string' ? e : null; } catch { return null; } };
 // The CLI's last word in what a run printed: `message`, the one its turn failed with, or the
 // last error it reported where no turn's end followed; `done`, a turn completed; `failed`, it
-// did not; `cut`, the last line is part of an event, which may have been the last word. Only a
-// line that is an event of the CLI's own is read — what the pass's commands printed travels
-// inside one, as a string — so a repository holding a refusal's text is never taken for one.
-// An error in a form this does not know is a word all the same, never the one before it; and a
-// reconnection the pass went on working after is behind it. `windowed`: `printed` opens inside
-// a line.
-function lastWord(printed, windowed) {
-  const lines = printed.trim().split('\n');
-  const events = lines.map((line) => { try { return JSON.parse(line); } catch { return null; } });
-  const cut = !events.at(-1) && (lines.at(-1).startsWith('{') || (windowed && lines.length === 1));
+// did not. Only a line that is an event of the CLI's own is read — what the pass's commands
+// printed travels inside one, as a string — so a repository holding a refusal's text is never
+// taken for one. An error in a form this does not know is a word all the same, never the one
+// before it; and a reconnection the pass went on working after is behind it.
+function lastWord(printed) {
   const said = (v) => (typeof v?.message === 'string' ? v.message : `an error with no message: ${JSON.stringify(v)}`);
   let error = null;
   let worked = false;
-  for (const e of events.reverse()) {
-    if (e?.type === 'turn.completed') return { done: true, cut, message: null };
-    if (e?.type === 'turn.failed') return { done: false, cut: false, failed: true, message: said(e.error) };
-    if (typeof e?.type === 'string' && e.type.startsWith('item.')) worked = true;
-    if (e?.type === 'error' && !(worked && said(e).startsWith('Reconnecting... '))) error ??= said(e);
+  for (const e of printed.trim().split('\n').map(eventOf).filter(Boolean).reverse()) {
+    if (e.type === 'turn.completed') return { done: true, message: null };
+    if (e.type === 'turn.failed') return { failed: true, message: said(e.error) };
+    if (e.type.startsWith('item.')) worked = true;
+    if (e.type === 'error' && !(worked && said(e).startsWith('Reconnecting... '))) error ??= said(e);
   }
-  return { done: false, cut, message: error };
+  return { message: error };
 }
 
 // The pass itself, off the event loop's back: a process that outlives its watchdog is asked
@@ -1775,18 +1755,17 @@ async function codex() {
     try { if (readJson(lock).pid === process.pid) rmSync(lock, { force: true }); } catch { /* gone already */ }
   });
   stampStart(round, task);
-  // Once the pass runs again: what became of the first run, the model it runs on now, and
-  // the model and level of the last run that started. Whatever loses the pass from then on
-  // says both models, and names as its own the model the pass last ran on.
-  let rerun = null;
+  // The model and level of the last run that started, and every run that gave no answer, in
+  // order. Whatever ends the pass says both.
+  let last = {};
+  const unanswered = [];
   // A loss the round records, never a crash: the conductor reads the store, not this answer.
-  const lose = (reason, extra = {}) => {
-    const why = rerun ? `${rerun.gave} — ${rerun.on ? `on ${rerun.on}: ` : ''}${reason}` : reason;
-    const fields = rerun ? { model: rerun.model, effort: rerun.effort, ...extra } : extra;
+  const lose = (reason, ran = last) => {
+    const fields = { notes: [reason], ...ran, ...(unanswered.length ? { unanswered } : {}) };
     claimJson(path.join(round.dir, 'sources', `${task}.status.json`), {
-      task, source, state: 'unavailable', candidates: 0, rejected: 0, notes: [why], ...fields, at: new Date().toISOString(),
+      task, source, state: 'unavailable', candidates: 0, rejected: 0, ...fields, at: new Date().toISOString(),
     });
-    answer({ read: true, task, source, state: 'unavailable', notes: [why], ...fields });
+    answer({ read: true, task, source, state: 'unavailable', ...fields });
   };
   // What a call printed, as a note carries it: its last lines, with nothing that ends a line.
   const oneLine = (v) => v.trim().replace(/[\u0000-\u001f\u007f]/g, ' ');
@@ -1832,7 +1811,7 @@ async function codex() {
 
     // A caller who named the model and the level has said what to run; the catalog is
     // read for whatever is left to choose, for the model's window where it knows it, and
-    // for a model to run on once the first gave no answer.
+    // for the models to go on to where one gave no answer.
     let models = null;
     let unreadable = null;
     const readCatalog = () => {
@@ -1870,28 +1849,29 @@ async function codex() {
     const log = path.join(round.dir, 'codex.log');
     writeJson(schema, codexSchema(planned.limit));
     const rules = ruleFiles(repo, round.req.files);
-    const deadline = Date.now() + ms;
-    // One run of the pass on one model, under a watchdog of `timeout`. Inside the profile
+    // Every run shares one watchdog, counted from the first run's start.
+    let deadline = null;
+    // One run of the pass on one model, in what the watchdog has left. Inside the profile
     // `confirm` checked — `-s` would replace it with a sandbox that reads the whole disk — with
     // no approval and no rule to let a command out of it; sessionless, on the model and
     // level named here; the rest of the user's own Codex config — its provider, its auth —
     // stands. `-` takes the prompt from stdin, which is
     // also what stops the CLI waiting on a terminal that is not there. What it prints goes
     // to the round's log, never through this process's memory.
-    const attempt = async (model, found, effort, budget, flag) => {
+    // Answers `stopped`, why the run never started, or how it ended.
+    const attempt = async (model, found, effort) => {
+      const again = unanswered.length > 0;
       rmSync(out, { force: true });
       // A share of the model's window where the catalog gives one, at four bytes a token.
       const inline = Number.isInteger(found?.context_window) ? found.context_window * 4 * INLINE_SHARE : INLINE_KB * 1024;
       const prompt = codexPrompt(round, angleOf(c, task), planned.limit, rules, inline);
       const refused = confirm(model, effort);
-      if (refused && flag !== 'a') lose(refused, { model, effort });
-      // What the watchdog allows is read once the checks are done: they spend from it too.
-      const timeout = refused ? 0 : budget();
-      if (refused || timeout < (flag === 'a' ? RERUN_MIN_MS : 1)) {
-        return {
-          model, effort, value: null, ran: false, timedOut: false, span: '0 s', how: 'not run', said: refused ?? 'the sandbox checks left no time to review in',
-        };
-      }
+      if (refused) return { stopped: refused };
+      // What the watchdog allows is read once the checks are done: a later run's spend from it.
+      const now = Date.now();
+      deadline ??= now + ms;
+      const timeout = deadline - now;
+      if (again && timeout < RERUN_MIN_MS) return { stopped: 'the sandbox checks left no time to review in' };
       // Its events rather than its prose: the CLI's own word on how the run ended is then one
       // nothing the pass read or ran can be taken for.
       const args = ['exec', '--json', '--ephemeral', '--ignore-rules', '-C', repo.top, '-m', model, ...box.flags,
@@ -1906,109 +1886,102 @@ async function codex() {
       writeJson(lock, { pid: process.pid, until: new Date(Date.now() + timeout + TERM_GRACE_MS + LOCK_GRACE_MS).toISOString() });
       // What the pass ran with, beside its log: the profile to read, the call to repeat.
       writeJson(path.join(round.dir, 'codex.argv'), ['codex', ...args]);
-      // A run again appends to the log: its last lines are read from where it began.
-      const from = flag === 'a' && existsSync(log) ? statSync(log).size : 0;
-      const fd = openSync(log, flag);
+      // A later run appends to the log, and is read from where it began.
+      const from = again && existsSync(log) ? statSync(log).size : 0;
+      const fd = openSync(log, again ? 'a' : 'w');
       let r;
       try {
         r = await runPass(args, { cwd: repo.top, input: prompt, timeout, fd });
       } finally {
         closeSync(fd);
       }
-      if (!r.started) {
-        return { model, effort, value: null, ran: false, timedOut: false, span: '0 s', how: 'not run', ending: 'again', said: `it could not be started: ${r.error?.message}` };
-      }
+      if (!r.started) return { stopped: `it could not be started: ${r.error?.message}` };
       let left = '';
       try { left = readFileSync(out, 'utf8').trim(); } catch { left = ''; }
       let value = null;
-      try { value = JSON.parse(left); } catch { value = null; }
+      let parsed = false;
+      try { value = JSON.parse(left); parsed = true; } catch { value = null; }
+      if (!Array.isArray(value?.candidates)) value = null;
       const span = timeout < 120_000 ? `${Math.round(timeout / 1000)} s` : `${Math.round(timeout / 60_000)} min`;
-      const how = [`exit ${r.status}`, r.signal ? `signal ${r.signal}` : null, r.error ? r.error.message : null].filter(Boolean).join(', ');
-      // How it ended, from the log's end — a long run's log is not read whole — and before
-      // another run writes past it. With no word of the CLI's on it: a message left where the
-      // answer should be, which may be a model's own refusal, or the last lines that are no
-      // event — an event may hold what the pass read, which is no reason and stays out of a
-      // note. A signal is a failure where it was not the watchdog's and cut nothing short.
+      const how = [r.status === null ? null : `exit ${r.status}`, r.signal ? `signal ${r.signal}` : null, r.error ? r.error.message : null].filter(Boolean).join(', ');
+      // The run's own part of the log, its two ends: a long one is not read whole.
       const at = openSync(log, 'r');
-      let said;
-      let ending = 'unknown';
-      let word;
+      const read = (begin, end) => {
+        const buf = Buffer.alloc(Math.max(0, end - begin));
+        readSync(at, buf, 0, buf.length, begin);
+        return buf.toString('utf8');
+      };
+      let head;
+      let printed;
+      let windowed;
       try {
         const size = fstatSync(at).size;
-        const buf = Buffer.alloc(Math.max(0, Math.min(size - from, 64 * 1024)));
-        readSync(at, buf, 0, buf.length, size - buf.length);
-        const printed = buf.toString('utf8');
-        const windowed = size - from > buf.length;
-        word = lastWord(printed, windowed);
-        // Whatever stands in the answer's file, a turn that failed gave none.
-        if (word.failed) value = null;
-        if (word.message !== null) {
-          said = quote(word.message);
-          ending = endingOf(word.message);
-          if (word.cut && ending === 'again') ending = 'unknown';
-        } else if (left) {
-          said = `it answered with no JSON: ${quote(left)}`;
-        } else {
-          // The first line may be an event's end, where the window opened inside one.
-          const lines = printed.split('\n').slice(windowed ? 1 : 0).filter((l) => !l.startsWith('{'));
-          said = tail(lines.join('\n'), 5) || (word.done ? 'its turn completed with no answer' : 'the CLI did not say why');
-          if (r.signal && !r.timedOut && !word.done && !word.cut) ending = 'again';
-        }
+        head = read(from, Math.min(size, from + LOG_END));
+        windowed = size - from > LOG_END;
+        printed = read(windowed ? size - LOG_END : from, size);
       } finally {
         closeSync(at);
       }
-      return { model, effort, value, ran: true, timedOut: r.timedOut, span, how, ending, said, word: word.message !== null || left !== '' };
+      const word = lastWord(printed);
+      // Whatever stands in the answer's file, a turn that failed gave none.
+      if (word.failed) value = null;
+      // What it left in the answer's place, where the CLI has no word on it, may be a model's
+      // own refusal. Else its last lines that are no event: one may hold what the pass read,
+      // which is no reason and stays out of a note. The first may be an event's end, where the
+      // window opened inside one.
+      const plain = () => tail(printed.split('\n').slice(windowed ? 1 : 0).filter((l) => !l.startsWith('{')).join('\n'), 5);
+      const own = word.message !== null ? quote(word.message)
+        : parsed ? 'it answered outside the schema: no list of candidates'
+          : left ? `it answered with no JSON: ${quote(left)}` : null;
+      const said = own ?? (plain() || (word.done ? 'its turn completed with no answer' : 'the CLI did not say why'));
+      return {
+        value,
+        span,
+        timedOut: r.timedOut,
+        // A CLI that stopped by itself before it opened a session never got to the model.
+        reached: r.signal !== null || head.split('\n').some((l) => eventOf(l)?.type === 'thread.started'),
+        ending: r.timedOut ? 'timed out' : word.message !== null && REFUSED.some((x) => x.test(word.message)) ? 'refused' : 'no answer',
+        how,
+        said: r.timedOut ? `no answer within ${span}${own === null ? '' : `; the CLI had said last: ${own}`}` : said,
+      };
     };
-    const unknown = 'and not for a limit or a failure this script knows';
-    const overtime = (r) => `the watchdog ended it${r.word ? `; the CLI had said last: ${r.said}` : ''}`;
-    const refusal = (r) => `the provider refused the pass under its own rules (${r.how}): "${r.said}" — a refused pass is not sent to another model`;
-    let run = await attempt(first, entry, levelOn(ladder), () => ms, 'w');
-    const notes = [];
-    // Refused, or ended in a way that may be a refusal: the pass is lost, whatever time is
-    // left. Another model would be a way around the provider's rules, and that is a person's
-    // to decide.
-    if (!run.value && run.ending === 'refused') lose(refusal(run), { model: first, effort: run.effort });
-    if (!run.value && run.ending === 'unknown' && !run.timedOut) {
-      lose(`codex gave no answer (${run.how}), ${unknown}, so the pass was not sent to another model: ${run.said}`, { model: first, effort: run.effort });
-    }
-    // No answer with time still left on the watchdog: one model's limit is not the pass's.
-    // It runs once more, in what is left, on the next model the catalog lists that offers
-    // the level the round was opened with; an answer from that one is the pass's answer.
-    if (!run.value && deadline - Date.now() >= RERUN_MIN_MS) {
-      const gave = `codex gave no answer on ${first} (${run.how}): ${run.said}`;
-      rerun = { gave, on: null, model: first, effort: run.effort };
-      if (!models && !unreadable) readCatalog();
-      const next = listed().find((m) => m.slug !== first && ladderOf(m).length && (!asked.effort || ladderOf(m).includes(asked.effort)));
-      const left = deadline - Date.now();
-      if (next && left >= RERUN_MIN_MS) {
-        rerun.on = next.slug;
-        const again = await attempt(next.slug, next, levelOn(ladderOf(next)), () => deadline - Date.now(), 'a');
-        // A second run that never started leaves the first the one the pass ran on.
-        if (!again.ran) lose(`not run: ${again.said}`);
-        Object.assign(rerun, { model: again.model, effort: again.effort });
-        if (!again.value) {
-          if (again.ending === 'refused') lose(refusal(again));
-          const then = again.timedOut ? `: none within ${again.span} — ${overtime(again)}` : ` (${again.how})${again.ending === 'unknown' ? `, ${unknown}` : ''}: ${again.said}`;
-          lose(`no answer either${then}`);
-        }
-        notes.push(`run-warning: ${gave} — the pass ran again on ${next.slug}`);
-        run = again;
-      } else if (unreadable) {
-        lose(`and no model to run it again on: ${unreadable}`);
-      } else {
-        // No second run: the losses below are the first run's own, said once.
-        rerun = null;
+
+    // The pass itself: one model after another, from the first down the catalog's own order,
+    // until one answers. What stops it short is what the next model would meet all the same —
+    // a CLI that never opened a session, a sandbox not confirmed — or nothing left to go on
+    // with: the models, or the time.
+    const tried = new Set();
+    let next = { slug: first, found: entry };
+    let run;
+    for (;;) {
+      const { slug, found } = next;
+      const effort = levelOn(ladderOf(found));
+      tried.add(slug);
+      run = await attempt(slug, found, effort);
+      if (run.stopped) {
+        if (unanswered.length) lose(`the pass was not run on ${slug}: ${run.stopped}`);
+        lose(run.stopped, { model: slug, effort });
       }
+      last = { model: slug, effort };
+      if (run.value) break;
+      unanswered.push({ ...last, ending: run.ending, how: run.how, said: run.said });
+      if (run.timedOut) lose('the watchdog ended the pass');
+      if (!run.reached) lose('the codex CLI stopped before it opened a session, as it would on any model');
+      if (tried.size === MAX_RUNS) lose(`none of the ${MAX_RUNS} models a pass may run on gave an answer`);
+      if (deadline - Date.now() < RERUN_MIN_MS) lose('the watchdog had no time left for another model');
+      if (!models && !unreadable) readCatalog();
+      if (unreadable) lose(`no other model to go on to: ${unreadable}`);
+      const m = listed().find((x) => !tried.has(x.slug) && ladderOf(x).length && (!asked.effort || ladderOf(x).includes(asked.effort)));
+      if (!m) lose(`the codex catalog lists no other model to go on to${asked.effort ? ` at ${asked.effort}` : ''}`);
+      next = { slug: m.slug, found: m };
     }
-    const { model, effort, value } = run;
-    // An answer written before the watchdog fired is an answer; none, and the watchdog or
-    // the CLI's last word says why.
-    if (!value && run.timedOut) lose(`no answer within ${run.span} — ${overtime(run)}`, { model, effort });
-    if (!value) lose(`codex gave no answer (${run.how}): ${run.said}`, { model, effort });
-    if (typeof value !== 'object' || !Array.isArray(value.candidates)) lose('codex answered outside the schema: no list of candidates', { model, effort });
+    const notes = [];
+    if (unanswered.length) notes.push(`run-warning: the review is ${last.model}'s — no answer came from ${unanswered.map((x) => x.model).join(', ')}`);
+    const { value } = run;
 
     // Each candidate meets the candidates' own schema on its own, and carries no verdict:
-    // what Codex says of its own finding is never a check that stands.
+    // what Codex says of its own finding is never a check that stands. An answer written before
+    // the watchdog fired is an answer.
     if (run.timedOut) notes.push(`run-warning: the watchdog ended codex after ${run.span}, once its answer was written`);
     const less = [];
     const fits = [];
@@ -2036,7 +2009,8 @@ async function codex() {
     // The round may have moved on while the pass ran — grouped, closed, its loss recorded.
     admits(round, task, source);
     const kept = { candidates: fits.slice(0, planned.limit) };
-    answer({ accepted: true, task, source, model, effort, watchdog_s: ms / 1000, ...store(round, task, source, kept, planned, { model, effort, notes, less }, repo) });
+    const ran = { ...last, ...(unanswered.length ? { unanswered } : {}) };
+    answer({ accepted: true, task, source, ...ran, watchdog_s: ms / 1000, ...store(round, task, source, kept, planned, { ...ran, notes, less }, repo) });
   } catch (e) {
     lose(`the pass could not run: ${e.message}`);
   }
@@ -2379,6 +2353,57 @@ function wait() {
   tick();
 }
 
+// ------------------------------------------------------------------------------- answered
+// The models that answered each finder, in order, as Claude Code's own record of the round's
+// session has them: what an agent was launched on is a request, which a setting or Claude
+// Code's own fallback may change, and a model's word on itself is no source. The record's place
+// is documented (code.claude.com/docs/en/claude-directory.md), its lines are not: whatever does
+// not read as expected leaves a task out, never the result. An agent is a task's where its
+// first prompt is the conductor's, `round <id>, task <task>`, and nothing but the model's name
+// is taken from its record. Kept in the round, so that a result built twice answers the same.
+const PROMPT_HEAD = 256 * 1024;
+function answeredBy(round) {
+  const kept = path.join(round.dir, 'models.json');
+  try { return readJson(kept) ?? {}; } catch { /* not read yet */ }
+  const found = Object.create(null);
+  try {
+    const { session } = round.req;
+    if (typeof session !== 'string' || !SESSION_ID.test(session)) return found;
+    const projects = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(homedir(), '.claude'), 'projects');
+    // The session's own directory alone is opened; which project holds it is asked by name.
+    const dir = readdirSync(projects).map((d) => path.join(projects, d, session, 'subagents')).find((d) => existsSync(d));
+    if (!dir) return found;
+    const rowOf = (line) => { try { return JSON.parse(line); } catch { return null; } };
+    const agents = [];
+    for (const f of readdirSync(dir).filter((n) => n.endsWith('.jsonl'))) {
+      try {
+        const file = path.join(dir, f);
+        const fd = openSync(file, 'r');
+        let head;
+        try {
+          const buf = Buffer.alloc(PROMPT_HEAD);
+          head = buf.toString('utf8', 0, readSync(fd, buf, 0, buf.length, 0));
+        } finally { closeSync(fd); }
+        const asked = head.split('\n').map(rowOf).find((x) => x?.type === 'user');
+        const content = asked?.message?.content;
+        const prompt = (typeof content === 'string' ? content : content?.[0]?.text) ?? '';
+        const task = /^round (r-[0-9a-f]{8}), task ([a-z][a-z0-9-]{0,39})$/.exec(prompt.trim());
+        if (task?.[1] !== round.id || statSync(file).size > READ_CAP) continue;
+        const models = readFileSync(file, 'utf8').split('\n').map(rowOf)
+          .filter((x) => x?.type === 'assistant').map((x) => x.message?.model)
+          .filter((m) => typeof m === 'string' && MODEL_ID.test(m));
+        agents.push({ task: task[2], at: Date.parse(asked.timestamp) || 0, models });
+      } catch { /* a record that does not read leaves its task out */ }
+    }
+    // One launched again is one task still: its agents in the order they began.
+    for (const a of agents.sort((x, y) => x.at - y.at)) {
+      for (const m of a.models) if ((found[a.task] ??= []).at(-1) !== m) found[a.task].push(m);
+    }
+    claimJson(kept, found);
+  } catch { /* unread: the rows say so */ }
+  return found;
+}
+
 // -------------------------------------------------------------------------------- result
 function result() {
   const round = openRound();
@@ -2433,11 +2458,13 @@ function result() {
   if (req.mode === 'round') {
     const bySource = new Map();
     const rowOf = (source) => {
-      if (!bySource.has(source)) bySource.set(source, { source, state: null, tasks: 0, candidates: 0, rejected: 0, notes: [], missing: [], models: [] });
+      if (!bySource.has(source)) bySource.set(source, { source, state: null, tasks: 0, candidates: 0, rejected: 0, notes: [], missing: [], models: [], switched: [], unrecorded: [] });
       return bySource.get(source);
     };
-    // The Codex pass states one model and level for its row; a finder names its task where
-    // it was launched again on another model.
+    // The Codex pass states one model and level for its row, and every run before that gave no
+    // answer. A finder's model is the one its record says answered last, every model named
+    // where more than one did; with no record, the one the conductor launched it again on.
+    const recorded = answeredBy(round);
     const passes = new Set(plannedTasks(p).filter((t) => t.kind === 'codex').map((t) => t.task));
     for (const s of answers) {
       // A carrier the caller handed in — its noticed candidates — is no reviewer, and takes
@@ -2449,7 +2476,15 @@ function result() {
       row.candidates += handed.get(s.task)?.candidates.length ?? 0;
       row.rejected += handed.get(s.task)?.rejected.length ?? 0;
       row.notes.push(...(s.notes || []));
-      if (passes.has(s.task)) { row.model = s.model ?? null; row.effort = s.effort ?? null; } else if (s.model) row.models.push(`${s.task}: ${s.model}`);
+      if (passes.has(s.task)) {
+        Object.assign(row, { model: s.model ?? null, effort: s.effort ?? null, unanswered: s.unanswered });
+        continue;
+      }
+      const by = Array.isArray(recorded[s.task]) ? recorded[s.task] : [];
+      if (by.length) row.models.push(by.at(-1));
+      else if (s.model) row.models.push(`${s.task}: ${s.model}`);
+      else if (handed.has(s.task)) row.unrecorded.push(s.task);
+      if (by.length > 1) row.switched.push({ task: s.task, models: by });
     }
     // A task the plan launched that never answered, and a source the round was opened
     // for that nothing answered for, are reviewers missing — never rows left out, since
@@ -2476,9 +2511,12 @@ function result() {
       }
       if (p?.depth && finders.has(row.source)) state = worse(state, 'depth');
       const line = { source: row.source, state, tasks: row.tasks, candidates: row.candidates, rejected: row.rejected, notes: row.notes };
-      const model = row.model ?? (row.models.length ? row.models.join(', ') : null);
+      const model = row.model ?? (row.models.length ? [...new Set(row.models)].join(', ') : null);
       if (model) line.model = model;
       if (row.effort) line.effort = row.effort;
+      if (row.unanswered?.length) line.unanswered = row.unanswered;
+      if (row.switched.length) line.switched = row.switched;
+      if (row.unrecorded.length) line.unrecorded = row.unrecorded;
       line.time_s = spanOf(ran.filter((t) => t.source === row.source));
       coverage.push(line);
     }
