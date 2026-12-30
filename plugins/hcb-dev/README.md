@@ -157,8 +157,8 @@ form: you paste every one of them yourself.
   the apps connector switched off, at the level the rung sets. Where a model gives no answer, a
   refusal under the provider's rules included, the pass goes on, the request unchanged, to the next
   one of Codex's catalog, three at the most inside one watchdog. What a later model answers is a
-  review by Codex, done by the model the row names: it counts as covered, and its row is yellow and
-  names every model before it with what ended it. Every Critical and Important candidate is then
+  review by Codex, done by the model the row names: it counts as any answer does, whole or partial,
+  and its row names every model before it with what ended it, yellow where the change was covered. Every Critical and Important candidate is then
   checked by the plugin's verifier —
   a known range in, verified findings and a coverage record back. Review-only. The round's shape is
   [`references/review-pipeline.md`](references/review-pipeline.md).

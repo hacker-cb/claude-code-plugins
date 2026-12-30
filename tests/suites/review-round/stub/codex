@@ -72,6 +72,8 @@
 #                        reports such an error and kills itself; CODEX_SILENT_MODEL=<slug>
 #                        kills itself on that model before it prints anything;
 #                        CODEX_RECONNECTED=1 first reports a reconnection and goes on working;
+#                        CODEX_BAD_EXIT_MODEL=<slug> exits 1 on that model behind its answer,
+#                        with no word of why;
 #                        CODEX_LOUD=1 first prints 70 KB of its own before it opens its session;
 #                        CODEX_KILLED_MODEL=<slug> kills itself on that model with
 #                        nothing said; CODEX_PROSE=1 completes its turn with a refusal in words
@@ -303,5 +305,6 @@ if [ -n "$out" ]; then
   TOP="$top" awk '{ out = ""; s = $0; while ((i = index(s, "@top")) > 0) { out = out substr(s, 1, i - 1) ENVIRON["TOP"]; s = substr(s, i + 4) } print out s }' "$here/inputs/${CODEX_ANSWER:?a case names its answer}" > "$out"
 fi
 [ -n "${CODEX_LATE:-}" ] && pause
+[ -n "${CODEX_BAD_EXIT_MODEL:-}" ] && [ "$model" = "$CODEX_BAD_EXIT_MODEL" ] && exit 1
 echo '{"type":"turn.completed","usage":{}}'
 exit 0

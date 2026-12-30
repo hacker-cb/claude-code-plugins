@@ -1839,9 +1839,11 @@ async function codex() {
     const listed = () => (models || []).filter((m) => m.visibility === 'list').sort((a, b) => a.priority - b.priority);
     const ladderOf = (entry) => (entry ? (entry.supported_reasoning_levels || []).map((l) => l.effort) : null);
     const levelOn = (ladder) => asked.effort ?? (!ladder || ladder.includes(settings.effort) ? settings.effort : ladder[ladder.length - 1]);
-    // The round's own model where it was opened with one; otherwise the first listed with a
-    // ladder, as every one after it is.
-    const first = asked.model ?? listed().find((m) => ladderOf(m).length)?.slug;
+    // What a pass may run on: a model with a ladder, and on it the level the round was opened
+    // with. The round's own model comes first where it named one; where none offers the level,
+    // the first with a ladder is named in the loss.
+    const fit = (m) => ladderOf(m).length && (!asked.effort || ladderOf(m).includes(asked.effort));
+    const first = asked.model ?? (listed().find(fit) ?? listed().find((m) => ladderOf(m).length))?.slug;
     if (!first) lose('the codex catalog lists no model to review with');
     const entry = models?.find((m) => m.slug === first) ?? null;
     const ladder = ladderOf(entry);
@@ -1929,8 +1931,9 @@ async function codex() {
         closeSync(at);
       }
       const word = lastWord(printed);
-      // Whatever stands in the answer's file, a turn that failed gave none.
-      if (word.failed) value = null;
+      // Whatever stands in the answer's file, a turn that failed gave none, nor did a CLI that
+      // ended badly by itself: only the watchdog cuts one short behind an answer.
+      if (word.failed || (!r.timedOut && r.status !== 0)) value = null;
       // What it left in the answer's place, where the CLI has no word on it, may be a model's
       // own refusal. Else its last lines that are no event: one may hold what the pass read,
       // which is no reason and stays out of a note. The first may be an event's end, where the
@@ -1983,7 +1986,7 @@ async function codex() {
       inTime();
       if (!models && !unreadable) { readCatalog(); inTime(); }
       if (unreadable) lose(`no other model to go on to: ${unreadable}`);
-      const m = listed().find((x) => !tried.has(x.slug) && ladderOf(x).length && (!asked.effort || ladderOf(x).includes(asked.effort)));
+      const m = listed().find((x) => !tried.has(x.slug) && fit(x));
       if (!m) lose(`the codex catalog lists no other model to go on to${asked.effort ? ` at ${asked.effort}` : ''}`);
       next = { slug: m.slug, found: m };
     }
@@ -2372,17 +2375,20 @@ function wait() {
 // is documented (code.claude.com/docs/en/claude-directory.md), its lines are not: whatever does
 // not read as expected leaves a task out, never the result. An agent is a task's where its
 // first prompt is the conductor's, `round <id>, task <task>`, and nothing but the model's name
-// is taken from its record. `result` keeps the answer in the round with its own, so that one
+// is taken from its record, of what it said before the task's last hand-in: a model it was moved to
+// for its closing line reviewed nothing. `result` keeps the answer in the round with its own, so that one
 // built twice answers the same.
 const PROMPT_HEAD = 256 * 1024;
 const MODELS = 'models.json';
-function answeredBy(round) {
+function answeredBy(round, handed) {
   try { return readJson(path.join(round.dir, MODELS)) ?? {}; } catch { /* not read yet */ }
   const found = Object.create(null);
   try {
     const { session } = round.req;
     if (typeof session !== 'string' || !SESSION_ID.test(session)) return found;
-    const projects = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(homedir(), '.claude'), 'projects');
+    const own = process.env.CLAUDE_CONFIG_DIR || (homedir() && path.join(homedir(), '.claude'));
+    if (!own) return found;
+    const projects = path.join(own, 'projects');
     // The session's own directories alone are opened, one under each project it ran in; which
     // projects those are is asked by name.
     const files = readdirSync(projects).map((d) => path.join(projects, d, session, 'subagents')).filter((d) => existsSync(d))
@@ -2397,23 +2403,29 @@ function answeredBy(round) {
           const buf = Buffer.alloc(PROMPT_HEAD);
           head = buf.toString('utf8', 0, readSync(fd, buf, 0, buf.length, 0));
         } finally { closeSync(fd); }
-        const asked = head.split('\n').map(rowOf).find((x) => x?.type === 'user');
+        let asked = null;
+        for (const line of head.split('\n')) if ((asked = rowOf(line))?.type === 'user') break;
         const content = asked?.message?.content;
         const prompt = (typeof content === 'string' ? content : content?.[0]?.text) ?? '';
         const task = /^round (r-[0-9a-f]{8}), task ([a-z][a-z0-9-]{0,39})$/.exec(prompt.trim());
-        if (task?.[1] !== round.id) continue;
+        const sent = task?.[1] === round.id ? handed.get(task[2]) : null;
+        if (!sent) continue;
+        const until = Date.parse(sent.added_at?.at(-1) ?? sent.submitted_at);
+        const at = Date.parse(asked.timestamp);
+        if (at > until) continue;
         const models = statSync(file).size > READ_CAP ? [] : readFileSync(file, 'utf8').split('\n').map(rowOf)
-          .filter((x) => x?.type === 'assistant').map((x) => x.message?.model)
+          .filter((x) => x?.type === 'assistant' && Date.parse(x.timestamp) <= until).map((x) => x.message?.model)
           .filter((m) => typeof m === 'string' && MODEL_ID.test(m));
-        agents.push({ task: task[2], at: Date.parse(asked.timestamp) || 0, models });
+        agents.push({ task: task[2], at, models });
       } catch { /* a record that does not read leaves its task out */ }
     }
     // One launched again is one task still: its agents in the order they began. Where the last
-    // of them names no model, who answered the task is not known, whoever began it.
+    // of them names no model, or one began at a time unknown, who answered is not known.
     for (const a of agents.sort((x, y) => x.at - y.at)) {
       if (!a.models.length) { delete found[a.task]; continue; }
       for (const m of a.models) if ((found[a.task] ??= []).at(-1) !== m) found[a.task].push(m);
     }
+    for (const a of agents) if (Number.isNaN(a.at)) delete found[a.task];
   } catch { /* unread: the rows say so */ }
   return found;
 }
@@ -2480,7 +2492,7 @@ function result() {
     // answer. A finder's model is the one its record says answered last, every model named
     // where more than one did; with no record, the one the conductor launched it again on.
     const passes = new Set(plannedTasks(p).filter((t) => t.kind === 'codex').map((t) => t.task));
-    if (answers.some((s) => !passes.has(s.task) && reviews(req, s.source)) && !p?.depth) recorded = answeredBy(round);
+    if (!p?.depth && answers.some((s) => !passes.has(s.task) && reviews(req, s.source) && handed.has(s.task))) recorded = answeredBy(round, handed);
     for (const s of answers) {
       // A carrier the caller handed in — its noticed candidates — is no reviewer, and takes
       // no row: its findings are in the result, its coverage is nobody's.

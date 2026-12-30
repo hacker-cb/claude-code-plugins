@@ -32,7 +32,7 @@ in from what a task was launched on or from what a model says of itself.
 - **`unanswered`** — Codex's runs that gave no answer, in order. The result names each model by its
   `ending`: `refused` by the provider, `no answer`, or `timed out`. Below the table stands a line
   for each: its `model`, `effort`, `ending` and `how`, and `said`, the CLI's or the provider's
-  words, quoted as they came.
+  words from their beginning, cut only where they run long.
 - **`switched`** — a finder more than one model answered, its `models` in order: Claude Code moved
   it, or the conductor launched it again. The result names the task and the models, and says that
   why is not recorded.
