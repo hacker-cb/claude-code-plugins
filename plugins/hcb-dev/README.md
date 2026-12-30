@@ -596,6 +596,9 @@ a file, to `Read` as well.
   round's shape: the store it keeps, its rungs, who runs what, what each agent's
   outcome becomes, and the coverage and the time it reports. Read by whatever
   opens a round.
+- [`references/review-coverage.md`](references/review-coverage.md) — how one source's
+  row of that coverage reads: its mark, the model that did the review, and every one
+  before it with what ended it. Read by whatever lays the coverage out.
 - [`references/agent-concurrency.md`](references/agent-concurrency.md) — how
   many subagents a skill runs side by side, and what Claude Code bounds on its
   own. Read wherever work fans out to subagents.

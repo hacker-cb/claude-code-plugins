@@ -19,8 +19,8 @@ are [`report-blocks.md`](report-blocks.md)'s.
 
 **Covered by another model is covered.** The source reviewed the change, on the model the row
 names: a Codex pass its second or third model answered is a review by Codex, done by that model. It
-is no gap — nothing is held back or run again for it — and the yellow says who did the work, asking
-nothing of the reader.
+is no gap: nothing is held back or run again for it. What this column's circles say to a reader is
+[`report-format.md`](report-format.md)'s.
 
 ## Who reviewed
 

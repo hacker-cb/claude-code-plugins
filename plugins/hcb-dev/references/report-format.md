@@ -74,7 +74,9 @@ stands **beside** the word the occasion's vocabulary gives — a batch state of
 that was not read keeps the state its record gives and says `unread` in words: being unread is no
 circle. A column whose header names what else its circle marks — a findings table's `Sev`, by
 `findings-table.md`'s own — marks that rather than a state, and reaches
-the first line only as the rule above has it; no other emoji appears, save in content carried
+the first line only as the rule above has it. `## Review coverage`'s 🟡 marks who reviewed
+([`review-coverage.md`](review-coverage.md)): it asks nothing of the reader and never reaches the
+first line. No other emoji appears, save in content carried
 verbatim.
 
 ## Without your word
