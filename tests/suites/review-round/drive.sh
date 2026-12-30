@@ -29,6 +29,13 @@
 #                          runs beside the checkout the round was opened in
 #   @session <id>          a step: every later step runs in that Claude Code session, `-`
 #                          in none; a case starts in none, whatever session runs the suite
+#   @agent <task> <models> [<round> [notime]]
+#                          a step: Claude Code's record of an agent launched on that task of
+#                          the round, or of the one named, in the session the case stands in —
+#                          answered by each model of the comma-separated list in turn, as its
+#                          `message.model` says it, a `+` before one that answered after every
+#                          hand-in; `broken` for a record of lines that are no JSON past the
+#                          prompt, `notime` for one that carries no time
 #   @scratch               a step: the scratch repository is built now, its path kept for
 #                          the masking at the end — for a case whose checkout a stub moves
 #                          away mid-step, where it could no longer be found afterwards
@@ -56,6 +63,8 @@ root=$(cd "$here/../../.." && pwd)
 script="$root/plugins/hcb-dev/scripts/review-round.mjs"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/review-round-suite.XXXXXX") || exit 125
 trap 'rm -rf "$tmp"' EXIT
+# Claude Code's own state is the case's, never the one of whoever runs the suite.
+export CLAUDE_CONFIG_DIR="$tmp/claude"
 # What a stub kept beside the marker belongs to the case that made it, not to the next.
 rm -f "${STUB_MARKER_FILE:?the runner sets STUB_MARKER_FILE}".codex-*
 
@@ -132,6 +141,22 @@ for ((n = 0; n < count; n++)); do
   fi
   if [ "${words[0]}" = "@session" ]; then
     if [ "${words[1]:-}" = "-" ]; then unset CLAUDE_CODE_SESSION_ID; else export CLAUDE_CODE_SESSION_ID="${words[1]}"; fi
+    continue
+  fi
+  if [ "${words[0]}" = "@agent" ]; then
+    agents="$CLAUDE_CONFIG_DIR/projects/-a-project/${CLAUDE_CODE_SESSION_ID:?@agent needs a @session}/subagents"
+    mkdir -p "$agents" || exit 125
+    named=${words[3]:-@round}
+    [ "$named" = @round ] && named=$round
+    node -e '
+      const [, n, prompt, models, notime] = process.argv; const at = new Date(1e12 + Number(n) * 1000).toISOString();
+      const row = (o) => console.log(JSON.stringify({ timestamp: notime ? undefined : at, ...o }));
+      row({ type: "attachment" });
+      row({ type: "user", message: { role: "user", content: prompt } });
+      if (models === "broken") console.log("{ no such\nformat");
+      else for (const model of models.split(",")) row({ type: "assistant", ...(model[0] === "+" ? { timestamp: "2999-01-01T00:00:00.000Z" } : {}),
+        message: { model: model.replace("+", ""), role: "assistant", content: [] } });
+    ' "$n" "round $named, task ${words[1]}" "${words[2]}" "${words[4]:-}" > "$agents/agent-$((99 - n)).jsonl" || exit 125
     continue
   fi
   if [ "${words[0]}" = "@scratch" ]; then

@@ -4,6 +4,7 @@
 #   codex debug models   prints a catalog: gpt-test (low → xhigh), gpt-small (low, medium,
 #                        a 50-token window) and gpt-bare (no levels) listed, gpt-test first by
 #                        priority, and gpt-hidden unlisted; CODEX_BARE_PRIORITY=<n> moves gpt-bare;
+#                        CODEX_MORE=1 lists gpt-third and gpt-fourth (low → high) after them;
 #                        CODEX_NOLIST=1 lists none of them; CODEX_NOCAT=1 fails to answer
 #   codex debug prompt-input -c …
 #                        keeps its argv beside the marker as .codex-preflight-argv, then
@@ -60,7 +61,8 @@
 #                        CODEX_EMPTY=1 fails its turn with a usage limit, after 70 KB of other
 #                        output where CODEX_NOISE=1; CODEX_FAIL_MODEL=<slug> on that model alone,
 #                        with inputs/endings/$CODEX_FAIL_WITH.txt, `capacity` where unset;
-#                        CODEX_REFUSE_MODEL=<slug> on that model, with `refusal`;
+#                        CODEX_REFUSE_MODEL=<slug> on that model, with `refusal` — either may
+#                        name several, a comma between them;
 #                        CODEX_LEFTOVER=1 leaves the answer in its file though the turn fails;
 #                        CODEX_CUT=1 kills itself once the error is out, before the turn's
 #                        failure, CODEX_CUT=line in the middle of the error's own line,
@@ -70,6 +72,9 @@
 #                        reports such an error and kills itself; CODEX_SILENT_MODEL=<slug>
 #                        kills itself on that model before it prints anything;
 #                        CODEX_RECONNECTED=1 first reports a reconnection and goes on working;
+#                        CODEX_BAD_EXIT_MODEL=<slug> exits 1 on that model behind its answer,
+#                        with no word of why;
+#                        CODEX_LOUD=1 first prints 70 KB of its own before it opens its session;
 #                        CODEX_KILLED_MODEL=<slug> kills itself on that model with
 #                        nothing said; CODEX_PROSE=1 completes its turn with a refusal in words
 #                        for an answer, CODEX_PROSE=hang leaves one and never ends; CODEX_NOTHING=1 completes it with none; CODEX_NOSESSION=1
@@ -155,6 +160,10 @@ if [ "${1:-}" = debug ] && [ "${2:-}" = models ] && [ -n "${CODEX_NOLIST:-}" ]; 
   exit 0
 fi
 if [ "${1:-}" = debug ] && [ "${2:-}" = models ]; then
+  more=""
+  [ -n "${CODEX_MORE:-}" ] && more=',
+  {"slug": "gpt-fourth", "visibility": "list", "priority": 5, "supported_reasoning_levels": [{"effort": "low"}, {"effort": "medium"}, {"effort": "high"}]},
+  {"slug": "gpt-third", "visibility": "list", "priority": 4, "supported_reasoning_levels": [{"effort": "low"}, {"effort": "medium"}, {"effort": "high"}]}'
   cat <<JSON
 {"models": [
   {"slug": "gpt-small", "visibility": "list", "priority": 2, "context_window": 50,
@@ -163,7 +172,7 @@ if [ "${1:-}" = debug ] && [ "${2:-}" = models ]; then
    "supported_reasoning_levels": [{"effort": "low"}, {"effort": "medium"}, {"effort": "high"}, {"effort": "xhigh"}]},
   {"slug": "gpt-hidden", "visibility": "hide", "priority": 0,
    "supported_reasoning_levels": [{"effort": "high"}]},
-  {"slug": "gpt-bare", "visibility": "list", "priority": ${CODEX_BARE_PRIORITY:-3}, "supported_reasoning_levels": []}
+  {"slug": "gpt-bare", "visibility": "list", "priority": ${CODEX_BARE_PRIORITY:-3}, "supported_reasoning_levels": []}$more
 ]}
 JSON
   exit 0
@@ -249,6 +258,7 @@ if [ -n "${CODEX_NOSESSION:-}" ]; then
   echo "Error loading config.toml: unknown variant" >&2
   exit 1
 fi
+[ -n "${CODEX_LOUD:-}" ] && awk 'BEGIN { for (i = 0; i < 1000; i++) printf "%070d\n", i }' >&2
 [ -n "${CODEX_SILENT_MODEL:-}" ] && [ "$model" = "$CODEX_SILENT_MODEL" ] && kill -KILL $$
 echo '{"type":"thread.started","thread_id":"00000000-0000-7000-8000-000000000000"}'
 echo '{"type":"turn.started"}'
@@ -275,8 +285,8 @@ fail() {
 [ -n "${CODEX_RECONNECTED:-}" ] && event error reconnecting
 [ -n "${CODEX_QUOTES:-}${CODEX_RECONNECTED:-}" ] && event command refusal
 [ -n "${CODEX_KILLED_MODEL:-}" ] && [ "$model" = "$CODEX_KILLED_MODEL" ] && kill -KILL $$
-[ -n "${CODEX_REFUSE_MODEL:-}" ] && [ "$model" = "$CODEX_REFUSE_MODEL" ] && fail refusal
-[ -n "${CODEX_FAIL_MODEL:-}" ] && [ "$model" = "$CODEX_FAIL_MODEL" ] && fail "${CODEX_FAIL_WITH:-capacity}"
+case ",${CODEX_REFUSE_MODEL:-}," in *",$model,"*) fail refusal ;; esac
+case ",${CODEX_FAIL_MODEL:-}," in *",$model,"*) fail "${CODEX_FAIL_WITH:-capacity}" ;; esac
 if [ -n "${CODEX_EMPTY:-}" ]; then
   [ -n "${CODEX_NOISE:-}" ] && awk 'BEGIN { for (i = 0; i < 1000; i++) printf "%070d\n", i }'
   fail usage-limit
@@ -295,5 +305,6 @@ if [ -n "$out" ]; then
   TOP="$top" awk '{ out = ""; s = $0; while ((i = index(s, "@top")) > 0) { out = out substr(s, 1, i - 1) ENVIRON["TOP"]; s = substr(s, i + 4) } print out s }' "$here/inputs/${CODEX_ANSWER:?a case names its answer}" > "$out"
 fi
 [ -n "${CODEX_LATE:-}" ] && pause
+[ -n "${CODEX_BAD_EXIT_MODEL:-}" ] && [ "$model" = "$CODEX_BAD_EXIT_MODEL" ] && exit 1
 echo '{"type":"turn.completed","usage":{}}'
 exit 0

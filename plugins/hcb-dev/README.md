@@ -154,15 +154,18 @@ form: you paste every one of them yourself.
   One review round over a range and at a rung the caller fixes (`medium` or
   `high`), its one source a read-only pass of the Codex CLI, sandboxed to the tree and
   the directories the caller names, with every MCP server — a Codex plugin's included — and
-  the apps connector switched off, at the level the rung sets — run once more on the next model where
-  a limit or a failure left the first without an answer and the watchdog has time left, the task's
-  status then naming both whatever ends the pass; a pass the provider refused under its own rules is
-  lost with the refusal quoted, never sent to another model —, every Critical and Important candidate then checked by the plugin's verifier —
+  the apps connector switched off, at the level the rung sets. Where a model gives no answer, a
+  refusal under the provider's rules included, the pass goes on, the request unchanged, to the next
+  one of Codex's catalog, three at the most inside one watchdog. What a later model answers is a
+  review by Codex, done by the model the row names: it counts as any answer does, whole or partial,
+  and its row names every model before it with what ended it, yellow where the change was covered. Every Critical and Important candidate is then
+  checked by the plugin's verifier —
   a known range in, verified findings and a coverage record back. Review-only. The round's shape is
   [`references/review-pipeline.md`](references/review-pipeline.md).
 - **`claude-review`** — `/hcb-dev:claude-review`
   The same round with Claude's own finders as its source: one finder agent per
-  angle of the rung. Review-only.
+  angle of the rung, its row naming the models that answered them as Claude Code's own record
+  of the session has it. Review-only.
 - **`multi-review`** — `/hcb-dev:multi-review`
   One round over one change with every source at once — Claude's angles and the
   Codex pass, the security angle where the caller asks for it — at the rung the change's risk sets, the
@@ -593,6 +596,9 @@ a file, to `Read` as well.
   round's shape: the store it keeps, its rungs, who runs what, what each agent's
   outcome becomes, and the coverage and the time it reports. Read by whatever
   opens a round.
+- [`references/review-coverage.md`](references/review-coverage.md) — how one source's
+  row of that coverage reads: its mark, the model that did the review, and every one
+  before it with what ended it. Read by whatever lays the coverage out.
 - [`references/agent-concurrency.md`](references/agent-concurrency.md) — how
   many subagents a skill runs side by side, and what Claude Code bounds on its
   own. Read wherever work fans out to subagents.
