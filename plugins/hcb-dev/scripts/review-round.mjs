@@ -1909,7 +1909,8 @@ async function codex() {
       let value = null;
       let parsed = false;
       try { value = JSON.parse(left); parsed = true; } catch { value = null; }
-      if (!Array.isArray(value?.candidates)) value = null;
+      const whole = Array.isArray(value?.candidates);
+      if (!whole) value = null;
       const span = timeout < 120_000 ? `${Math.round(timeout / 1000)} s` : `${Math.round(timeout / 60_000)} min`;
       const how = [r.status === null ? null : `exit ${r.status}`, r.signal ? `signal ${r.signal}` : null, r.error ? r.error.message : null].filter(Boolean).join(', ');
       // The run's own part of the log, its two ends: a long one is not read whole.
@@ -1940,10 +1941,10 @@ async function codex() {
       // window opened inside one.
       const plain = () => tail(printed.split('\n').slice(windowed ? 1 : 0).filter((l) => !l.startsWith('{')).join('\n'), 5);
       const own = word.message !== null ? quote(word.message)
-        : parsed ? `it answered with no list of candidates: ${quote(left)}`
-          : left ? `it answered with no JSON: ${quote(left)}` : null;
+        : parsed && !whole ? `it answered with no list of candidates: ${quote(left)}`
+          : left && !whole ? `it answered with no JSON: ${quote(left)}` : null;
       const byRules = word.message !== null && REFUSED.some((x) => x.test(word.message));
-      const said = own ?? (plain() || (word.done ? 'its turn completed with no answer' : 'the CLI did not say why'));
+      const said = own ?? (plain() || (word.done && !whole ? 'its turn completed with no answer' : 'the CLI did not say why'));
       return {
         value,
         span,
